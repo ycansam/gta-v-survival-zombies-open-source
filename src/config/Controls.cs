@@ -1,0 +1,40 @@
+using System.Windows.Forms;
+using Pad = GTA.Control;
+
+namespace UltimoRefugio.Config
+{
+    /// <summary>
+    /// Todas las teclas y botones que usa el mod. Antes de asignar uno nuevo, mirar aquí y en
+    /// docs/sistemas/controles.md, y apuntarlo en los dos.
+    /// </summary>
+    internal static class Controls
+    {
+        // Teclado
+        public const Keys Interact = Keys.E;
+        public const Keys PlaceRefuge = Keys.B;
+        public const Keys UpgradeRefuge = Keys.N;
+        public const Keys Menu = Keys.H;
+        public const Keys Backpack = Keys.I;
+        public const Keys Save = Keys.F5;
+        public const Keys Load = Keys.F9;
+        public const Keys Toggle = Keys.F10;
+        public const Keys RaiseTents = Keys.PageUp;
+        public const Keys LowerTents = Keys.PageDown;
+        public const Keys Headlights = Keys.L;
+        public const Keys NightFilter = Keys.J;
+        public const Keys Immortal = Keys.K;
+        public const Keys Debug = Keys.U;
+        public const Keys Repair = Keys.O;
+        // F4 (consola) e Insert (recargar) están cogidas por ScriptHookVDotNet.ini.
+
+        // Mando
+        public const Pad PadInteract = Pad.Context;            // cruceta derecha; mantener = refugio
+        public const Pad PadSaveOnFoot = Pad.Detonate;         // cruceta izquierda, mantener
+        public const Pad PadSaveInCar = Pad.VehicleRadioWheel; // la misma, en vehículo
+        public const Pad PadHeadlights = Pad.VehicleHeadlight; // cruceta derecha, en vehículo
+        public const Pad PadMenu = Pad.Phone;                  // cruceta arriba (el móvil queda anulado)
+
+        /// <summary>Probar los autobuses de la entrada; con Mayús, cambiar el tipo de entrada.</summary>
+        public const System.Windows.Forms.Keys TestGate = System.Windows.Forms.Keys.End;
+    }
+}

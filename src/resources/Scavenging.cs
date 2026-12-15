@@ -1,0 +1,157 @@
+using System.Collections.Generic;
+using System.Linq;
+using GTA;
+using GTA.Math;
+using UltimoRefugio.Config;
+using UltimoRefugio.Spawning;
+using UltimoRefugio.Survivors;
+
+namespace UltimoRefugio.Resources
+{
+    /// <summary>Cajas fijas en cada zona; una vez vaciadas tardan en reponerse.</summary>
+    internal sealed class Scavenging
+    {
+        private const string Fallback = "prop_box_ammo03a";
+
+        // Cada tipo de zona tiene sus propios bultos.
+        private static string[] Models(LootKind kind)
+        {
+            switch (kind)
+            {
+                case LootKind.Comida: return new[] { "prop_cs_shopping_bag", "prop_cs_cardbox_01", Fallback };
+                case LootKind.Medicinas: return new[] { "prop_ld_health_pack", "prop_cs_cardbox_01" };
+                case LootKind.Materiales: return new[] { "prop_tool_box_04", "prop_cs_cardbox_01" };
+                default: return new[] { "prop_box_guncase_01a", Fallback };
+            }
+        }
+
+        private readonly Dictionary<int, (Prop Prop, Blip Blip)> _crates = new Dictionary<int, (Prop, Blip)>();
+        private readonly Dictionary<int, int> _emptyUntil = new Dictionary<int, int>();
+        private readonly List<Blip> _zoneBlips = new List<Blip>();
+        private readonly Inventory _inventory;
+        private readonly Community _community;
+
+        private readonly Dictionary<int, LootZone> _zones = new Dictionary<int, LootZone>();
+
+        public Scavenging(Inventory inventory, Community community)
+        {
+            for (int i = 0; i < LootSettings.Zones.Count; i++) _zones[i] = LootSettings.Zones[i];
+            _inventory = inventory;
+            _community = community;
+        }
+
+        /// <summary>Cajas vacías como "id:segundos que faltan", para el guardado.</summary>
+        public string SaveLine => "looted=" + string.Join(",", _emptyUntil
+            .Where(p => p.Value > Game.GameTime).Select(p => $"{p.Key}:{(p.Value - Game.GameTime) / 1000}"));
+
+        public void Restore(IEnumerable<string> entries)
+        {
+            foreach (var parts in entries.Select(e => e.Split(':')))
+                if (parts.Length == 2 && int.TryParse(parts[0], out int id) && int.TryParse(parts[1], out int seconds))
+                    _emptyUntil[id] = Game.GameTime + seconds * 1000;
+        }
+
+        /// <summary>Provisiones que no salen en el mapa: hay que encontrarlas.</summary>
+        public void AddZone(int key, LootZone zone) => _zones[key] = zone;
+
+        public void Mark()
+        {
+            foreach (var zone in LootSettings.Zones)
+            {
+                var blip = World.CreateBlip(zone.Position);
+                blip.Sprite = BlipSprite.Standard;
+                blip.Color = Colour(zone.Kind);
+                blip.Scale = 0.6f;
+                blip.Name = $"Saqueo: {zone.Kind}";
+                blip.IsShortRange = true;
+                _zoneBlips.Add(blip);
+            }
+        }
+
+        public void Update(Ped player)
+        {
+            foreach (var pair in _zones)
+            {
+                int z = pair.Key;
+                var zone = pair.Value;
+                bool near = zone.Position.DistanceTo(player.Position) < LootSettings.ShowRadius;
+                for (int i = 0; i < (zone.Indoor ? 3 : LootSettings.CratesPerZone); i++)
+                {
+                    int id = z * 100 + i;
+                    bool empty = _emptyUntil.TryGetValue(id, out int until) && Game.GameTime < until;
+                    if (near && !empty && !_crates.ContainsKey(id)) Place(id, zone, i);
+                    else if (!near && _crates.ContainsKey(id)) Remove(id);
+                }
+            }
+        }
+
+        public bool InReach(Ped player) => Reachable(player) >= 0;
+
+        public void Loot(Ped player)
+        {
+            int id = Reachable(player);
+            if (id < 0) return;
+            string loot = LootTable.Give(_zones[id / 100].Kind, player, _inventory);
+            // Un saqueador encuentra además materiales.
+            if (_community.Has(Skill.Saqueador)) _inventory.Materials += 1;
+            _emptyUntil[id] = Game.GameTime + LootSettings.RefillMs;
+            Remove(id);
+            GTA.UI.Notification.Show($"Has encontrado {loot}.");
+        }
+
+        public void Clear()
+        {
+            foreach (int id in _crates.Keys.ToList()) Remove(id);
+            foreach (var blip in _zoneBlips.Where(b => b.Exists())) blip.Delete();
+            _zoneBlips.Clear();
+        }
+
+        private int Reachable(Ped player)
+        {
+            foreach (var pair in _crates)
+                if (pair.Value.Prop.Exists()
+                    && pair.Value.Prop.Position.DistanceTo(player.Position) < SurvivalSettings.InteractRadius) return pair.Key;
+            return -1;
+        }
+
+        private void Place(int id, LootZone zone, int index)
+        {
+            // Mismo hueco cada vez: en espiral alrededor de la entrada.
+            double angle = index * 2.4;
+            var near = zone.Position + new Vector3((float)System.Math.Cos(angle), (float)System.Math.Sin(angle), 0f) * (zone.Indoor ? 0.8f + index * 0.6f : 2f + index * 1.4f);
+            var point = World.GetSafeCoordForPed(near, false, 16);
+            if (zone.Indoor && point == Vector3.Zero) Spawn.Ground(near, out point);
+            if (point == Vector3.Zero || zone.Indoor && Scenario.Indoors.At(point) == 0) return;
+            var models = Models(zone.Kind);
+            var prop = Spawn.Prop(models[index % models.Length], point, index * 47f)
+                ?? Spawn.Prop(Fallback, point, index * 47f);
+            if (prop == null) return;
+            var blip = prop.AddBlip();
+            blip.Color = Colour(zone.Kind);
+            blip.Scale = 0.5f;
+            blip.Name = $"Caja: {zone.Kind}";
+            _crates[id] = (prop, blip);
+        }
+
+        private void Remove(int id)
+        {
+            var (prop, blip) = _crates[id];
+            if (blip.Exists()) blip.Delete();
+            if (prop.Exists()) prop.Delete();
+            _crates.Remove(id);
+        }
+
+        private static BlipColor Colour(LootKind kind)
+        {
+            switch (kind)
+            {
+                case LootKind.Comida: return BlipColor.Green;
+                case LootKind.Medicinas: return BlipColor.White;
+                case LootKind.Armas:
+                case LootKind.Policia:
+                case LootKind.Militar: return BlipColor.Orange;
+                default: return BlipColor.Purple;
+            }
+        }
+    }
+}

@@ -1,0 +1,43 @@
+# Comunidad
+
+- Puestos militares y civiles marcados en el mapa; un puesto caído no se repuebla en la sesión.
+- Junto a cada puesto militar hay un campamento de refugiados (`src/camps/`): comedor, enfermería y taller, con espera entre usos.
+- Robar un vehículo militar dispara la alarma.
+- Si el jugador golpea a un defensor, el puesto lo ataca; con militares llegan además refuerzos en todoterreno. El ejército muestra estrellas. Termina al darles esquinazo o cuando ya no queda quien te ataque (`src/survivors/Alarm.cs`).
+- Reclutar con E. Cada miembro tiene nombre y habilidad: médico (curar sin gastar), saqueador (más materiales), soldado (blindaje).
+- Los miembros se guardan y reaparecen; si mueren se pierden. Al morir se carga la última partida guardada y se devuelve la factura del hospital.
+- Moral: sube con comida, reclutas, obras y victorias; baja con hambre y muertes. Aún sin efectos.
+- Saqueo: cajas fijas en tiendas (comida, agua), hospitales (medicinas), armerías, comisarías y bases (armas, chaleco), ferreterías y desguaces (materiales, garrafas); se reponen con el tiempo. Además se registran cadáveres y vehículos vacíos en cualquier sitio (`src/resources/Searching.cs`). Zonas: `src/config/LootSettings.cs`.
+- Comida y agua: barras en pantalla que bajan más rápido con compañeros; se consume sola de la despensa; a cero quita salud.
+- Gasolina infinita activada (`NeedsSettings.InfiniteFuel`). Sin ella: cada vehículo tiene depósito; se llena con garrafas o en gasolineras (con enfriamiento).
+- Ajustes: `src/config/NeedsSettings.cs`.
+- Refugio (B): cura. Mejoras con N y materiales: barricadas, enfermería, huerto.
+- Guardado (`src/save/`): `UltimoRefugio.save` junto al mod, con copia `.bak`. Manual y automático cada 3 minutos; guarda existencias, comunidad, refugio, nidos, posición, salud, armas, hora y vehículo con su gasolina. Se restaura al entrar, con F9 y al morir; no autoguarda con poca salud.
+- La gente de puestos y campamentos aparece a menos de 140 m y sobre suelo cargado. `src/spawning/GroundKeeper.cs` baja a cualquiera que quede en el aire; `PropKeeper.cs` hace lo mismo con los objetos.
+- Bases militares y campamentos de refugiados: recinto irregular con dos entradas y materiales distintos por lado (`src/outbreak/Enclosure.cs`, `WallStyle.cs`); los infectados no los saltan.
+- Quienes reparten suministros no dejan su puesto y solo pelean si les alcanzan (`src/camps/Attendants.cs`).
+- Civiles con carácter propio: unos huyen, otros siguen a lo suyo y otros se defienden si les atacan (`src/survivors/Civilians.cs`). Sobre todo arma blanca (`Arsenal.cs`).
+- Los militares van a por los infectados a menos de 75 m de su puesto y vuelven después (`src/survivors/Sentries.cs`).
+- El jugador puede golpear a cualquier civil; huye o se defiende y el enfado dura unos segundos.
+- Bases y fortalezas: muro de sacos terreros sin huecos (no se salta); los refugiados van sin muro, portones que se abren al llegar, entrada orientada a la calle y tiradores en lo alto de cada base (`src/survivors/Snipers.cs`).
+- Cualquier persona se puede atacar y matar (`src/survivors/OpenSeason.cs`).
+- Zonas seguras (`src/config/SafeZones.cs`): no nacen infectados dentro; su gente hace vida normal y todos pelean contra los que entren. Fuera, el civil huye o se defiende, nunca se queda quieto.
+- Registrar el cadáver de alguien armado da sus armas (`src/survivors/Arsenal.cs`).
+- Agredir a cualquier civil o militar da estrellas y trae al ejército.
+- Dos fortalezas rivales (`src/config/StrongholdSettings.cs`, `src/factions/`): La Plaza (Legion Square) y El Aeródromo; muros, torres, mercado y guarnición; se asaltan entre sí (nunca contigo dentro) y son neutrales hasta que las atacas.
+- Cada campamento (refugiados, civiles y mercado de fortaleza) elige un hueco llano y despejado y lo recuerda (`partida/sitios.txt`); las bases apostan guardia en sus portones (`src/spawning/Placement.cs`).
+- En zona segura los infectados no dañan a los civiles; los militares sí pueden morir y levantarse infectados; los vigilantes salen a por los que se acerquen.
+- Tiradores en alto en bases, fortalezas y campamentos. Vecinos: un tercio huye, otro solo pelea si lo acorralan y otro sale a por el peligro; los tenderos, solo si se les acerca.
+- Todos los recintos están cerrados y tienen una sola entrada; el material cambia según la zona (`src/config/CampMaterials.cs`).
+- Cerco de campamento: chatarra mezclada en dos filas y un autobús fijo junto a la entrada, que está siempre libre.
+- Dentro: vecinos armados, seis puestos atendidos, compradores y, junto a bases, dos soldados de ronda (`src/camps/CampPeople.cs`).
+- De 19:00 a 7:00 los recintos se iluminan (`src/camps/CampLights.cs`).
+- Puestos de armas, comida y trueque: compraventa con materiales (`src/camps/TradeMenu.cs`).
+- Dentro solo armas blancas; las de fuego, en los contenedores de las esquinas y en la entrada. Sin coches ni restos dentro (`src/config/CampZones.cs`); trastos junto al muro (`src/camps/CampDecor.cs`).
+- De 21:00 a 6:00 vecinos y tenderos duermen en colchones y los puestos cierran; guardias y tiradores vigilan.
+- El ejército no recibe refuerzos: solo están los soldados de cada puesto.
+- Música: cálida y algo más alta en zona segura; fuera, tensa, floja y con silencios de 1 a 3 min; baja en los tiroteos (`src/audio/Soundtrack.cs`).
+- Con la gente del campamento se puede hablar: frases según quién es, la hora, tu salud y el peligro (`src/camps/Chatter.cs`, `ChatLines.cs`).
+- Vecinos y tenderos duermen en su cama (`src/camps/Bedding.cs`). El jugador alquila una de 20:00 a 6:00 por 4 materiales: amanece a las 7:00, curado y guardado (`Rest.cs`).
+- Nidos: restos, cadáveres, sangre, moscas, humo y resplandor rojo; aviso a 80 m (`src/events/Gore.cs`).
+- Soldados lanzan granadas (los Libres, cócteles) a grupos de infectados lejos de la gente; 3 por persona (`src/survivors/Grenadiers.cs`).

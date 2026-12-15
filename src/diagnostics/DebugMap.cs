@@ -1,0 +1,138 @@
+using System.Collections.Generic;
+using System.Drawing;
+using System.IO;
+using System.Linq;
+using GTA;
+using GTA.Math;
+using UltimoRefugio.Convoys;
+using UltimoRefugio.Infected;
+
+namespace UltimoRefugio.Diagnostics
+{
+    /// <summary>Los camiones en el mapa siempre; en modo depuración, además todo lo que mueve el mod.</summary>
+    internal sealed class DebugMap
+    {
+        private const float SleeperRange = 300f;
+        private const int Truck = 477, MaxZombies = 120, EveryMs = 2000;
+        private int _next;
+
+        private readonly Dictionary<string, Blip> _blips = new Dictionary<string, Blip>();
+        private readonly HashSet<string> _seen = new HashSet<string>();
+        private readonly List<string> _lines = new List<string>();
+        private readonly string _path;
+
+        public DebugMap(string path)
+        {
+            _path = path;
+            On = File.Exists(path) && File.ReadAllText(path).Trim() == "1";
+        }
+
+        public bool On { get; private set; }
+
+        public void Toggle()
+        {
+            On = !On;
+            File.WriteAllText(_path, On ? "1" : "0");
+            _next = 0;
+            if (!On) Clear();
+            GTA.UI.Screen.ShowSubtitle(On ? "Depuración: ~g~sí" : "Depuración: ~r~no");
+        }
+
+        public void Update(Ped player, IEnumerable<InfectedPed> horde, Census census, IReadOnlyList<Convoy> convoys)
+        {
+            if (Game.GameTime < _next) return;
+            _next = Game.GameTime + EveryMs;
+            _seen.Clear();
+            _lines.Clear();
+            var trucks = Trucks(player, convoys);
+            if (On) Everything(player, horde, census, trucks);
+            foreach (var gone in _blips.Keys.Where(k => !_seen.Contains(k)).ToList()) Remove(gone);
+        }
+
+        private List<string> Trucks(Ped player, IReadOnlyList<Convoy> convoys)
+        {
+            var lines = new List<string>();
+            for (int i = 0; i < convoys.Count; i++)
+            {
+                var convoy = convoys[i];
+                var blip = Mark("t" + i, convoy.At, convoy.Cargo.Color, 1f, "Camión: " + convoy.Cargo.Name);
+                blip.Sprite = (BlipSprite)Truck;
+                blip.Color = convoy.Cargo.Color;
+                blip.Name = "Camión: " + convoy.Cargo.Name;
+                blip.IsShortRange = false;
+                lines.Add($"{convoy.Cargo.Name}: {convoy.At.DistanceTo(player.Position):0} m, {convoy.Body?.Status ?? convoy.State}");
+            }
+            return lines;
+        }
+
+        private void Everything(Ped player, IEnumerable<InfectedPed> horde, Census census, List<string> trucks)
+        {
+            var zombies = new HashSet<int>();
+            foreach (var zombie in horde.Where(z => !z.IsGone))
+            {
+                zombies.Add(zombie.Ped.Handle);
+            }
+            // Solo los más cercanos: cientos de iconos a la vez pesan.
+            var here = player.Position;
+            foreach (var zombie in horde.Where(z => !z.IsGone).OrderBy(z => z.Ped.Position.DistanceTo(here)).Take(MaxZombies))
+            {
+                Mark("z" + zombie.Ped.Handle, zombie.Ped.Position, BlipColor.Red, 0.45f, "Infectado");
+            }
+            var peds = World.GetAllPeds();
+            foreach (var ped in peds.Where(p => p != player && p.IsPersistent && !p.IsDead && !zombies.Contains(p.Handle)))
+                Mark("p" + ped.Handle, ped.Position, BlipColor.Blue, 0.5f, "Persona del mod");
+
+            int waiting = 0;
+            foreach (var pair in census.Blocks)
+            {
+                int count = pair.Value.Waiting.Count;
+                waiting += count;
+                if (count == 0) continue;
+                var middle = Census.Middle(pair.Key, player.Position.Z);
+                if (middle.DistanceTo2D(player.Position) > SleeperRange) continue;
+                var blip = Mark("b" + pair.Key, middle, BlipColor.Purple, 0.6f, "Infectados sin cuerpo");
+                blip.NumberLabel = count;
+            }
+
+            _lines.Add($"DEPURACIÓN (U)  infectados: {zombies.Count} con cuerpo, {waiting} sin él  ·  " +
+                $"personajes {peds.Length}/{World.PedCapacity}  ·  vehículos {World.GetAllVehicles().Length}");
+            _lines.AddRange(trucks);
+        }
+
+        public void Draw()
+        {
+            if (!On) return;
+            for (int i = 0; i < _lines.Count; i++)
+                new GTA.UI.TextElement(_lines[i], new PointF(10f, 10f + i * 18f), 0.3f, Color.White,
+                    GTA.UI.Font.ChaletLondon, GTA.UI.Alignment.Left, true, true).Draw();
+        }
+
+        public void Clear()
+        {
+            foreach (var key in _blips.Keys.ToList()) Remove(key);
+            _lines.Clear();
+        }
+
+        private Blip Mark(string key, Vector3 at, BlipColor color, float scale, string name)
+        {
+            _seen.Add(key);
+            if (_blips.TryGetValue(key, out var blip) && blip.Exists())
+            {
+                blip.Position = at;
+                return blip;
+            }
+            blip = World.CreateBlip(at);
+            blip.Color = color;
+            blip.Scale = scale;
+            blip.Name = name;
+            blip.IsShortRange = true;
+            return _blips[key] = blip;
+        }
+
+        private void Remove(string key)
+        {
+            if (_blips[key].Exists()) _blips[key].Delete();
+            _blips.Remove(key);
+        }
+    }
+}

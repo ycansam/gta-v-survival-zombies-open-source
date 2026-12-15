@@ -1,0 +1,52 @@
+using GTA;
+using GTA.Math;
+using GTA.Native;
+using UltimoRefugio.Spawning;
+
+namespace UltimoRefugio.Infected
+{
+    /// <summary>Ir a mirar un punto donde ha sonado algo, rondar un poco y olvidarse.</summary>
+    internal sealed class Curiosity
+    {
+        private const int GiveUpMs = 30000, LookAroundMs = 8000;
+        private const float Scatter = 5f, Same = 8f, Arrived = 4f;
+        private Vector3 _heard, _spot;
+        private int _until;
+        private bool _ordered, _looking;
+
+        public bool Active => Game.GameTime < _until;
+        public bool Hurry { get; private set; }
+
+        public void Start(Vector3 at, bool hurry)
+        {
+            if (Active && at.DistanceTo(_heard) < Same && (Hurry || !hurry)) return;
+            _heard = at;
+            _spot = Spawn.Around(at, 0f, Scatter);
+            _until = Game.GameTime + GiveUpMs;
+            _ordered = _looking = false;
+            Hurry = hurry;
+        }
+
+        public void Stop() => _until = 0;
+        public void Reorder() => _ordered = false;
+
+        /// <returns>Verdadero mientras manda la curiosidad.</returns>
+        public bool Update(Ped ped, float speed)
+        {
+            if (!Active) return false;
+            if (!_ordered)
+            {
+                _ordered = true;
+                _looking = false;
+                Function.Call(Hash.TASK_FOLLOW_NAV_MESH_TO_COORD, ped, _spot.X, _spot.Y, _spot.Z, speed, -1, 1.5f, 0, 0f);
+            }
+            else if (!_looking && ped.Position.DistanceTo2D(_spot) < Arrived)
+            {
+                _looking = true;
+                _until = System.Math.Min(_until, Game.GameTime + LookAroundMs);
+                Function.Call(Hash.TASK_WANDER_IN_AREA, ped, _spot.X, _spot.Y, _spot.Z, 6f, 1f, 2f);
+            }
+            return true;
+        }
+    }
+}
