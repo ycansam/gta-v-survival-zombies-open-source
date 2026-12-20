@@ -1,5 +1,6 @@
 using System.Linq;
 using GTA.Math;
+using GTA.Native;
 using UltimoRefugio.Config;
 
 namespace UltimoRefugio.Scenario
@@ -7,17 +8,36 @@ namespace UltimoRefugio.Scenario
     /// <summary>Cuántos infectados corresponden a una posición.</summary>
     internal static class Zones
     {
+        /// <summary>Código de la zona del juego; la altura no cuenta.</summary>
+        public static string Name(Vector3 position) =>
+            Function.Call<string>(Hash.GET_NAME_OF_ZONE, position.X, position.Y, 30f);
+
+        /// <summary>La red de carreteras, que manda sobre el campo y la montaña.</summary>
+        public static RoadCover Roads;
+
+        public static Density At(Vector3 position)
+        {
+            string zone = Name(position);
+            var density = DensitySettings.Of(zone);
+            if (Roads == null || density != Density.Country && density != Density.Mountain) return density;
+            switch (Roads.At(position))
+            {
+                case RoadKind.Highway: return Density.Highway;
+                case RoadKind.Paved: return Density.Road;
+                case RoadKind.Track: return density;
+                default:
+                    return DensitySettings.HighMountain(zone) && !Roads.Near(position, DensitySettings.RemoteRadius)
+                        ? Density.Empty : density;
+            }
+        }
+
         public static int Quota(Vector3 position) =>
             Night.Is ? DayQuota(position) * 135 / 100 : DayQuota(position);
 
         private static int DayQuota(Vector3 position)
         {
-            int quota = WorldSettings.WildInfected;
-            if (position.Y < WorldSettings.CityMaxY) quota = WorldSettings.CityInfected;
-            else if (WorldSettings.Towns.Any(t => t.DistanceTo2D(position) < WorldSettings.TownRadius))
-                quota = WorldSettings.TownInfected;
-
-            if (WorldSettings.Hotspots.Any(h => h.DistanceTo2D(position) < WorldSettings.HotspotRadius))
+            int quota = DensitySettings.Quota(At(position));
+            if (quota > 0 && WorldSettings.Hotspots.Any(h => h.DistanceTo2D(position) < WorldSettings.HotspotRadius))
                 quota += WorldSettings.HotspotBonus;
             return quota;
         }

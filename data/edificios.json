@@ -1,0 +1,86 @@
+[
+ {
+  "nombre": "Maze Bank Tower",
+  "x": -75,
+  "y": -819,
+  "radio": 35
+ },
+ {
+  "nombre": "Arcadius",
+  "x": -141,
+  "y": -620,
+  "radio": 35
+ },
+ {
+  "nombre": "FIB",
+  "x": 136,
+  "y": -749,
+  "radio": 40
+ },
+ {
+  "nombre": "Union Depository",
+  "x": 12,
+  "y": -700,
+  "radio": 40
+ },
+ {
+  "nombre": "IAA",
+  "x": 115,
+  "y": -620,
+  "radio": 30
+ },
+ {
+  "nombre": "Mile High Club",
+  "x": -150,
+  "y": -950,
+  "radio": 35
+ },
+ {
+  "nombre": "Weazel News",
+  "x": -597,
+  "y": -929,
+  "radio": 30
+ },
+ {
+  "nombre": "Weazel Plaza",
+  "x": -910,
+  "y": -450,
+  "radio": 25
+ },
+ {
+  "nombre": "Richards Majestic",
+  "x": -1050,
+  "y": -480,
+  "radio": 40
+ },
+ {
+  "nombre": "Maze Bank West",
+  "x": -1380,
+  "y": -480,
+  "radio": 30
+ },
+ {
+  "nombre": "Lombank West",
+  "x": -1580,
+  "y": -560,
+  "radio": 30
+ },
+ {
+  "nombre": "Del Perro Heights",
+  "x": -1450,
+  "y": -540,
+  "radio": 25
+ },
+ {
+  "nombre": "Eclipse Towers",
+  "x": -775,
+  "y": 310,
+  "radio": 25
+ },
+ {
+  "nombre": "Hospital Pillbox",
+  "x": 300,
+  "y": -585,
+  "radio": 40
+ }
+]

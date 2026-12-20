@@ -93,7 +93,7 @@ namespace UltimoRefugio.People
                     continue;
                 }
                 if (ped.Exists() && ped.IsDead) _dead.Add(person);
-                if (ped.Exists() && !ped.IsDead && distance <= WorldSettings.SceneLoadRadius) continue;
+                if (ped.Exists() && !ped.IsDead && (distance <= WorldSettings.SceneLoadRadius || ped.IsOnScreen)) continue;
                 if (ped.Exists()) ped.MarkAsNoLongerNeeded();
                 if (ped.Exists() && !ped.IsDead) ped.Delete();
                 _present.Remove(person);
@@ -143,6 +143,7 @@ namespace UltimoRefugio.People
             Arsenal.Give(ped, person.Weapon, 600, true);
             Function.Call(Hash.SET_PED_FLEE_ATTRIBUTES, ped, 0, false);
             Function.Call(Hash.SET_PED_COMBAT_ATTRIBUTES, ped, 46, true);
+            UltimoRefugio.Survivors.Tactics.Lively(ped);
             Relax(ped);
             _present[person] = ped;
         }

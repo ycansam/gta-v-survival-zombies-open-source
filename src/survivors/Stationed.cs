@@ -12,7 +12,7 @@ namespace UltimoRefugio.Survivors
         {
             var at = ped.Position;
             Function.Call(Hash.SET_PED_SPHERE_DEFENSIVE_AREA, ped, at.X, at.Y, at.Z, Room, false, false);
-            Function.Call(Hash.SET_PED_COMBAT_MOVEMENT, ped, 0);
+            UltimoRefugio.Survivors.Tactics.Lively(ped);
             ped.Task.GuardCurrentPosition();
         }
     }

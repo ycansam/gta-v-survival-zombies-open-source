@@ -5,10 +5,10 @@ using UltimoRefugio.Scenario;
 
 namespace UltimoRefugio.Convoys
 {
-    /// <summary>A* sobre una rejilla alrededor del camión (±112 m): rodea lo ocupado sin alejarse de la carretera.</summary>
+    /// <summary>A* sobre una rejilla alrededor del camión (±82 m): rodea lo ocupado sin alejarse de la carretera.</summary>
     internal sealed class LocalPlanner
     {
-        private const int Size = 150, MaxExpansions = 14000;
+        private const int Size = 110, MaxExpansions = 8000, HeapSize = 70000;
         private const float Cell = 1.5f, Wide = 12f, TurnCost = 0.7f, Greed = 1.2f;
         private static readonly int[] Dx = { 1, 1, 0, -1, -1, -1, 0, 1 };
         private static readonly int[] Dy = { 0, 1, 1, 1, 0, -1, -1, -1 };
@@ -18,7 +18,9 @@ namespace UltimoRefugio.Convoys
         private readonly float[] _cost = new float[Size * Size];
         private readonly int[] _before = new int[Size * Size];
         private readonly sbyte[] _dir = new sbyte[Size * Size];
-        private int _ox, _oy;
+        private readonly float[] _heapF = new float[HeapSize];
+        private readonly int[] _heapN = new int[HeapSize];
+        private int _heapCount, _ox, _oy;
 
         /// <summary>Medio lado de la rejilla en metros.</summary>
         public static float Reach => Size * Cell / 2f;
@@ -43,15 +45,15 @@ namespace UltimoRefugio.Convoys
                 _dir[i] = -1;
             }
             int facing = (int)Math.Round(Math.Atan2(heading.Y, heading.X) / (Math.PI / 4.0));
-            var open = new SortedSet<(float F, int N)>();
+            _heapCount = 0;
             _cost[start] = 0f;
-            open.Add((Octile(start, target) * Greed, start));
+            Push(Octile(start, target) * Greed, start);
             int expanded = 0;
-            while (open.Count > 0 && expanded++ < MaxExpansions)
+            while (_heapCount > 0 && expanded++ < MaxExpansions)
             {
-                var top = open.Min;
-                open.Remove(top);
-                int node = top.N;
+                Pop(out float priority, out int node);
+                // Entrada vieja: ya se llegó a ese nodo por mejor camino.
+                if (priority > _cost[node] + Octile(node, target) * Greed + 0.01f) continue;
                 if (node == target) return Smooth(Walk(target), from);
                 int x = node % Size, y = node / Size;
                 for (int d = 0; d < 8; d++)
@@ -71,7 +73,7 @@ namespace UltimoRefugio.Convoys
                     _cost[next] = through;
                     _before[next] = node;
                     _dir[next] = (sbyte)d;
-                    open.Add((through + Octile(next, target) * Greed, next));
+                    Push(through + Octile(next, target) * Greed, next);
                 }
             }
             return null;
@@ -92,16 +94,98 @@ namespace UltimoRefugio.Convoys
                         if (gx >= 0 && gy >= 0 && gx < Size && gy < Size) _blocked[gy * Size + gx] = true;
                     }
             }
-            for (int i = 0; i < _lateral.Length; i++) _lateral[i] = 0f;
-            if (route == null) return;
+            if (route == null)
+            {
+                Array.Clear(_lateral, 0, _lateral.Length);
+                return;
+            }
+            Distances(route);
             // Lejos de la carretera, caro; más allá del ancho de la calzada, cerrado.
-            for (int gy = 0; gy < Size; gy++)
-                for (int gx = 0; gx < Size; gx++)
+            for (int i = 0; i < _lateral.Length; i++)
+                if (_lateral[i] > Wide) _blocked[i] = true;
+        }
+
+        // Distancia a la ruta de cada celda: se pinta la ruta y se ensancha en dos pasadas.
+        private void Distances(Corridor route)
+        {
+            for (int i = 0; i < _lateral.Length; i++) _lateral[i] = 1e6f;
+            var line = route.Line;
+            for (int i = 0; i + 1 < line.Count; i++)
+            {
+                float length = line[i].DistanceTo2D(line[i + 1]);
+                for (float d = 0f; d <= length; d += Cell * 0.5f)
                 {
-                    route.Along(new Vector3((_ox + gx + 0.5f) * Cell, (_oy + gy + 0.5f) * Cell, center.Z), out float lateral);
-                    _lateral[gy * Size + gx] = lateral;
-                    if (lateral > Wide) _blocked[gy * Size + gx] = true;
+                    var p = line[i] + (line[i + 1] - line[i]) * (length < 0.1f ? 0f : d / length);
+                    int gx = (int)Math.Floor(p.X / Cell) - _ox, gy = (int)Math.Floor(p.Y / Cell) - _oy;
+                    if (gx >= 0 && gy >= 0 && gx < Size && gy < Size) _lateral[gy * Size + gx] = 0f;
                 }
+            }
+            const float Diagonal = Cell * 1.414f;
+            for (int y = 0; y < Size; y++)
+                for (int x = 0; x < Size; x++)
+                {
+                    int i = y * Size + x;
+                    float v = _lateral[i];
+                    if (x > 0) v = Math.Min(v, _lateral[i - 1] + Cell);
+                    if (y > 0)
+                    {
+                        v = Math.Min(v, _lateral[i - Size] + Cell);
+                        if (x > 0) v = Math.Min(v, _lateral[i - Size - 1] + Diagonal);
+                        if (x < Size - 1) v = Math.Min(v, _lateral[i - Size + 1] + Diagonal);
+                    }
+                    _lateral[i] = v;
+                }
+            for (int y = Size - 1; y >= 0; y--)
+                for (int x = Size - 1; x >= 0; x--)
+                {
+                    int i = y * Size + x;
+                    float v = _lateral[i];
+                    if (x < Size - 1) v = Math.Min(v, _lateral[i + 1] + Cell);
+                    if (y < Size - 1)
+                    {
+                        v = Math.Min(v, _lateral[i + Size] + Cell);
+                        if (x < Size - 1) v = Math.Min(v, _lateral[i + Size + 1] + Diagonal);
+                        if (x > 0) v = Math.Min(v, _lateral[i + Size - 1] + Diagonal);
+                    }
+                    _lateral[i] = v;
+                }
+        }
+
+        private void Push(float priority, int node)
+        {
+            if (_heapCount >= HeapSize) return;
+            int i = _heapCount++;
+            while (i > 0)
+            {
+                int parent = (i - 1) / 2;
+                if (_heapF[parent] <= priority) break;
+                _heapF[i] = _heapF[parent];
+                _heapN[i] = _heapN[parent];
+                i = parent;
+            }
+            _heapF[i] = priority;
+            _heapN[i] = node;
+        }
+
+        private void Pop(out float priority, out int node)
+        {
+            priority = _heapF[0];
+            node = _heapN[0];
+            float lastF = _heapF[--_heapCount];
+            int lastN = _heapN[_heapCount];
+            int i = 0;
+            while (true)
+            {
+                int child = i * 2 + 1;
+                if (child >= _heapCount) break;
+                if (child + 1 < _heapCount && _heapF[child + 1] < _heapF[child]) child++;
+                if (_heapF[child] >= lastF) break;
+                _heapF[i] = _heapF[child];
+                _heapN[i] = _heapN[child];
+                i = child;
+            }
+            _heapF[i] = lastF;
+            _heapN[i] = lastN;
         }
 
         private float Away(int index) => _lateral[index] < 6f ? 1f : _lateral[index] < 9f ? 2.5f : 6f;

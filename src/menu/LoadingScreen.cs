@@ -22,9 +22,36 @@ namespace UltimoRefugio.Menus
             "Sin gasolina, el coche es solo una jaula.",
         };
 
+        private const string Picture = "scripts/UltimoRefugio/pantalla-de-carga.png";
+        private CustomSprite _picture;
+        private bool _tried;
+
+        // La ilustración a pantalla completa; si falta el archivo, se queda la pantalla dibujada.
+        private bool DrawPicture(float progress)
+        {
+            if (!_tried)
+            {
+                _tried = true;
+                if (System.IO.File.Exists(Picture)) _picture = new CustomSprite(Picture, new SizeF(1138f, 640f), new PointF(71f, 0f));
+            }
+            if (_picture == null) return false;
+            Function.Call(Hash.SET_SCRIPT_GFX_DRAW_ORDER, 7);
+            Rect(0f, 0f, 1280f, 720f, Color.Black);
+            _picture.Draw();
+            // La ilustración se dibuja por encima de todo lo demás: ocupa la parte alta y el cargador va en la franja de abajo, sin solaparse.
+            Rect(0f, 640f, 1280f, 80f, Color.FromArgb(215, 6, 6, 8));
+            Rect(0f, 640f, 1280f, 2f, Color.FromArgb(220, 200, 40, 35));
+            Text("CONSEJO: " + Tips[Game.GameTime / TipMs % Tips.Length], 643f, 0.42f, Color.FromArgb(255, 245, 225, 160));
+            Rect(240f, 676f, 800f, 12f, Color.FromArgb(255, 40, 40, 44));
+            Rect(241f, 677f, 798f * progress, 10f, Color.FromArgb(255, 210, 45, 38));
+            Text("Preparando la zona" + new string('.', 1 + Game.GameTime / 400 % 3) + $"  {(int)(progress * 100f)} %", 690f, 0.32f, Color.White);
+            return true;
+        }
+
         public void Draw(float progress, int zombies)
         {
             Function.Call(Hash.HIDE_HUD_AND_RADAR_THIS_FRAME);
+            if (DrawPicture(progress)) return;
             Function.Call(Hash.SET_SCRIPT_GFX_DRAW_ORDER, 7);
             Rect(0f, 0f, 1280f, 720f, Color.FromArgb(255, 8, 8, 9));
             // Franjas rojas que laten y marco superior e inferior.

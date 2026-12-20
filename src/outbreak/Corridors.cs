@@ -21,6 +21,8 @@ namespace UltimoRefugio.Scenario
         /// <summary>Borra lo recién puesto que invada un carril.</summary>
         public void Cut(List<Prop> props)
         {
+            // Desactivado: ningún objeto se borra por estar en la ruta de un camión.
+            if (true) return;
             foreach (var prop in props.Where(p => p.Exists() && Blocks(p.Model.Hash, p.Position, p.Rotation)).ToList())
             {
                 prop.Delete();

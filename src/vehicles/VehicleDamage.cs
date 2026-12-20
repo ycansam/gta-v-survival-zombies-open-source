@@ -11,7 +11,7 @@ namespace UltimoRefugio.Vehicles
     /// <summary>Vida de cada vehículo bajo los golpes: puertas, ventanillas, ruedas y motor.</summary>
     internal sealed class VehicleDamage
     {
-        private const float MaxLife = 600f, ArmouredFactor = 4f;
+        private const float MaxLife = 600f, ArmouredFactor = 4f, HeavyFactor = 6f;
         private const int DoorToughness = 40, Hood = 4, Trunk = 5;
         private static readonly int[] Tyres = { 0, 1, 4, 5 };
 
@@ -50,16 +50,19 @@ namespace UltimoRefugio.Vehicles
 
         public void Hit(Vehicle vehicle, Vector3 attacker, Ped occupant, int damage)
         {
+            if (Convoys.ConvoyBody.IsArmored(vehicle)) return;
             var local = vehicle.GetPositionOffset(attacker);
             var state = Current(vehicle);
             if (state == null) _states[vehicle.Handle] = state = new State();
             state.Taken += damage;
 
             // Abolladura en el lado desde el que golpean.
+            // Solo el lado golpeado (radio pequeño) y en proporción a lo que va perdiendo de vida.
             Function.Call(Hash.SET_VEHICLE_DAMAGE, vehicle, local.X * 0.8f, local.Y * 0.8f, local.Z + 0.3f,
-                damage * 90f, 350f, true);
+                damage * 30f / Hardness(vehicle), 45f, true);
             vehicle.DirtLevel = Math.Min(15f, vehicle.DirtLevel + 0.6f);
-            vehicle.BodyHealth = Math.Max(100f, vehicle.BodyHealth - damage * 4);
+            // La carrocería baja a la par que la vida: con la mitad de vida, la mitad del estado.
+            vehicle.BodyHealth = Math.Min(vehicle.BodyHealth, 100f + 900f * Fraction(vehicle, state));
 
             BatterDoor(vehicle, state, local, occupant, damage);
             Apply(vehicle, state, attacker);
@@ -76,7 +79,12 @@ namespace UltimoRefugio.Vehicles
         }
 
         private static float Max(Vehicle vehicle) =>
-            vehicle.ClassType == VehicleClass.Military ? MaxLife * ArmouredFactor : MaxLife;
+            MaxLife * Hardness(vehicle);
+
+        // Un camión de carga aguanta mucho más que un coche: los infectados lo abollan pero no lo paran.
+        private static float Hardness(Vehicle vehicle) =>
+            vehicle.ClassType == VehicleClass.Military ? ArmouredFactor
+            : vehicle.ClassType == VehicleClass.Industrial || vehicle.ClassType == VehicleClass.Commercial ? HeavyFactor : 1f;
 
         private static float Fraction(Vehicle vehicle, State state) =>
             state == null ? 1f : Math.Max(0f, 1f - state.Taken / Max(vehicle));
@@ -86,7 +94,8 @@ namespace UltimoRefugio.Vehicles
             int door = DoorAt(vehicle, local);
             if (!HasDoor(vehicle, door) || Broken(vehicle, door)) return;
             state.Doors[door] += damage;
-            if (Spawn.Next(0, 100) < 12 && door < Hood)
+            // Una ventanilla solo se rompe en la puerta golpeada, cuando ya ha aguantado la mitad de su aguante.
+            if (state.Doors[door] >= DoorToughness * (Max(vehicle) / MaxLife) / 2 && Spawn.Next(0, 100) < 10 && door < Hood)
                 Function.Call(Hash.SMASH_VEHICLE_WINDOW, vehicle, door);
             if (state.Doors[door] < DoorToughness * (Max(vehicle) / MaxLife)) return;
             Function.Call(Hash.SET_VEHICLE_DOOR_BROKEN, vehicle, door, false);
@@ -118,6 +127,12 @@ namespace UltimoRefugio.Vehicles
         {
             var type = vehicle.ClassType;
             if (type == VehicleClass.Motorcycles || type == VehicleClass.Cycles)
+            {
+                occupant.ApplyDamage(damage);
+                return;
+            }
+            // En la torreta va al descubierto: le alcanzan desde cualquier lado.
+            if (Function.Call<bool>(Hash.IS_TURRET_SEAT, vehicle, (int)occupant.SeatIndex))
             {
                 occupant.ApplyDamage(damage);
                 return;

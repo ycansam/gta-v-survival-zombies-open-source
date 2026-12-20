@@ -62,7 +62,14 @@ namespace UltimoRefugio.Camps
 
         public RefugeeCamp(Vector3 center) => Center = Home = center;
 
-        private Vector3 Home { get; }
+        private Vector3 Home { get; set; }
+
+        /// <summary>Cambia el sitio de un campamento que aún no se ha levantado (o lo tira).</summary>
+        public void MoveTo(Vector3 center)
+        {
+            if (Built) Demolish();
+            Center = Home = center;
+        }
 
         public Vector3 Center { get; private set; }
         public bool Built => _entities.Count > 0;

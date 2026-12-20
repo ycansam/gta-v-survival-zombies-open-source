@@ -173,12 +173,15 @@ namespace UltimoRefugio.Memory
             return true;
         }
 
+        /// <summary>Zonas donde ahora no se puede aparecer (bajo un camión y su escolta).</summary>
+        public Func<Vector3, bool> Avoid { get; set; }
+
         private bool TryPark(string id, int hash, Vector3 at, float heading)
         {
             var model = new Model(hash);
             // Barcos, aviones y remolques que el juego pone en algunas plazas se omiten.
             if (!model.IsValid || !(model.IsCar || model.IsBike || model.IsQuadBike)) return false;
-            if (Function.Call<bool>(Hash.IS_ANY_VEHICLE_NEAR_POINT, at.X, at.Y, at.Z, 1.5f)
+            if (Spawn.InFace(at) || Avoid != null && Avoid(at) || Function.Call<bool>(Hash.IS_ANY_VEHICLE_NEAR_POINT, at.X, at.Y, at.Z, 1.5f)
                 || !model.Request(500)) return false;
             var vehicle = World.CreateVehicle(model, at, heading);
             model.MarkAsNoLongerNeeded();

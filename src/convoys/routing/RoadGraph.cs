@@ -13,15 +13,21 @@ namespace UltimoRefugio.Convoys
     /// </summary>
     internal sealed class RoadGraph
     {
-        private const float Bucket = 200f, Freeway = 0.8f, Gravel = 2.5f, Side = 1.2f;
+        private const float Bucket = 200f, Freeway = 1.3f, Gravel = 2f, Side = 1.15f;
         private const int FreewayFlag = 1, GravelFlag = 2, SideFlag = 4;
 
         private float[] _x, _y, _z, _cost;
         private int[] _start, _to;
+        private byte[] _flags;
         private readonly Dictionary<long, List<int>> _buckets = new Dictionary<long, List<int>>();
-        private volatile bool _ready;
+        private volatile bool _ready, _failed;
 
         public bool Ready => _ready;
+        /// <summary>Sin el fichero o dañado: no habrá red.</summary>
+        public bool Failed => _failed;
+        public bool Highway(int node) => (_flags[node] & FreewayFlag) != 0;
+        /// <summary>Camino de campo: de tierra o secundario.</summary>
+        public bool Track(int node) => (_flags[node] & (GravelFlag | SideFlag)) != 0;
         public int Nodes => _x == null ? 0 : _x.Length;
         public int Edges => _to == null ? 0 : _to.Length;
 
@@ -60,6 +66,42 @@ namespace UltimoRefugio.Convoys
                 if (best >= 0) return best;
             }
             return best;
+        }
+
+        /// <summary>
+        /// El nodo de la carretera por la que va, en su sentido: cerca, a su altura y con alguna calle que siga su rumbo;
+        /// delante mejor que detrás. Sin ninguno, el más cercano.
+        /// </summary>
+        public int NearestAhead(Vector3 point, Vector3 heading, float radius = 40f)
+        {
+            if (!_ready) return -1;
+            var dir = new Vector3(heading.X, heading.Y, 0f);
+            if (dir.LengthSquared() < 0.01f) return Nearest(point);
+            dir.Normalize();
+            int best = -1;
+            float bestScore = float.MaxValue;
+            Within(point.X, point.Y, radius, node =>
+            {
+                if (Math.Abs(_z[node] - point.Z) > 3f) return;
+                bool along = false;
+                var origin = At(node);
+                for (int e = First(node); e < Last(node) && !along; e++)
+                {
+                    var edge = At(Target(e)) - origin;
+                    edge.Z = 0f;
+                    if (edge.LengthSquared() > 0.01f && Math.Abs(Vector3.Dot(Vector3.Normalize(edge), dir)) > 0.7f) along = true;
+                }
+                if (!along) return;
+                float dx = _x[node] - point.X, dy = _y[node] - point.Y;
+                float ahead = dx * dir.X + dy * dir.Y, side = Math.Abs(-dx * dir.Y + dy * dir.X);
+                float score = side + Math.Max(0f, -ahead) * 1f + Math.Max(0f, 4f - ahead) * 0.2f;
+                if (score < bestScore)
+                {
+                    bestScore = score;
+                    best = node;
+                }
+            });
+            return best >= 0 ? best : Nearest(point);
         }
 
         /// <summary>Recorre los nodos a menos de r metros (en planta) de un punto.</summary>
@@ -123,7 +165,7 @@ namespace UltimoRefugio.Convoys
                         int f = flags[b];
                         cost[k] = length * ((f & GravelFlag) != 0 ? Gravel : (f & FreewayFlag) != 0 ? Freeway : (f & SideFlag) != 0 ? Side : 1f);
                     }
-                _x = x; _y = y; _z = z; _start = start; _to = sorted; _cost = cost;
+                _x = x; _y = y; _z = z; _flags = flags; _start = start; _to = sorted; _cost = cost;
                 for (int i = 0; i < n; i++)
                 {
                     long key = Key((int)Math.Floor(x[i] / Bucket), (int)Math.Floor(y[i] / Bucket));
@@ -134,6 +176,7 @@ namespace UltimoRefugio.Convoys
             }
             catch (Exception)
             {
+                _failed = true;
                 // Sin el fichero o dañado no hay GPS: los camiones siguen en línea recta como antes.
             }
         }

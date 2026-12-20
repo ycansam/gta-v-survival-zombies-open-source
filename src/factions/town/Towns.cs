@@ -23,10 +23,11 @@ namespace UltimoRefugio.Rivals.Settlement
         private readonly string _reportPath;
         private readonly Town[] _towns;
         private readonly TownMemory _memory;
+        private readonly PlazaSite _plazaSite;
         private readonly List<string> _report = new List<string>();
 
         public Towns(TradeMenu trade, Inventory inventory, Func<IEnumerable<Vector3>> markets,
-            Func<IEnumerable<Enclosure>> enclosures, string reportPath)
+            Func<IEnumerable<Enclosure>> enclosures, string reportPath, Action<Vector3, Vector3> plazaMoved = null)
         {
             _trade = trade;
             _markets = markets;
@@ -35,6 +36,13 @@ namespace UltimoRefugio.Rivals.Settlement
             _memory = new TownMemory(Path.Combine(Path.GetDirectoryName(reportPath), "ciudades.txt"));
             _towns = StrongholdSettings.All
                 .Select(s => new Town(s, new Leader(LeaderProfile.For(s.Army), inventory))).ToArray();
+            // La Plaza no se construye hasta que se sabe dónde está; si se mueve, se tira lo levantado.
+            _plazaSite = new PlazaSite(Path.Combine(Path.GetDirectoryName(reportPath), "plaza.txt"), StrongholdSettings.All[0],
+                (from, to) =>
+                {
+                    _towns[0].Demolish();
+                    plazaMoved?.Invoke(from, to);
+                });
         }
 
         public IEnumerable<Ped> People => _towns.SelectMany(t => t.People);
@@ -51,7 +59,9 @@ namespace UltimoRefugio.Rivals.Settlement
 
         public void Update(int side, Ped player, RelationshipGroup group)
         {
+            if (side == 0) _plazaSite.Update(player.Position);
             var town = _towns[side];
+            if (side == 0 && !_plazaSite.Locked) return;
             float distance = town.Center.DistanceTo(player.Position);
             if (!town.Started && distance < OutpostSettings.PeopleRadius) Begin(town, side, group);
             else if (town.Started && distance > StrongholdSettings.Forget) town.Demolish();

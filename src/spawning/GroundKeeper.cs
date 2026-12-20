@@ -20,6 +20,8 @@ namespace UltimoRefugio.Spawning
             {
                 if (ped == player || Raised.Contains(ped.Handle) || !ped.Exists() || ped.IsDead || !ped.IsHuman) continue;
                 if (ped.IsInVehicle() || ped.IsRagdoll || ped.IsInWater || ped.HeightAboveGround < Floating) continue;
+                // Nadie se teletransporta a la vista: solo se corrige a quien está lejos o fuera de pantalla, y nunca a los militares ni guardias.
+                if (ped.IsOnScreen || ped.Position.DistanceTo(player.Position) < 60f || UltimoRefugio.Survivors.Defenders.IsDefender(ped)) continue;
                 // Sin suelo cargado todavía se corrige en una pasada posterior.
                 if (Spawn.Ground(ped.Position, out var ground) && ped.Position.Z - ground.Z > Floating)
                     ped.Position = ground;

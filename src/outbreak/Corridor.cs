@@ -45,6 +45,31 @@ namespace UltimoRefugio.Scenario
             return along;
         }
 
+        /// <summary>Como <see cref="Along(Vector3, out float)"/>, pero solo entre dos puntos de la ruta (si no hay nada ahí, en toda).</summary>
+        public float Along(Vector3 point, float from, float to, out float lateral)
+        {
+            float best = float.MaxValue, along = 0f;
+            bool found = false;
+            for (int i = 0; i + 1 < Line.Count; i++)
+            {
+                if (_starts[i + 1] < from || _starts[i] > to) continue;
+                var way = Line[i + 1] - Line[i];
+                float length = _starts[i + 1] - _starts[i];
+                if (length < 0.1f) continue;
+                float t = ((point.X - Line[i].X) * way.X + (point.Y - Line[i].Y) * way.Y) / (length * length);
+                float inside = Math.Max(0f, Math.Min(1f, t));
+                float dx = point.X - (Line[i].X + way.X * inside), dy = point.Y - (Line[i].Y + way.Y * inside);
+                float distance = (float)Math.Sqrt(dx * dx + dy * dy);
+                if (distance >= best) continue;
+                best = distance;
+                found = true;
+                along = _starts[i] + inside * length;
+            }
+            if (!found) return Along(point, out lateral);
+            lateral = best;
+            return along;
+        }
+
         public Vector3 PointAt(float s)
         {
             int i = 0;

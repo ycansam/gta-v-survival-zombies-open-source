@@ -17,6 +17,13 @@ namespace UltimoRefugio.Infected
 
         public void Reset() => _next = 0;
 
+        /// <summary>Vuelve caminando a su sitio y no vaga hasta pasado un rato.</summary>
+        public void Return(Ped ped, Vector3 home)
+        {
+            _next = Game.GameTime + 25000;
+            Function.Call(Hash.TASK_FOLLOW_NAV_MESH_TO_COORD, ped, home.X, home.Y, home.Z, 1f, -1, 1.5f, 0, 0f);
+        }
+
         public void Update(Ped ped)
         {
             if (Game.GameTime < _next) return;

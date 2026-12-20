@@ -43,6 +43,8 @@ namespace UltimoRefugio.Memory
                 list.Add(piece);
             }
             ClearCamps();
+            // Si ya hay rutas de transportes, lo que traiga el almacén encima de ellas se quita.
+            if (Lanes != null) foreach (var lane in Lanes.All.ToList()) CarveAll("ruin", lane);
         }
 
         // Partidas anteriores dejaron restos donde ahora hay campamento.
@@ -67,14 +69,70 @@ namespace UltimoRefugio.Memory
 
         private void Write() => WorldFile.Write(_path, _zones.Seed, _groups.Values.SelectMany(g => g));
 
+        /// <summary>Las rutas de los transportes: lo que se apunte encima, se descarta.</summary>
+        public Scenario.RouteLanes Lanes { get; set; }
+
+        /// <summary>Zonas donde ahora no se puede aparecer (bajo un camión y su escolta).</summary>
+        public Func<Vector3, bool> Avoid { get; set; }
+
+        /// <summary>
+        /// Quita de los grupos que empiezan así las piezas que caen sobre un carril, y lo escribe una sola vez.
+        /// La primera vez deja una copia del decorado tal como estaba.
+        /// </summary>
+        public int CarveAll(string prefix, Scenario.Corridor corridor)
+        {
+            // Desactivado: ningún objeto del mapa se quita por estar en la ruta de un camión.
+            if (true) return 0;
+            int removed = 0;
+            foreach (var pieces in _groups.Where(g => g.Key.StartsWith(prefix) && g.Value.Count > 0).Select(g => g.Value).ToList())
+            {
+                corridor.Along(pieces[0].At, out float lateral);
+                if (lateral > 60f) continue;
+                var inside = pieces.Where(p => corridor.Hits(p.modelo, p.At, p.Turn)).ToList();
+                foreach (var piece in inside)
+                {
+                    Remove(piece);
+                    pieces.Remove(piece);
+                }
+                removed += inside.Count;
+            }
+            if (removed == 0) return 0;
+            string backup = _path + ".antes-ruinas";
+            if (!System.IO.File.Exists(backup) && System.IO.File.Exists(_path)) System.IO.File.Copy(_path, backup);
+            Write();
+            return removed;
+        }
+
+        /// <summary>Piezas del decorado que tienen ahora su entidad en el mundo.</summary>
+        public int LiveCount => _groups.Values.Sum(g => g.Count(p => p.Live != null));
+
         public bool Has(string group) => _groups.ContainsKey(group);
 
         /// <summary>Dónde está cada pieza apuntada.</summary>
         public IEnumerable<Vector3> Pieces => _groups.Values.SelectMany(g => g).Select(p => p.At);
 
+        /// <summary>Las piezas de todos los grupos que no empiecen así.</summary>
+        public IEnumerable<Vector3> PiecesOutside(string prefix) =>
+            _groups.Where(g => !g.Key.StartsWith(prefix)).SelectMany(g => g.Value).Select(p => p.At);
+
+        /// <summary>Las piezas (con su modelo) de los grupos que no empiecen así.</summary>
+        internal IEnumerable<LayoutPiece> PlacedOutside(string prefix) =>
+            _groups.Where(g => !g.Key.StartsWith(prefix)).SelectMany(g => g.Value);
+
+        /// <summary>Las piezas a menos de r metros (en planta) de un punto.</summary>
+        internal IEnumerable<LayoutPiece> PlacedNear(Vector3 at, float r) =>
+            _groups.Values.SelectMany(g => g).Where(p => p.At.DistanceTo2D(at) < r).OrderBy(p => p.At.DistanceTo2D(at));
+
+        /// <summary>El centro de cada grupo cuyo nombre empiece así (una escena entera, no sus piezas).</summary>
+        public IEnumerable<Vector3> Centers(string prefix) =>
+            _groups.Where(g => g.Key.StartsWith(prefix) && g.Value.Count > 0)
+                .Select(g => g.Value.Aggregate(Vector3.Zero, (sum, p) => sum + p.At) / g.Value.Count);
+
         /// <summary>Quita lo apuntado que invada un carril de camiones.</summary>
         public void Carve(string group, Scenario.Corridor corridor)
         {
+            // Desactivado: ningún objeto del mapa se quita por estar en la ruta de un camión.
+            if (true) return;
             if (!_groups.TryGetValue(group, out var pieces)) return;
             var inside = pieces.Where(p => corridor.Hits(p.modelo, p.At, p.Turn)).ToList();
             if (inside.Count == 0) return;
@@ -118,6 +176,7 @@ namespace UltimoRefugio.Memory
 
         public void Update(Ped player)
         {
+            ObjectCatalog.Flush();
             Claim(player);
             var focus = Outlook.Focus(player);
             var wanted = new List<(float Distance, LayoutPiece Piece)>();
@@ -130,6 +189,13 @@ namespace UltimoRefugio.Memory
                 {
                     if (distance < show) wanted.Add((distance, piece));
                     continue;
+                }
+                ObjectCatalog.Observe(piece.Live);
+                // Si algo lo ha movido de donde se puso, cede: se puede empujar.
+                if (!piece.Moved && piece.Live.Position.DistanceTo2D(piece.At) > 1.5f)
+                {
+                    piece.Moved = true;
+                    ObjectCatalog.Pushed(piece.modelo);
                 }
                 if (piece.Live is Prop solid && distance < Near) Lower(solid);
                 if (!(piece.Live is Vehicle car) || !car.IsPositionFrozen) continue;
@@ -176,7 +242,7 @@ namespace UltimoRefugio.Memory
         private bool Create(LayoutPiece piece)
         {
             var at = piece.At;
-            if (at.DistanceTo(Game.Player.Character.Position) < 8f
+            if (at.DistanceTo(Game.Player.Character.Position) < 8f || Spawn.InFace(at) || Avoid != null && Avoid(at)
                 // Ni encima de un camión que esté pasando.
                 || Function.Call<bool>(Hash.IS_ANY_VEHICLE_NEAR_POINT, at.X, at.Y, at.Z, piece.vehiculo ? 1.5f : 3f)) return false;
             var model = new Model(piece.modelo);

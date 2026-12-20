@@ -1,5 +1,5 @@
 # CLAUDE.md — Último Refugio
-Mod de supervivencia zombi para GTA V. Estructura y comandos: `README.md`. Índice de docs: `docs/README.md`.
+Mod de supervivencia zombi para GTA V. Estructura y comandos: `README.md`. Índice de docs: `docs/CLAUDE.md`.
 
 ## Reglas
 - Solo modo historia; nunca GTA Online.
@@ -10,5 +10,5 @@ Mod de supervivencia zombi para GTA V. Estructura y comandos: `README.md`. Índi
 ## Si vas a hacer X, lee Y
 | Tarea | Leer |
 |---|---|
-| Empezar o retomar | `docs/estado.md` |
-| Tocar infectados | `docs/sistemas/infectados.md` |
+| Empezar o retomar | `docs/estado/CLAUDE.md` |
+| Tocar infectados | `docs/sistemas/infectados/CLAUDE.md` |

@@ -153,6 +153,7 @@ namespace UltimoRefugio.Survivors
             if (military) ped.Armor = 100;
             Function.Call(Hash.SET_PED_FLEE_ATTRIBUTES, ped, 0, false);
             Function.Call(Hash.SET_PED_COMBAT_ATTRIBUTES, ped, 46, true);
+            UltimoRefugio.Survivors.Tactics.Lively(ped);
             ped.Task.GuardCurrentPosition();
             return ped;
         }

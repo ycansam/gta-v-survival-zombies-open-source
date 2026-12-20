@@ -1,0 +1,27 @@
+# Infectados
+
+- Tipos: caminante, corredor, bruto y gritón (atrae a la horda). Reparto y datos: `src/config/InfectedKinds.cs`.
+- No hablan. Andar y zarpazos con las animaciones de zombi del propio juego; una parte usa el modelo zombi.
+- Ataque propio: corren hasta la presa y golpean todos a la vez; a un vehículo le dañan la carrocería.
+- Cada infectado gime desde su posición (volumen por distancia, reparto izquierda/derecha, tono propio), con un máximo de voces a la vez: `src/audio/`.
+- Grabaciones de `assets/sounds/` (paquete «zombies sound pack» de opengameart.org, CC0). Instalar también `NAudio.dll` en `scripts/`.
+- Los golpes dejan heridas visibles en la víctima; curarse en el refugio las limpia.
+- Rodean el vehículo (cada uno va a un hueco del contorno):, lo abollan, rompen cristales, revientan ruedas y dañan el motor hasta pararlo; con la carrocería muy dañada alcanzan al ocupante.
+- Cupo por zona con extra en puntos calientes; aparición y reposición: [poblacion](../poblacion/CLAUDE.md).
+- Ajustes: `src/config/InfectedSettings.cs` y `src/config/WorldSettings.cs`.
+- Hipótesis: que las animaciones de zombi carguen en modo historia; límite de personajes con cupos altos.
+- Vehículos con vida propia (`src/vehicles/VehicleDamage.cs`): puertas, ventanillas, ruedas y motor; el ocupante solo recibe daño por su puerta rota o su ventanilla.
+- Algunos golpes derriban (brutos sobre todo, luego corredores), con 7 s de respiro: `src/infected/Knockdown.cs`.
+- Cada golpe se nota: gesto de dolor o traspié según su fuerza, vibración del mando y quejido (`src/infected/HitReaction.cs`).
+- Quien muere a manos de un infectado (menos el jugador) se levanta convertido a los 5-10 s (`src/infected/Infection.cs`).
+- Sentidos (`Senses.cs`): ven de frente y sin obstáculos; el ruido no les dice dónde estás, van a mirar el punto (`NoiseSense.cs`, `Curiosity.cs`). Alcance por arma en `src/config/NoiseSettings.cs`; un tiro directo siempre despierta.
+- Correa y distancias de vista y ruido: [deteccion](../deteccion/CLAUDE.md).
+- De noche corren más, pegan más fuerte y hay más (`src/outbreak/Night.cs`).
+- Solo hay daño si el zarpazo se ve y va de frente; golpear a un infectado corta su ataque.
+- Nacen en aceras, calzada o solares, mirando a cualquier lado. Mitad de grupos esperan quietos y arrancan corriendo todos cuando uno detecta a alguien; el resto vaga (`src/infected/Idle.cs`).
+- Nidos (`src/events/Nests.cs`, sitios en `src/config/NestSites.cs`): 24; con unos 18 alrededor al descubrirlos y uno nuevo cada 7 s si no se mira. Se destruyen a tiros, golpes, explosiones o quemándolos (2 materiales).
+- Sigilo (`src/infected/Presence.cs`): te notan cerca a 0,8 m agachado, 2,5 andando, 12 corriendo, 18 esprintando; eso no avisa al grupo, y los golpes no hacen ruido. La linterna te delata.
+- En carrera a veces tropiezan y arrollan a quien pillan, no al jugador (`Tumbles.cs`). No trepan: ni unos sobre otros ni por los muros.
+- Un golpe mortal en la cabeza la revienta 7 de cada 10 veces (`Headburst.cs`).
+- Atacan también a los transportes: al conductor del camión y a la escolta; un camión de carga o industrial aguanta 6 veces más daño que un coche (`VehicleDamage.Hardness`).
+- Atropello (`RunOver.cs`): se mata en el instante del impacto (`HAS_ENTITY_BEEN_DAMAGED_BY_ENTITY` ped-vehículo), con la velocidad del vehículo justo antes del golpe. Umbrales (m/s): militar 2, industrial/comercial 2,5, utilitario/emergencias/furgonetas 3, SUV/todoterreno 3,5, coche 4, moto 6, bici 9.

@@ -131,7 +131,7 @@ namespace UltimoRefugio.Infected
             if (_at >= _queue.Count) return;
             // Sin sitio, los de atrás ceden el suyo a los que están más cerca.
             int target = _ramp.Target(loading);
-            if (!Pools.HordeRoom || _horde.Count >= target) _horde.StowFarthest(player.Position, _queue[_at].Distance + 60f, Freed);
+            if (!Pools.HordeRoom || _horde.Count >= target) _horde.StowFarthest(player, _queue[_at].Distance + 60f, Freed);
             bool fast = !loading && Outlook.Fast(player);
             float closest = fast ? FastMin : loading ? NotOnPlayer : InfectedSettings.SpawnMin;
             int limit = loading ? LoadingPerStep : fast ? FastPerStep : PerStep;

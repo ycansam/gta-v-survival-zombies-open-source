@@ -20,13 +20,27 @@ namespace UltimoRefugio.Convoys
             if (entity != null) Stubborn[entity.Handle] = Game.GameTime + StubbornMs;
         }
 
+        /// <summary>Qué es y por qué se trata así: para los logs.</summary>
+        public static string Describe(Entity entity)
+        {
+            if (entity == null) return "mapa (sin entidad)";
+            var size = Size(entity);
+            string kind = entity is Vehicle vehicle ? "vehículo " + vehicle.ClassType : entity is Ped ? "ped" : "prop";
+            var known = Memory.ObjectCatalog.Get(entity.Model.Hash);
+            return $"{kind} modelo {entity.Model.Hash} {size.X:0.0}x{size.Y:0.0}x{size.Z:0.0} anclado={Anchored(entity)} catálogo={known?.movil ?? "-"} → {Of(entity)}";
+        }
+
         public static Mobility Of(Entity entity)
         {
             if (entity == null) return Mobility.Fixed;
             if (Stubborn.TryGetValue(entity.Handle, out int until) && until > Game.GameTime) return Mobility.Fixed;
-            if (entity is Vehicle vehicle) return OfVehicle(vehicle);
             if (entity is Ped) return Mobility.Fixed;
+            var known = Memory.ObjectCatalog.Get(entity.Model.Hash);
+            // Lo vivido antes manda: un modelo contra el que se atascaron es fijo aunque parezca pequeño.
+            if (known != null && known.movil == "no") return Mobility.Fixed;
+            if (entity is Vehicle vehicle) return OfVehicle(vehicle);
             if (Anchored(entity)) return Mobility.Fixed;
+            if (known != null && known.movil == "si") return Mobility.Pushable;
             var size = Size(entity);
             return size.Z <= MaxHeight && size.X <= MaxSide && size.Y <= MaxSide ? Mobility.Pushable : Mobility.Fixed;
         }
@@ -52,10 +66,9 @@ namespace UltimoRefugio.Convoys
         }
 
         // Congelado, sin física o de misión: forma parte del escenario.
+        // Lo que congela el propio mod (decorado, coches aparcados) se puede soltar y empujar: no es escenario. Solo es fijo lo estático del mapa.
         private static bool Anchored(Entity entity) =>
-            Function.Call<bool>(Hash.IS_ENTITY_STATIC, entity)
-            || Function.Call<bool>(Hash.IS_ENTITY_A_MISSION_ENTITY, entity)
-            || entity.IsPositionFrozen;
+            !entity.IsPositionFrozen && Function.Call<bool>(Hash.IS_ENTITY_STATIC, entity);
 
         private static Vector3 Size(Entity entity)
         {

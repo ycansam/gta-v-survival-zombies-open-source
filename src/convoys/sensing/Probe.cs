@@ -17,13 +17,14 @@ namespace UltimoRefugio.Convoys
 
         private readonly Vehicle _truck;
         private readonly Vehicle _trailer;
-        private readonly Func<int> _escort;
+        private readonly Func<int> _escort, _second;
 
-        public Probe(Vehicle truck, Vehicle trailer, Func<int> escort)
+        public Probe(Vehicle truck, Vehicle trailer, Func<int> escort, Func<int> second = null)
         {
             _truck = truck;
             _trailer = trailer;
             _escort = escort;
+            _second = second ?? (() => 0);
             var min = new OutputArgument();
             var max = new OutputArgument();
             Function.Call(Hash.GET_MODEL_DIMENSIONS, truck.Model.Hash, min, max);
@@ -86,6 +87,6 @@ namespace UltimoRefugio.Convoys
 
         private bool IsOwn(Entity entity) => entity.Handle == _truck.Handle
             || _trailer != null && entity.Handle == _trailer.Handle
-            || entity.Handle == _escort() || entity.IsAttachedTo(_truck);
+            || entity.Handle == _escort() || entity.Handle == _second() || entity.IsAttachedTo(_truck);
     }
 }

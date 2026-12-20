@@ -119,6 +119,18 @@ namespace UltimoRefugio.Rivals.Settlement
             At(Quarter.Huerta, QuarterBlueprints.Almacen(army, kit.Boxes[1]), -8f, -38f, 0f);
             At(Quarter.Huerta, kit.Tall(), -33f, -27f, 45f);
             At(Quarter.Huerta, kit.Debris(), -10f, -16f, 0f);
+
+            // Solo la Guardia: aspecto de puesto militar; si no cabe, se omite.
+            if (army)
+            {
+                At(Quarter.Calle, GuardiaExtras.Control(), 48f, -4.5f, 0f);
+                At(Quarter.Calle, GuardiaExtras.Control(), 48f, 9f, 180f);
+                At(Quarter.Oficios, GuardiaExtras.ParqueMovil(), 3f, -32f, 0f);
+                At(Quarter.Oficios, GuardiaExtras.Transmisiones(), -28f, -9f, 0f);
+                At(Quarter.Tiendas, GuardiaExtras.CuartelTiendas(), 6f, 25f, 180f);
+                At(Quarter.Huerta, GuardiaExtras.Polvorin(), -45f, -34f, 0f);
+                At(Quarter.Calle, GuardiaExtras.CocinaDeCampana(), -9f, 9f, 180f);
+            }
             return lots;
         }
     }

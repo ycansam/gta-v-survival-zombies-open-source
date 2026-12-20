@@ -13,7 +13,7 @@ namespace UltimoRefugio.Infected
     /// <summary>Registro de infectados: altas, bajas, presas y ataques.</summary>
     internal sealed class Horde
     {
-        private const float WakeRadius = 18f, ThinkRadius = 180f;
+        private const float WakeRadius = 12f, ThinkRadius = 180f;
         // No todos a la vez: el resto camina hacia donde te vieron.
         private const int DayChasers = 16, NightChasers = 24, FarEvery = 4, Slices = 5;
         private const int DormantPercent = 50;
@@ -21,6 +21,7 @@ namespace UltimoRefugio.Infected
         private readonly Factions _factions;
         private readonly NoiseSense _noise;
         private readonly Senses _senses;
+        private readonly Attention _attention = new Attention();
         private readonly VehicleDamage _damage;
         // Compartido: el respiro tras caer vale para toda la horda.
         private readonly Knockdown _knockdown = new Knockdown();
@@ -64,10 +65,37 @@ namespace UltimoRefugio.Infected
         public int CountNear(Vector3 center, float radius) =>
             _members.Values.Count(m => !m.IsGone && m.Ped.Position.DistanceTo(center) < radius);
 
-        public void Update(Ped player, IReadOnlyList<Ped> survivors)
+        /// <param name="gunners">Artilleros que ahora mismo tienen a alguien en el punto de mira.</param>
+        public void Update(Ped player, IReadOnlyList<Ped> survivors, IEnumerable<Ped> gunners)
         {
+            foreach (var gunner in gunners) _attention.Fired(gunner);
             _people = survivors;
             Prune(player, Memory.Outlook.Focus(player));
+        }
+
+        private bool _driving;
+        private Vector3 _carAt;
+
+        // Al bajarse el jugador del coche, los que lo perseguían no saben dónde está: van al coche.
+        private void DropFromCar(Ped player)
+        {
+            var ride = player.CurrentVehicle;
+            if (ride != null)
+            {
+                _carAt = ride.Position;
+                _driving = true;
+                return;
+            }
+            if (!_driving) return;
+            _driving = false;
+            if (player.IsDead || SafeZones.Contains(player.Position)) return;
+            int lost = 0;
+            foreach (var member in _members.Values.Where(m => !m.IsGone && m.Target == player).ToList())
+            {
+                member.LoseTrack(_carAt);
+                lost++;
+            }
+            if (lost > 0) Diagnostics.StuckLog.Add(_carAt, $"bajada del coche: {lost} infectados pierden el rastro y van al coche (ciegos 7 s)");
         }
 
         /// <summary>Piensa una quinta parte en cada llamada rápida, para no dar tirones.</summary>
@@ -78,8 +106,11 @@ namespace UltimoRefugio.Infected
             if (_slice == 0) _tick++;
             bool night = Night.Is;
             int cap = night ? NightChasers : DayChasers;
+            DropFromCar(player);
             _chasers = _members.Values.Count(m => m.Target == player);
             var woken = new List<InfectedPed>();
+            _attention.Count(_members.Values.Where(m => !m.IsGone));
+            _attention.Listen(player, _people);
             foreach (var pair in _members)
             {
                 var member = pair.Value;
@@ -102,7 +133,7 @@ namespace UltimoRefugio.Infected
                 member.Update(null);
                 return;
             }
-            var prey = _senses.Prey(member, player, survivors, out bool quiet);
+            var prey = _senses.Prey(member, player, survivors, _attention, out bool quiet);
             if (calm && hurt)
             {
                 // Un tiro directo siempre despierta; de lejos va hacia donde estabas.
@@ -110,7 +141,7 @@ namespace UltimoRefugio.Infected
                 {
                     prey = player;
                     quiet = false;
-                    member.SensedAt = Game.GameTime;
+                    member.Trail.Mark(player);
                 }
                 else
                 {
@@ -124,9 +155,15 @@ namespace UltimoRefugio.Infected
                 prey = null;
             }
             if (calm && prey == player) _chasers++;
-            if (calm && prey == null && _noise.Heard(member.Ped.Position, out var heard, out bool urgent))
-                member.Investigate(heard, urgent);
+            if (calm && prey == null && _noise.Heard(member.Ped.Position, member.Trail.Blind, out var heard, out bool urgent))
+            {
+                // Oye de dónde viene, pero no con exactitud: cuanto más lejos, más error.
+                float far = member.Ped.Position.DistanceTo(heard);
+                member.Investigate(Spawn.Around(heard, 0f, System.Math.Min(3.5f, far * 0.2f)), urgent);
+            }
+            var before = member.Target;
             member.Update(prey);
+            _attention.Switch(before, member.Target);
             if (calm && member.Target != null && !quiet) woken.Add(member);
         }
 
@@ -173,12 +210,30 @@ namespace UltimoRefugio.Infected
         }
 
         /// <summary>Guarda en el censo a los tranquilos más lejanos que no se ven, para dejar sitio.</summary>
-        public void StowFarthest(Vector3 player, float farther, int count)
+        // Yendo rápido en coche, lo que queda atrás ya no hace falta aunque esté cerca: libera el cupo para lo que viene por delante.
+        private static Vector3 Heading(Ped player) =>
+            player.CurrentVehicle is Vehicle car && car.Speed > BehindSpeed ? new Vector3(car.Velocity.X, car.Velocity.Y, 0f).Normalized : Vector3.Zero;
+
+        private static bool Behind(InfectedPed member, Vector3 player, Vector3 heading)
         {
+            if (heading == Vector3.Zero) return false;
+            var way = member.Ped.Position - player;
+            way.Z = 0f;
+            float distance = way.Length();
+            return distance > BehindMin && Vector3.Dot(heading, way * (1f / distance)) < -0.15f;
+        }
+
+        private const float BehindSpeed = 8f, BehindMin = 45f;
+
+        public void StowFarthest(Ped playerPed, float farther, int count)
+        {
+            var player = playerPed.Position;
+            var heading = Heading(playerPed);
             float from = System.Math.Max(Idle, farther);
             foreach (var pair in _members.Where(p => !p.Value.IsGone && p.Value.Target == null && !p.Value.Ped.IsOnScreen
-                             && p.Value.Ped.Position.DistanceTo(player) > from)
-                         .OrderByDescending(p => p.Value.Ped.Position.DistanceTo(player)).Take(count).ToList())
+                             && (p.Value.Ped.Position.DistanceTo(player) > from || Behind(p.Value, player, heading)))
+                         .OrderByDescending(p => Behind(p.Value, player, heading) ? 1 : 0)
+                         .ThenByDescending(p => p.Value.Ped.Position.DistanceTo(player)).Take(count).ToList())
             {
                 Stow(pair.Value);
                 _members.Remove(pair.Key);
@@ -194,6 +249,7 @@ namespace UltimoRefugio.Infected
         // Lo que queda lejos pierde el cuerpo pero se apunta donde estaba.
         private void Prune(Ped player, Vector3 focus)
         {
+            var heading = Heading(player);
             foreach (var pair in _members.ToList())
             {
                 var member = pair.Value;
@@ -208,6 +264,7 @@ namespace UltimoRefugio.Infected
                     member.Release();
                 }
                 // Dentro de un refugio se retiran en cuanto no se les ve; fuera del muro se quedan.
+                else if (member.Target == null && !member.Ped.IsOnScreen && Behind(member, player.Position, heading)) Stow(member);
                 else if (member.Ped.Position.DistanceTo(player.Position) > Unload
                         && member.Ped.Position.DistanceTo(focus) > UnloadAhead
                     || SafeZones.Contains(member.Ped.Position) && !member.Ped.IsOnScreen) Stow(member);

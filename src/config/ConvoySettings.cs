@@ -32,11 +32,11 @@ namespace UltimoRefugio.Config
     /// <summary>Transportes: cuántos, qué llevan y por dónde van. Coordenadas aproximadas de carretera.</summary>
     internal static class ConvoySettings
     {
-        public const int Count = 4, ReplaceMs = 300000, StopMs = 40000, Stock = 6;
+        public const int Count = 4, ReplaceMs = 1200000, StopMs = 40000, Stock = 6, ArriveMs = 10000;
         // Con cuerpo a menos de ShowAt; más allá de HideAt vuelven a ser un punto en la ruta.
-        public const float ShowAt = 260f, HideAt = 300f, Speed = 12f, VirtualSpeed = 6f, ArriveRadius = 45f;
-        public const float EscortRange = 70f;
-        public const string Escort = "insurgent", Trucker = "s_m_m_trucker_01", Soldier = "s_m_y_marine_01",
+        public const float ShowAt = 260f, HideAt = 300f, Speed = 16f, VirtualSpeed = 15f, ArriveRadius = 45f;
+        public const float EscortRange = 175f;
+        public const string Escort = "insurgent", Trucker = "s_m_m_trucker_01", Soldier = "s_m_y_swat_01",
             Refugee = "a_m_m_farmer_01";
 
         public static readonly Cargo[] Cargos =

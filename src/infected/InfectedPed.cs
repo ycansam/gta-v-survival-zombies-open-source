@@ -12,19 +12,13 @@ namespace UltimoRefugio.Infected
     internal sealed class InfectedPed
     {
         private static readonly string[] Wounds = { "BigHitByVehicle", "SCR_Torture", "Explosion_Med" };
-        private const string Claws = "anim@ingame@melee@unarmed@streamed_variations_zombie";
-        private const string Swipes = "anim@ingame@melee@unarmed@streamed_core_zombie";
-        private static readonly (string Dict, string Name)[] Attacks =
-        {
-            (Claws, "heavy_punch_a_var_1"), (Claws, "heavy_punch_b_var_1"), (Claws, "heavy_punch_b_var_2"),
-            (Claws, "heavy_punch_c_var_1"), (Swipes, "short_0_punch"), (Swipes, "walking_punch"),
-        };
-
         private readonly VehicleDamage _damage;
         private readonly Knockdown _knockdown;
         private readonly HitReaction _reaction;
         private const int StaggerMs = 900;
-        private bool _walkApplied;
+        private readonly ZombieLook _look = new ZombieLook();
+        private bool _hidden, _homeward;
+        private Vector3 _goal;
         private readonly Idle _idle;
         private bool _ordered;
         private readonly Curiosity _curiosity = new Curiosity();
@@ -41,6 +35,7 @@ namespace UltimoRefugio.Infected
         public InfectedPed(Ped ped, InfectedKind kind, RelationshipGroup group, VehicleDamage damage, Knockdown knockdown, HitReaction reaction, bool dormant)
         {
             _idle = new Idle(dormant);
+            Trail.Home = ped.Position;
             _reaction = reaction;
             _knockdown = knockdown;
             _damage = damage;
@@ -84,7 +79,8 @@ namespace UltimoRefugio.Infected
         public int NextScreamAt { get; set; }
         public int NextVoiceAt { get; set; }
         public bool JustAttacked { get; set; }
-        public int SensedAt { get; set; }
+        /// <summary>Lo que sabe de su presa: dónde la vio por última vez.</summary>
+        public Trail Trail { get; } = new Trail();
         public bool IsGone => !Ped.Exists() || Ped.IsDead;
 
         /// <summary>Órdenes de movimiento y aspecto; llamada lenta.</summary>
@@ -94,18 +90,22 @@ namespace UltimoRefugio.Infected
             if (!Ped.Exists() || Ped.IsDead) return;
             if (target != null && (!target.Exists() || target.IsDead)) target = null;
             if (Target != null && !Target.Exists()) Target = null;
-            ApplyLook();
+            _look.Apply(Ped);
             bool changed = (target?.Handle ?? 0) != (Target?.Handle ?? 0);
             // También se reordena cuando la presa sube o baja de un vehículo.
             var vehicle = target?.CurrentVehicle;
             bool night = Night.Is;
+            // Si hace un momento que no ve a su presa (el jugador), va a donde la vio por última vez, no a donde está ahora.
+            bool hidden = target != null && target.Handle == Trail.For && vehicle == null && Trail.Hidden && !Perch.Above(Ped, target);
+            bool moved = hidden && Trail.LastKnown.DistanceTo(_goal) > Trail.Repath;
+            if (hidden && !_hidden && target.Handle == Game.Player.Character.Handle) Diagnostics.StuckLog.Add(Ped.Position, $"infectado {Ped.Handle}: te pierde de vista, va a la última posición ({Trail.LastKnown.DistanceTo(target.Position):0} m de ti)");
             if (target != null && vehicle == null && _perch.Stuck(Ped, target))
             {
                 Besiege(target, night);
                 return;
             }
             if (target == null) _perch.Reset();
-            if (_ordered && !changed && _toVehicle == (vehicle != null) && _night == night)
+            if (_ordered && !changed && _toVehicle == (vehicle != null) && _night == night && _hidden == hidden && !moved)
             {
                 if (target == null) Calm();
                 return;
@@ -114,6 +114,7 @@ namespace UltimoRefugio.Infected
             // De noche hasta los caminantes aprietan el paso.
             float speed = _idle.Dormant ? 3f : night ? System.Math.Min(3f, Kind.Speed * 1.8f) : Kind.Speed;
             _toVehicle = vehicle != null;
+            _hidden = hidden;
             _ordered = true;
             var lost = Target;
             Target = target;
@@ -126,14 +127,42 @@ namespace UltimoRefugio.Infected
                 _idle.Reset();
                 _curiosity.Reorder();
                 // Al perder la presa va a mirar donde estaba; ya no sabe dónde está.
-                if (lost != null && lost.Exists()) _curiosity.Start(lost.Position, false);
+                if (lost != null && lost.Exists())
+                {
+                    // Solo sabe dónde la vio por última vez, no dónde está ahora.
+                    var at = lost.Handle == Trail.For ? Trail.LastKnown : lost.Position;
+                    _curiosity.Start(at, false);
+                    _homeward = true;
+                    if (lost.Handle == Game.Player.Character.Handle) Diagnostics.StuckLog.Add(Ped.Position, $"infectado {Ped.Handle}: pierde el rastro, ronda la última posición ({at.DistanceTo(lost.Position):0} m de ti)");
+                }
                 Calm();
+            }
+            else if (hidden)
+            {
+                _goal = Trail.LastKnown;
+                Function.Call(Hash.TASK_FOLLOW_NAV_MESH_TO_COORD, Ped, _goal.X, _goal.Y, _goal.Z, speed, -1, 1.5f, 0, 0f);
             }
             else if (vehicle != null) VehicleAssault.Surround(Ped, vehicle, speed);
             else Function.Call(Hash.TASK_GO_TO_ENTITY, Ped, target, -1, 0.6f, speed, 1073741824f, 0);
         }
 
         public void Reorder() => _ordered = false;
+
+        private const int BlindMs = 7000;
+
+        /// <summary>El jugador se ha bajado del coche: no sabe dónde está; va al coche, ronda un rato y vuelve a su sitio.</summary>
+        public void LoseTrack(Vector3 car)
+        {
+            Target = null;
+            _ordered = true;
+            _perch.Reset();
+            Ped.Task.ClearAll();
+            _idle.Reset();
+            _curiosity.Reorder();
+            _curiosity.Start(car, false);
+            Trail.Blindfold(BlindMs);
+            _homeward = true;
+        }
 
         private void Besiege(Ped target, bool night)
         {
@@ -144,8 +173,8 @@ namespace UltimoRefugio.Infected
             // Al bajar la presa hay que darles de nuevo la orden normal.
             _ordered = false;
             if (!_perch.Mob(Ped, target, night ? 3f : 2f)) return;
-            var swipe = Attacks[Spawn.Next(0, Attacks.Length)];
-            Play(swipe.Dict, swipe.Name, 1100, 0);
+            var swipe = ZombieLook.RandomAttack();
+            ZombieLook.Play(Ped, swipe.Dict, swipe.Name, 1100, 0);
         }
 
         /// <summary>Ha oído o le ha llegado algo desde ese punto.</summary>
@@ -182,6 +211,15 @@ namespace UltimoRefugio.Infected
             {
                 _wasCurious = false;
                 _idle.Reset();
+                if (_homeward)
+                {
+                    _homeward = false;
+                    if (Ped.Position.DistanceTo(Trail.Home) < 120f)
+                    {
+                        Diagnostics.StuckLog.Add(Ped.Position, $"infectado {Ped.Handle}: vuelve a su sitio ({Ped.Position.DistanceTo(Trail.Home):0} m)");
+                        _idle.Return(Ped, Trail.Home);
+                    }
+                }
             }
             _idle.Update(Ped);
         }
@@ -189,7 +227,7 @@ namespace UltimoRefugio.Infected
         /// <summary>Otro de su grupo ha visto algo.</summary>
         public void Wake(Ped target)
         {
-            SensedAt = Game.GameTime;
+            if (target != null) Trail.Mark(target);
             Update(target);
         }
 
@@ -221,8 +259,8 @@ namespace UltimoRefugio.Infected
             _nextAttack = Game.GameTime + InfectedSettings.AttackCooldownMs + Spawn.Next(0, 500);
             _hitAt = Game.GameTime + InfectedSettings.HitDelayMs;
             Function.Call(Hash.TASK_TURN_PED_TO_FACE_ENTITY, Ped, Target, 300);
-            var attack = _swing = Attacks[Spawn.Next(0, Attacks.Length)];
-            Play(attack.Dict, attack.Name, 1100, 48);
+            var attack = _swing = ZombieLook.RandomAttack();
+            ZombieLook.Play(Ped, attack.Dict, attack.Name, 1100, 48);
             _ordered = false;
             JustAttacked = Spawn.Next(0, 2) == 0;
         }
@@ -261,38 +299,21 @@ namespace UltimoRefugio.Infected
             if (Target.IsInVehicle())
             {
                 _damage.Hit(Target.CurrentVehicle, Ped.Position, Target, damage);
+                // Si muere dentro, también se levanta.
+                _bitten = Target;
                 return;
             }
             // Dentro del campamento a un civil no llegan a matarlo; los militares se la juegan en todas partes.
             if (Target != Game.Player.Character && !Survivors.Outposts.IsSoldier(Target)
                 && SafeZones.Contains(Target.Position)) return;
+            // A los militares de las escoltas los infectados les hacen menos daño.
+            if (Convoys.Escort.IsMember(Target)) damage = System.Math.Max(1, damage * 2 / 5);
             Target.ApplyDamage(damage);
             _bitten = Target;
             if (!_knockdown.Try(Target, Ped, Kind.KnockChance)) _reaction.React(Target, Ped, Kind.Damage);
             // Heridas a la vista: sangre y ropa rasgada en la víctima.
             if (Spawn.Next(0, 100) < 40)
                 Function.Call(Hash.APPLY_PED_DAMAGE_PACK, Target, Wounds[Spawn.Next(0, Wounds.Length)], 0f, 0.5f);
-        }
-
-        // Los recursos se cargan en diferido: se reintenta en cada llamada lenta.
-        private void ApplyLook()
-        {
-            // Los ataques se precargan para que el primer golpe no salga en blanco.
-            Function.Call(Hash.REQUEST_ANIM_DICT, Claws);
-            Function.Call(Hash.REQUEST_ANIM_DICT, Swipes);
-            if (_walkApplied) return;
-            Function.Call(Hash.REQUEST_ANIM_SET, InfectedSettings.Walk);
-            if (!Function.Call<bool>(Hash.HAS_ANIM_SET_LOADED, InfectedSettings.Walk)) return;
-            Function.Call(Hash.SET_PED_MOVEMENT_CLIPSET, Ped, InfectedSettings.Walk, 1f);
-            Function.Call(Hash.SET_FACIAL_IDLE_ANIM_OVERRIDE, Ped, "mood_normal_1", InfectedSettings.FaceDict);
-            _walkApplied = true;
-        }
-
-        private void Play(string dict, string name, int duration, int flags)
-        {
-            Function.Call(Hash.REQUEST_ANIM_DICT, dict);
-            if (Function.Call<bool>(Hash.HAS_ANIM_DICT_LOADED, dict))
-                Function.Call(Hash.TASK_PLAY_ANIM, Ped, dict, name, 4f, -4f, duration, flags, 0f, false, false, false);
         }
     }
 }

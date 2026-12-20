@@ -2,27 +2,12 @@ using GTA.Math;
 
 namespace UltimoRefugio.Config
 {
-    /// <summary>Cupo de infectados por zona y puntos calientes. Coordenadas aproximadas.</summary>
+    /// <summary>Puntos calientes y cortes. Coordenadas aproximadas.</summary>
     internal static class WorldSettings
     {
-        public const int CityInfected = 130;
-        public const int TownInfected = 75;
-        public const int WildInfected = 28;
         public const int HotspotBonus = 40;
         public const float HotspotRadius = 120f;
-        public const float SceneLoadRadius = 280f;
-        public const float TownRadius = 500f;
-
-        // Los Santos queda al sur de esta coordenada Y.
-        public const float CityMaxY = 300f;
-
-        public static readonly Vector3[] Towns =
-        {
-            new Vector3(1700f, 3750f, 34f),   // Sandy Shores
-            new Vector3(-100f, 6400f, 31f),   // Paleto Bay
-            new Vector3(1690f, 4800f, 42f),   // Grapeseed
-        };
-
+        public const float SceneLoadRadius = 380f;
         // Cortes sin guarnición en accesos y avenidas.
         public static readonly Vector3[] Roadblocks =
         {

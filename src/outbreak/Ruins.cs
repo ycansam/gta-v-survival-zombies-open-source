@@ -13,7 +13,7 @@ namespace UltimoRefugio.Scenario
     /// <summary>Restos fijos: en una misma partida cada celda del mapa sale siempre igual.</summary>
     internal sealed class Ruins
     {
-        private const float Cell = 45f, Show = 220f, Forget = 270f, Clear_ = 12f;
+        private const float Cell = 45f, Show = 260f, Forget = 310f, Clear_ = 12f;
         private const int BuildsPerUpdate = 6;
         // Altura fija para buscar la calle: si dependiera del jugador, saldría distinto cada vez.
         private const float SearchHeight = 30f;
@@ -77,7 +77,7 @@ namespace UltimoRefugio.Scenario
                 if (_scenes.ContainsKey(cell) || _layout.Has(Name(cell))) continue;
                 if (!Candidate(cell, out var random, out int chance, out var road, out float heading)) continue;
                 // No aparece delante de las narices, ni en zona olvidada, ni encima de otra escena.
-                if (road.DistanceTo(player.Position) < Clear_ || _zones.Contains(road) || Crowded(cell, road) || _jams.Near(road) || SafeZones.Contains(road)
+                if (road.DistanceTo(player.Position) < Clear_ || Spawn.InFace(road) || _zones.Contains(road) || Crowded(cell, road) || _jams.Near(road) || SafeZones.Contains(road) || _layout.Avoid != null && _layout.Avoid(road)
                     || OutpostSettings.All.Any(o => o.Position.DistanceTo(road) < 45f)) continue;
                 // En autopista casi siempre hay atasco; en calle, restos sueltos en menos de la mitad.
                 bool highway = Wrecks.OnHighway(road);
@@ -85,6 +85,8 @@ namespace UltimoRefugio.Scenario
                 // Sin cupo se deja para luego: cambiar atasco por coche suelto no sería lo mismo.
                 if (highway && !Pools.VehicleRoom) continue;
                 _scenes[cell] = highway ? Jam(road, heading, random) : Build(road, heading, random);
+                // Sobre la ruta de un transporte no se queda nada.
+                _layout.Lanes?.Cut(_scenes[cell].Entities);
                 built++;
                 Settled = false;
             }

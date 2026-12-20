@@ -20,6 +20,7 @@ namespace UltimoRefugio.Memory
 
         // El serializador solo mira propiedades: esto no llega al archivo.
         internal Entity Live;
+        internal bool Moved;
         internal Vector3 At => new Vector3(x, y, z);
         internal Vector3 Turn => new Vector3(rx, ry, rz);
 

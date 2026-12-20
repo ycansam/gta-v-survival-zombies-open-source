@@ -23,7 +23,7 @@ namespace UltimoRefugio.Infected
             }
             else
             {
-                at = Anywhere(at);
+                at = Anywhere(at, sleeper.Huddled);
                 if (at == Vector3.Zero) return false;
             }
             if (refuge.HasValue && at.DistanceTo(refuge.Value) < SurvivalSettings.RefugeRadius || SafeZones.Contains(at))
@@ -55,9 +55,9 @@ namespace UltimoRefugio.Infected
         }
 
         // Aceras, calzada, solares: cualquier sitio con suelo donde quepa alguien.
-        private static Vector3 Anywhere(Vector3 near)
+        private static Vector3 Anywhere(Vector3 near, bool huddled)
         {
-            int roll = Spawn.Next(0, 100);
+            int roll = huddled ? 100 : Spawn.Next(0, 100);
             if (roll < 35 && Spawn.Road(near, out var road, out _) && road.DistanceTo2D(near) < 40f)
                 return road + new Vector3(Spawn.Range(-7f, 7f), Spawn.Range(-7f, 7f), 0f);
             if (roll < 60)

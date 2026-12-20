@@ -121,7 +121,7 @@ namespace UltimoRefugio.Resources
             var near = zone.Position + new Vector3((float)System.Math.Cos(angle), (float)System.Math.Sin(angle), 0f) * (zone.Indoor ? 0.8f + index * 0.6f : 2f + index * 1.4f);
             var point = World.GetSafeCoordForPed(near, false, 16);
             if (zone.Indoor && point == Vector3.Zero) Spawn.Ground(near, out point);
-            if (point == Vector3.Zero || zone.Indoor && Scenario.Indoors.At(point) == 0) return;
+            if (point == Vector3.Zero || !zone.Indoor && Spawn.InFace(point) || zone.Indoor && Scenario.Indoors.At(point) == 0) return;
             var models = Models(zone.Kind);
             var prop = Spawn.Prop(models[index % models.Length], point, index * 47f)
                 ?? Spawn.Prop(Fallback, point, index * 47f);

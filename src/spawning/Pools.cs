@@ -9,14 +9,18 @@ namespace UltimoRefugio.Spawning
     internal static class Pools
     {
         // Margen para lo que crea el juego, y hueco para guarniciones, tiendas y vecinos.
-        private const int Spare = 21, Reserved = 65, HordeCeiling = 200, MaxVehicles = 260, RefreshMs = 250;
+        private const int Spare = 21, Reserved = 45, HordeCeiling = 300, MaxVehicles = 260, RefreshMs = 250;
 
         // Lo que admite de verdad este juego: más si se ha ampliado con tools/nightpatch.
-        // Aunque el juego admita más, pasar de unos 340 personajes lo congela.
-        private static int MaxPeds => System.Math.Min(World.PedCapacity - Spare, 300);
+        // Aunque el juego admita más (450), pasar de unos 340 personajes lo congela.
+        private static int MaxPeds => System.Math.Min(World.PedCapacity - Spare, 340);
         private static int MaxHorde => System.Math.Min(HordeCeiling, MaxPeds - Reserved);
 
-        public static int HordeCap => MaxHorde;
+        /// <summary>Un 20 % menos de infectados que el máximo que admite el juego, de día y de noche.</summary>
+        public static int HordeCap => MaxHorde * 80 / 100 * (IsNight ? 70 : 100) / 100;
+
+        /// <summary>De noche hay un 30 % menos de infectados que de día.</summary>
+        private static bool IsNight { get { int h = World.CurrentTimeOfDay.Hours; return h >= 21 || h < 6; } }
 
         private static int _peds, _vehicles, _readAt;
 

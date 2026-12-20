@@ -23,8 +23,8 @@ namespace UltimoRefugio.Config
         public static readonly InfectedKind Brute = new InfectedKind(900, 18, 1.4f, false, 55);
         public static readonly InfectedKind Screamer = new InfectedKind(200, 3, 1f, true, 0);
 
-        /// <summary>Reparto: 70 % caminantes, 22 % corredores, 4 % brutos, 4 % gritones.</summary>
+        /// <summary>Reparto: 60 % caminantes, 22 % corredores, 9 % brutos, 9 % gritones.</summary>
         public static InfectedKind Pick(int roll) =>
-            roll < 70 ? Walker : roll < 92 ? Runner : roll < 96 ? Brute : Screamer;
+            roll < 60 ? Walker : roll < 82 ? Runner : roll < 91 ? Brute : Screamer;
     }
 }

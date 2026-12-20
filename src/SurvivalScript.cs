@@ -150,6 +150,14 @@ namespace UltimoRefugio
             if (e.KeyCode == Controls.Menu && !_survival.Bag.IsOpen && !_survival.Talking) _menu.Toggle();
             if (e.KeyCode == Controls.NightFilter) _survival.NextNightLook();
             if (e.KeyCode == Controls.Immortal) _immortality.Toggle();
+            if (e.KeyCode == Controls.DayNight)
+            {
+                bool night = World.CurrentTimeOfDay.Hours >= 21 || World.CurrentTimeOfDay.Hours < 6;
+                GTA.Native.Function.Call(GTA.Native.Hash.SET_CLOCK_TIME, night ? 12 : 23, 0, 0);
+                GTA.UI.Screen.ShowSubtitle(night ? "Día" : "Noche");
+            }
+            if (e.KeyCode == Controls.Decor)
+                GTA.UI.Screen.ShowSubtitle(e.Shift ? _survival.Decor.Reprobe() : e.Control ? _survival.Decor.Capture(Game.Player.Character.Position) : _survival.Decor.Cycle());
             if (e.KeyCode == Controls.Debug) _survival.DebugMap.Toggle();
             if (e.KeyCode == Controls.Repair) _survival.RepairVehicle(Game.Player.Character);
             if (e.KeyCode == Controls.Headlights) _survival.Headlights.Toggle(Game.Player.Character);

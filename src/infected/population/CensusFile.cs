@@ -13,7 +13,7 @@ namespace UltimoRefugio.Infected
         private static readonly CultureInfo Invariant = CultureInfo.InvariantCulture;
         private const int LoadedDelayMs = 20000;
         // Al cambiar la densidad se sube para repoblar de cero.
-        private const string Version = " v=4";
+        private const string Version = " v=9";
         private readonly string _path;
 
         public CensusFile(string path) => _path = path;

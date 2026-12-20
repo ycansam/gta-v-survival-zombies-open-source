@@ -13,8 +13,9 @@ namespace UltimoRefugio.Diagnostics
     internal sealed class DebugMap
     {
         private const float SleeperRange = 300f;
-        private const int Truck = 477, MaxZombies = 120, EveryMs = 2000;
+        private const int Truck = 477, MaxZombies = 120, EveryMs = 500;
         private int _next;
+        private readonly Dictionary<string, Ped> _people = new Dictionary<string, Ped>();
 
         private readonly Dictionary<string, Blip> _blips = new Dictionary<string, Blip>();
         private readonly HashSet<string> _seen = new HashSet<string>();
@@ -40,13 +41,28 @@ namespace UltimoRefugio.Diagnostics
 
         public void Update(Ped player, IEnumerable<InfectedPed> horde, Census census, IReadOnlyList<Convoy> convoys)
         {
+            // Lo que se mueve se coloca en cada llamada; el recuento completo, más espaciado.
+            Follow(horde, convoys);
             if (Game.GameTime < _next) return;
             _next = Game.GameTime + EveryMs;
             _seen.Clear();
             _lines.Clear();
+            _people.Clear();
             var trucks = Trucks(player, convoys);
             if (On) Everything(player, horde, census, trucks);
             foreach (var gone in _blips.Keys.Where(k => !_seen.Contains(k)).ToList()) Remove(gone);
+        }
+
+        private void Follow(IEnumerable<InfectedPed> horde, IReadOnlyList<Convoy> convoys)
+        {
+            for (int i = 0; i < convoys.Count; i++)
+                if (_blips.TryGetValue("t" + i, out var truck) && truck.Exists()) truck.Position = convoys[i].At;
+            if (!On) return;
+            foreach (var zombie in horde)
+                if (!zombie.IsGone && zombie.Ped.Exists() && _blips.TryGetValue("z" + zombie.Ped.Handle, out var blip) && blip.Exists())
+                    blip.Position = zombie.Ped.Position;
+            foreach (var pair in _people)
+                if (pair.Value.Exists() && _blips.TryGetValue(pair.Key, out var mark) && mark.Exists()) mark.Position = pair.Value.Position;
         }
 
         private List<string> Trucks(Ped player, IReadOnlyList<Convoy> convoys)
@@ -60,7 +76,7 @@ namespace UltimoRefugio.Diagnostics
                 blip.Color = convoy.Cargo.Color;
                 blip.Name = "Camión: " + convoy.Cargo.Name;
                 blip.IsShortRange = false;
-                lines.Add($"{convoy.Cargo.Name}: {convoy.At.DistanceTo(player.Position):0} m, {convoy.Body?.Status ?? convoy.State}");
+                lines.Add($"{convoy.Cargo.Name}: {convoy.At.DistanceTo(player.Position):0} m, {(convoy.Queued ? convoy.State : convoy.Body?.Status ?? convoy.State)}");
             }
             return lines;
         }
@@ -80,7 +96,10 @@ namespace UltimoRefugio.Diagnostics
             }
             var peds = World.GetAllPeds();
             foreach (var ped in peds.Where(p => p != player && p.IsPersistent && !p.IsDead && !zombies.Contains(p.Handle)))
-                Mark("p" + ped.Handle, ped.Position, BlipColor.Blue, 0.5f, "Persona del mod");
+                {
+                    Mark("p" + ped.Handle, ped.Position, BlipColor.Blue, 0.5f, "Persona del mod");
+                    _people["p" + ped.Handle] = ped;
+                }
 
             int waiting = 0;
             foreach (var pair in census.Blocks)

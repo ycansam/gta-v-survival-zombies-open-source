@@ -12,7 +12,7 @@ namespace UltimoRefugio.Convoys
         /// <param name="trailerLength">Largo del remolque; 0 si no lleva.</param>
         /// <param name="occupied">Hay algo a menos de r metros del punto.</param>
         /// <returns>Falso con el motivo si el remolque no lo hace.</returns>
-        public static bool Feasible(IReadOnlyList<Vector3> path, float trailerLength, Func<Vector3, float, bool> occupied, out string why)
+        public static bool Feasible(IReadOnlyList<Vector3> path, float trailerLength, Func<Vector3, float, bool> occupied, float startArticulation, out string why)
         {
             why = null;
             if (path.Count < 2) return true;
@@ -22,7 +22,9 @@ namespace UltimoRefugio.Convoys
             var first = path[1] - path[0];
             first.Z = 0f;
             first.Normalize();
-            var axle = hitch - first * l2;
+            var lead = startArticulation * (float)Math.PI / 180f;
+            var trailerWay = new Vector3(first.X * (float)Math.Cos(lead) - first.Y * (float)Math.Sin(lead), first.X * (float)Math.Sin(lead) + first.Y * (float)Math.Cos(lead), 0f);
+            var axle = hitch - trailerWay * l2;
             float heading = (float)Math.Atan2(first.Y, first.X);
             for (float s = Step; s <= corridor.Length; s += Step)
             {

@@ -36,7 +36,7 @@ Mod de supervivencia zombi para el modo historia de GTA V Legacy, inspirado en e
 ## Controles
 Arranca solo. Insert recarga el mod sin cerrar el juego. H o cruceta arriba: menú de ayuda (guardar, cargar, personaje, nueva partida). E: saquear, reclutar o quemar un nido. B: fijar refugio. N: mejorarlo. Mando: cruceta derecha para actuar; mantenerla fija o mejora el refugio. F5 guardar, F9 cargar (mando: mantener cruceta izquierda para guardar). F10: apagar o encender el mod.
 
-Documentación: `docs/README.md`.
+Documentación: `docs/CLAUDE.md`.
 
 Si el mod falla, el detalle queda en `scripts/UltimoRefugio/error.txt` y no se guarda la partida.
 

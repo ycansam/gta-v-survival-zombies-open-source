@@ -57,7 +57,8 @@ namespace UltimoRefugio.Rivals.Settlement
         }
 
         private static Blueprint Booth() => Kit.Make("garita", P("prop_air_sechut_01", 0f, 0f),
-            P("prop_flag_us", 2.2f, 1.2f), P("prop_flag_ls", -2.2f, 1.2f));
+            P("prop_flag_us", 2.2f, 1.2f), P("prop_flag_ls", -2.2f, 1.2f), P("prop_barier_conc_02a", 0f, 3.2f, 90f),
+            P("prop_mp_cone_02", 1.6f, 4.2f), P("prop_mp_cone_02", -1.6f, 4.2f));
 
         private static Blueprint Tall()
         {
@@ -71,6 +72,7 @@ namespace UltimoRefugio.Rivals.Settlement
         }
 
         private static Blueprint Debris() => Kit.Make("suministros", P("prop_pallet_pile_01", 0f, 0f),
-            P("prop_mil_crate_02", 2f, 0.4f, 10f), P("prop_boxpile_07d", -2f, 0.3f));
+            P("prop_mil_crate_02", 2f, 0.4f, 10f), P("prop_boxpile_07d", -2f, 0.3f),
+            P("prop_jerrycan_01a", 0.6f, 1.8f), P("prop_barrel_01a", -1f, -1.8f), P("prop_generator_03a", 3.6f, -1f, 30f));
     }
 }

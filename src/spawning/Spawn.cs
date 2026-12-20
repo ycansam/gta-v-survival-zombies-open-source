@@ -30,6 +30,11 @@ namespace UltimoRefugio.Spawning
                 || !Function.Call<bool>(Hash.IS_SPHERE_VISIBLE, point.X, point.Y, point.Z + 1f, 3f);
         }
 
+        /// <summary>Cerca y a la vista: crear algo ahí es hacerlo aparecer en la cara del jugador.</summary>
+        public static bool InFace(Vector3 point) => !GTA.UI.Screen.IsFadedOut
+            && point.DistanceTo(Game.Player.Character.Position) < 90f
+            && Function.Call<bool>(Hash.IS_SPHERE_VISIBLE, point.X, point.Y, point.Z + 1f, 3f);
+
         /// <summary>Punto de calle más cercano y su orientación; falso si no hay nodo cargado.</summary>
         public static bool Road(Vector3 near, out Vector3 position, out float heading)
         {
@@ -74,7 +79,7 @@ namespace UltimoRefugio.Spawning
             if (prop == null) return null;
             prop.Heading = heading;
             prop.IsPositionFrozen = true;
-            Function.Call(Hash.SET_ENTITY_LOD_DIST, prop, 300);
+            Function.Call(Hash.SET_ENTITY_LOD_DIST, prop, 450);
             return prop;
         }
 
@@ -89,7 +94,7 @@ namespace UltimoRefugio.Spawning
             if (prop == null) return null;
             prop.Heading = heading;
             prop.IsPositionFrozen = true;
-            Function.Call(Hash.SET_ENTITY_LOD_DIST, prop, 300);
+            Function.Call(Hash.SET_ENTITY_LOD_DIST, prop, 450);
             PropKeeper.Watch(prop, name);
             return prop;
         }

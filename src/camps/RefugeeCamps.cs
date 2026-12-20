@@ -66,6 +66,15 @@ namespace UltimoRefugio.Camps
                     _readyAt[(_camps[camp], (Service)service)] = Game.GameTime + seconds * 1000;
         }
 
+        /// <summary>El campamento de una fortaleza que ha cambiado de sitio.</summary>
+        public void Retarget(Vector3 from, Vector3 to)
+        {
+            int i = _camps.FindIndex(c => c.Center.DistanceTo2D(from) < 30f);
+            if (i < 0) return;
+            _camps[i].MoveTo(to);
+            if (i < _blips.Count && _blips[i] != null && _blips[i].Exists()) _blips[i].Position = to;
+        }
+
         public void Mark()
         {
             foreach (var camp in _camps)

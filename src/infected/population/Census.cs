@@ -14,6 +14,8 @@ namespace UltimoRefugio.Infected
         public Vector3 At;
         /// <summary>Falso hasta que se busca su suelo de verdad, al acercarse alguien.</summary>
         public bool Placed, Dormant;
+        /// <summary>De un grupo: se coloca junto a los suyos, sin irse cada uno a la calzada.</summary>
+        public bool Huddled;
         /// <summary>Posición en <see cref="Census.Kinds"/>; -1, por decidir.</summary>
         public int Kind = -1;
         public int NotBefore;
@@ -33,7 +35,7 @@ namespace UltimoRefugio.Infected
     internal sealed class Census
     {
         public const float Size = 60f;
-        private const int Spare = 3, DeathDelayMs = 60000;
+        private const int Spare = 3, SparseBelow = 40, DeathDelayMs = 60000;
 
         public static readonly InfectedKind[] Kinds =
             { InfectedKind.Walker, InfectedKind.Runner, InfectedKind.Brute, InfectedKind.Screamer };
@@ -54,9 +56,28 @@ namespace UltimoRefugio.Infected
         public static int Capacity((int X, int Y) id)
         {
             int quota = Zones.Quota(Middle(id, 30f));
+            if (quota < SparseBelow) return Sparse(id, quota / 11f) + Group(id);
             int jitter = System.Math.Abs(id.X * 7 + id.Y * 13) % 3 - 1;
-            return System.Math.Max(quota < 40 ? 0 : 1, (int)System.Math.Round(quota / 11f) + jitter);
+            return System.Math.Max(1, (int)System.Math.Round(quota / 11f) + jitter) + Group(id);
         }
+
+        // Con menos de uno por zona, solo algunas tienen: siempre las mismas.
+        private static int Sparse((int X, int Y) id, float expected)
+        {
+            int whole = (int)expected;
+            float share = Hash(id, 73856093, 19349663) % 1000 / 1000f;
+            return whole + (share < expected - whole ? 1 : 0);
+        }
+
+        /// <summary>Los que se suman en las zonas sueltas que tienen un grupo.</summary>
+        private static int Group((int X, int Y) id)
+        {
+            int roll = Hash(id, 40499, 92821);
+            if (roll % 1000 >= DensitySettings.GroupsPerThousand(Zones.At(Middle(id, 30f)))) return 0;
+            return DensitySettings.GroupMin + roll / 1000 % (DensitySettings.GroupMax - DensitySettings.GroupMin + 1);
+        }
+
+        private static int Hash((int X, int Y) id, int a, int b) => ((id.X * a) ^ (id.Y * b)) & 0x7fffffff;
 
         public bool TryGet((int X, int Y) id, out Block block) => _blocks.TryGetValue(id, out block);
 
@@ -102,7 +123,8 @@ namespace UltimoRefugio.Infected
             var id = Of(at);
             var block = Open(id);
             // Un tope, para que las persecuciones no amontonen cientos en un sitio.
-            if (block.Waiting.Count < Capacity(id) + Spare) block.Waiting.Add(Snapshot(member));
+            int spare = Zones.Quota(Middle(id, 30f)) > 0 ? Spare : 0;
+            if (block.Waiting.Count < Capacity(id) + spare) block.Waiting.Add(Snapshot(member));
         }
 
         public static Sleeper Snapshot(InfectedPed member) => new Sleeper
@@ -122,8 +144,12 @@ namespace UltimoRefugio.Infected
         {
             var middle = Spawn.Around(Middle(id, height), 0f, Size * 0.4f);
             bool dormant = Spawn.Next(0, 100) < 50;
+            // Un grupo en descampado va junto; la mitad de las veces, en la carretera si pasa cerca.
+            bool huddled = count >= DensitySettings.GroupMin && Group(id) > 0;
+            if (huddled && Spawn.Next(0, 100) < 50 && Spawn.Road(middle, out var road, out _)
+                && road.DistanceTo2D(middle) < Size) middle = road;
             for (int i = 0; i < count; i++)
-                block.Waiting.Add(new Sleeper { At = Spawn.Around(middle, 0.5f, 6f), Dormant = dormant });
+                block.Waiting.Add(new Sleeper { At = Spawn.Around(middle, 0.5f, 6f), Dormant = dormant, Huddled = huddled });
         }
 
         public int Total => _blocks.Values.Sum(b => b.Waiting.Count);

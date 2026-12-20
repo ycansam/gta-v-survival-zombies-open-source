@@ -1,33 +1,25 @@
 using System;
-using GTA;
-using GTA.Native;
-using UltimoRefugio.Config;
 
 namespace UltimoRefugio.Convoys
 {
-    /// <summary>Regula la velocidad: frena a tiempo ante lo que haya delante y con el remolque muy cruzado.</summary>
+    /// <summary>La velocidad que conviene: curvas, bloqueos, lo que se mueve delante y el remolque cruzado. Sin mínimo.</summary>
     internal sealed class Governor
     {
-        private const float Braking = 2.5f, Margin = 6f, Crawl = 2f, Folded = 35f, FoldedSpeed = 3f;
-        private float _ordered = -1f;
+        private const float Braking = 3f, CurveBraking = 1.6f, Folded = 35f, FoldedSpeed = 4f;
 
         public float Target { get; private set; }
 
-        /// <param name="free">Metros libres delante.</param>
-        /// <param name="articulation">Grados entre el camión y el remolque.</param>
-        public void Apply(Ped driver, float free, float articulation, float limit)
+        public float Compute(PathSweep sweep, float articulation, float limit)
         {
-            // v² = 2·a·d: la que permite parar antes del obstáculo.
-            float v = (float)Math.Sqrt(2f * Braking * Math.Max(0f, free - Margin));
-            v = Math.Max(Crawl, Math.Min(limit, v));
+            float v = limit;
+            // v² = 2·a·d: parar antes de un cierre total.
+            if (sweep.Full) v = Math.Min(v, (float)Math.Sqrt(2f * Braking * Math.Max(0f, sweep.FixedAt - 15f)));
+            if (sweep.MovingAt < 999f) v = Math.Min(v, Math.Max(0f, sweep.MovingSpeed + (sweep.MovingAt - 20f) / 3f));
+            float curve = (float)Math.Sqrt(sweep.CurveSpeed * sweep.CurveSpeed + 2f * CurveBraking * Math.Max(0f, sweep.CurveDist - 10f));
+            v = Math.Min(v, curve);
             if (Math.Abs(articulation) > Folded) v = Math.Min(v, FoldedSpeed);
             Target = v;
-            if (Math.Abs(v - _ordered) < 0.5f) return;
-            _ordered = v;
-            Function.Call(Hash.SET_DRIVE_TASK_CRUISE_SPEED, driver, v);
+            return v;
         }
-
-        /// <summary>Tras una orden nueva de conducción hay que volver a fijar la velocidad.</summary>
-        public void Forget() => _ordered = -1f;
     }
 }

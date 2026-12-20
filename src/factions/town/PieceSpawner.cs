@@ -80,7 +80,7 @@ namespace UltimoRefugio.Rivals.Settlement
             if (prop == null) return null;
             prop.Heading = heading;
             prop.IsPositionFrozen = true;
-            Function.Call(Hash.SET_ENTITY_LOD_DIST, prop, 300);
+            Function.Call(Hash.SET_ENTITY_LOD_DIST, prop, 450);
             return prop;
         }
 

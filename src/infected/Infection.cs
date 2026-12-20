@@ -35,7 +35,9 @@ namespace UltimoRefugio.Infected
         // El cadáver se sustituye por una copia con su misma cara y ropa.
         private static void Rise(Ped body, Horde horde)
         {
-            var position = body.Position;
+            // Del vehículo sale por un costado: dentro de la chapa saldría disparado.
+            var position = body.CurrentVehicle is Vehicle car
+                ? car.GetOffsetPosition(new GTA.Math.Vector3(-2.5f, 0f, 0.5f)) : body.Position;
             var risen = Function.Call<Ped>(Hash.CLONE_PED, body, false, false, true);
             if (risen == null || !risen.Exists()) return;
             body.Delete();

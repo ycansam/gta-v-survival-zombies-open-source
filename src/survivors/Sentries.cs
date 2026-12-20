@@ -50,7 +50,7 @@ namespace UltimoRefugio.Survivors
             soldier.BlockPermanentEvents = false;
             Function.Call(Hash.SET_PED_COMBAT_ATTRIBUTES, soldier, 5, true);
             Function.Call(Hash.SET_PED_COMBAT_ABILITY, soldier, 2);
-            Function.Call(Hash.SET_PED_COMBAT_MOVEMENT, soldier, 0);
+            UltimoRefugio.Survivors.Tactics.Lively(soldier);
             Function.Call(Hash.SET_PED_SEEING_RANGE, soldier, Range);
             Function.Call(Hash.SET_PED_HEARING_RANGE, soldier, Range);
             Function.Call(Hash.SET_PED_ACCURACY, soldier, 45);

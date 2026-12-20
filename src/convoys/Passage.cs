@@ -8,7 +8,7 @@ namespace UltimoRefugio.Convoys
     /// <summary>Cruza un carril libre siguiendo su línea, despacio y sin depender de la IA de tráfico.</summary>
     internal sealed class Passage
     {
-        private const float Lead = 12f, Tail = 22f, Speed = 6f;
+        private const float Lead = 18f, Tail = 22f, Speed = 8f;
         private const int Straight = 16777216;
 
         private Corridor _corridor;
@@ -31,7 +31,7 @@ namespace UltimoRefugio.Convoys
         public void Reorder() => _ordered = Vector3.Zero;
 
         /// <returns>Verdadero cuando ya ha salido, remolque incluido.</returns>
-        public bool Update(Ped driver, Vehicle truck)
+        public bool Update(Orders orders, Vehicle truck)
         {
             float s = _corridor.Along(truck.Position + truck.ForwardVector * 4f, out _);
             if (_sign > 0 ? s > _corridor.Length + Tail : s < -Tail)
@@ -42,8 +42,7 @@ namespace UltimoRefugio.Convoys
             var aim = _corridor.PointAt(s + _sign * Lead);
             if (aim.DistanceTo2D(_ordered) < 5f) return false;
             _ordered = aim;
-            Function.Call(Hash.TASK_VEHICLE_DRIVE_TO_COORD, driver, truck, aim.X, aim.Y, aim.Z,
-                Speed, 0, truck.Model.Hash, Straight, 2f, 100f);
+            orders.Path(aim, Speed);
             return false;
         }
     }

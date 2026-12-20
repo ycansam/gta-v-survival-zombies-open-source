@@ -5,7 +5,7 @@ namespace UltimoRefugio.Config
 {
     /// <summary>
     /// Todas las teclas y botones que usa el mod. Antes de asignar uno nuevo, mirar aquí y en
-    /// docs/sistemas/controles.md, y apuntarlo en los dos.
+    /// docs/sistemas/controles/CLAUDE.md, y apuntarlo en los dos.
     /// </summary>
     internal static class Controls
     {
@@ -25,6 +25,9 @@ namespace UltimoRefugio.Config
         public const Keys Immortal = Keys.K;
         public const Keys Debug = Keys.U;
         public const Keys Repair = Keys.O;
+        public const Keys DayNight = Keys.F6;
+        /// <summary>Decorado: cambia de capa; Mayús = re-verificar modelos; Ctrl = anotar la posición como edificio.</summary>
+        public const Keys Decor = Keys.F7;
         // F4 (consola) e Insert (recargar) están cogidas por ScriptHookVDotNet.ini.
 
         // Mando

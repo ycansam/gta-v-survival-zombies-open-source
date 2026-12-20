@@ -65,6 +65,7 @@ namespace UltimoRefugio.Camps
             ped.Armor = military ? 100 : 40;
             Function.Call(Hash.SET_PED_FLEE_ATTRIBUTES, ped, 0, false);
             Function.Call(Hash.SET_PED_COMBAT_ATTRIBUTES, ped, 46, true);
+            UltimoRefugio.Survivors.Tactics.Lively(ped);
             Function.Call(Hash.SET_PED_ACCURACY, ped, 75);
             Function.Call(Hash.SET_PED_SEEING_RANGE, ped, 80f);
             Function.Call(Hash.SET_PED_INFINITE_AMMO_CLIP, ped, true);
@@ -77,6 +78,8 @@ namespace UltimoRefugio.Camps
 
         private void Remove(Vector3 key)
         {
+            // Nunca desaparecen a la vista: se espera a que nadie los vea.
+            if (_posted[key].Any(p => p.Exists() && p.IsOnScreen)) return;
             foreach (var ped in _posted[key].Where(p => p.Exists())) ped.Delete();
             _posted.Remove(key);
             _missing.Remove(key);

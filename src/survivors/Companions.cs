@@ -69,6 +69,7 @@ namespace UltimoRefugio.Survivors
             ped.Task.ClearAll();
             Function.Call(Hash.SET_PED_FLEE_ATTRIBUTES, ped, 0, false);
             Function.Call(Hash.SET_PED_COMBAT_ATTRIBUTES, ped, 46, true);
+            UltimoRefugio.Survivors.Tactics.Lively(ped);
             int group = Function.Call<int>(Hash.GET_PED_GROUP_INDEX, player);
             Function.Call(Hash.SET_PED_AS_GROUP_MEMBER, ped, group);
             _peds[member] = ped;

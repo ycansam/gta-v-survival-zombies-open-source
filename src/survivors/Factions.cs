@@ -9,6 +9,7 @@ namespace UltimoRefugio.Survivors
         private RelationshipGroup _survivors;
         private RelationshipGroup _hostiles;
         private RelationshipGroup _bandits;
+        private RelationshipGroup _escort;
         private bool _ready, _calm;
         private readonly RelationshipGroup[] _rivals = new RelationshipGroup[2];
 
@@ -27,6 +28,9 @@ namespace UltimoRefugio.Survivors
         public RelationshipGroup Hostiles { get { Ensure(); return _hostiles; } }
 
         public RelationshipGroup Bandits { get { Ensure(); return _bandits; } }
+
+        /// <summary>Escolta y camioneros de los transportes: no reaccionan solos a los infectados; solo disparan a lo que se les asigna.</summary>
+        public RelationshipGroup Escort { get { Ensure(); return _escort; } }
 
         /// <summary>Con el jugador dentro de un refugio su gente no abre fuego contra los infectados.</summary>
         public void Truce(bool calm)
@@ -57,6 +61,13 @@ namespace UltimoRefugio.Survivors
             _bandits.SetRelationshipBetweenGroups(player, Relationship.Hate, true);
             _bandits.SetRelationshipBetweenGroups(_survivors, Relationship.Hate, true);
             _infected.SetRelationshipBetweenGroups(_bandits, Relationship.Hate, true);
+            _escort = World.AddRelationshipGroup("UR_ESCOLTA");
+            _escort.SetRelationshipBetweenGroups(_infected, Relationship.Neutral, false);
+            _infected.SetRelationshipBetweenGroups(_escort, Relationship.Hate, false);
+            _escort.SetRelationshipBetweenGroups(player, Relationship.Respect, false);
+            player.SetRelationshipBetweenGroups(_escort, Relationship.Neutral, false);
+            _escort.SetRelationshipBetweenGroups(_survivors, Relationship.Respect, true);
+            _bandits.SetRelationshipBetweenGroups(_escort, Relationship.Hate, true);
             for (int i = 0; i < 2; i++)
             {
                 _rivals[i] = World.AddRelationshipGroup("UR_BANDO" + i);

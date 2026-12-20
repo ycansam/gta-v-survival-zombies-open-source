@@ -30,8 +30,8 @@ namespace UltimoRefugio.Config
         public const float NoSpawnRadius = 45f;
         public const float PerimeterRadius = 18f;
         public const float RefugeesDistance = 45f;
-        // Más lejos el juego no tiene suelo cargado: la gente flotaría y sin IA.
-        public const float PeopleRadius = 140f;
+        // El suelo se pide con antelación (SettlementStreamer): la gente aparece desde lejos, congelada hasta que se acerca el jugador.
+        public const float PeopleRadius = 300f;
 
         public static readonly Outpost[] All =
         {

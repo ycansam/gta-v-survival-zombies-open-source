@@ -5,7 +5,7 @@ namespace UltimoRefugio.Scenario
     /// <summary>Apagón y ciudad en silencio; clima del juego sin tocar y sin filtros de color.</summary>
     internal sealed class Atmosphere
     {
-        private const float Darkness = 1f, LitDarkness = 0.15f, IndoorDark = 0.95f, IndoorTorch = 0.6f, Step = 0.04f;
+        private const float Darkness = 0.6f, LitDarkness = 0.15f, IndoorDark = 0.95f, IndoorTorch = 0.6f, Step = 0.04f;
         private bool _jump, _extra;
         // La librería no los nombra: SET/CLEAR_EXTRA_TCMODIFIER en la base de natives de LCPDFR.
         private const ulong SetExtra = 0x5096FD9CCB49056DUL, ClearExtra = 0x92CCC17A7A2285DAUL;

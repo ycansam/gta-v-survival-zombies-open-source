@@ -53,6 +53,7 @@ namespace UltimoRefugio.Rivals
                 Arsenal.Give(ped, guns[Spawn.Next(0, guns.Length)], 600, true);
                 ped.Armor = 100;
                 Function.Call(Hash.SET_PED_COMBAT_ATTRIBUTES, ped, 46, true);
+                UltimoRefugio.Survivors.Tactics.Lively(ped);
                 Function.Call(Hash.SET_PED_FLEE_ATTRIBUTES, ped, 0, false);
                 Function.Call(Hash.SET_PED_SEEING_RANGE, ped, 90f);
             }

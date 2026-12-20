@@ -9,38 +9,53 @@ namespace UltimoRefugio.Infected
     /// <summary>A quién percibe cada infectado: lo que ve delante y lo que nota muy cerca.</summary>
     internal sealed class Senses
     {
-        private const float DaySight = 45f, NightSight = 60f, CuriousSight = 1.5f;
-        private const float HalfView = 0.25f;
-        private const int MemoryMs = 6000;
+        private const float DaySight = 32f, NightSight = 43f, CuriousSight = 1.5f;
+        private const float HalfView = 0.57f;
 
         /// <param name="quiet">Solo le ha notado de cerca: no da la voz a los demás.</param>
-        public Ped Prey(InfectedPed hunter, Ped player, IReadOnlyList<Ped> survivors, out bool quiet)
+        public Ped Prey(InfectedPed hunter, Ped player, IReadOnlyList<Ped> survivors, Attention attention, out bool quiet)
         {
             quiet = false;
             bool night = Night.Is;
             float sight = (night ? NightSight : DaySight) * (hunter.Curious ? CuriousSight : 1f);
             Ped best = null;
-            float bestDistance = float.MaxValue;
+            float bestCost = float.MaxValue, bestDistance = 0f;
+            bool found = false;
+            var trail = hunter.Trail;
             foreach (var candidate in Candidates(player, survivors))
             {
                 if (!candidate.Exists() || candidate.IsDead || Config.SafeZones.Contains(candidate.Position)) continue;
                 float distance = hunter.Ped.Position.DistanceTo(candidate.Position);
-                if (distance >= bestDistance || distance > Leash.Reach(candidate, night)) continue;
-                bool close = distance <= Presence.StepRadius(candidate);
-                bool seen = Sees(hunter.Ped, candidate, distance, sight * Presence.SightFactor(candidate));
-                if (!seen && !close) continue;
-                quiet = !seen;
+                if (distance > Leash.Reach(candidate, night)) continue;
+                float cost = attention.Cost(candidate, hunter.Target, distance);
+                if (cost >= bestCost) continue;
+                // Ciego (el jugador acaba de bajarse del coche): solo lo nota muy cerca o si lo tiene casi encima.
+                bool blind = trail.Blind && candidate.Handle == player.Handle;
+                float range = sight * Presence.SightFactor(candidate);
+                bool close = distance <= (blind ? 3f : Presence.NoticeRadius(candidate));
+                bool seen = Sees(hunter.Ped, candidate, distance, blind ? System.Math.Min(range, 6f) : range);
+                bool heard = distance <= Attention.ShotReach && attention.Shooting(candidate);
+                bool touch = candidate.Handle == player.Handle && distance <= Trail.Touch;
+                if (!seen && !close && !heard && !touch) continue;
+                // Solo "notarlo" (sin verlo) da una pista con error; verlo, tocarlo o recibir un disparo, la posición exacta.
+                bool sure = seen || heard || touch || candidate.Handle != player.Handle;
+                quiet = !seen && !heard;
                 best = candidate;
+                bestCost = cost;
                 bestDistance = distance;
+                found = sure;
+                if (blind && sure) Diagnostics.StuckLog.Add(hunter.Ped.Position, $"infectado {hunter.Ped.Handle}: te descubre estando ciego ({(seen ? "vista" : touch ? "contacto" : "disparo")}, {distance:0} m)");
             }
             if (best != null)
             {
-                hunter.SensedAt = Game.GameTime;
-                return best;
+                if (found) trail.Mark(best);
+                else if (!trail.Hint(best, bestDistance)) best = null;
+                if (best != null) return best;
             }
-            // Una vez te han visto, siguen un rato aunque los pierdas de vista.
+            quiet = false;
+            // Hace un momento que lo vio: sigue su rastro un rato; sin verlo, solo hasta donde lo vio.
             var last = hunter.Target;
-            return last != null && last.Exists() && !last.IsDead && !Config.SafeZones.Contains(last.Position) && (Game.GameTime - hunter.SensedAt < MemoryMs || Perch.Above(hunter.Ped, last))
+            return last != null && last.Exists() && !last.IsDead && !Config.SafeZones.Contains(last.Position) && last.Handle == trail.For && (trail.Fresh || Perch.Above(hunter.Ped, last))
                 && hunter.Ped.Position.DistanceTo(last.Position) < Leash.Reach(last, night) ? last : null;
         }
 
