@@ -460,6 +460,7 @@ namespace UltimoRefugio
         }
 
         private int _nextLightLog;
+        private bool _decorSwitched;
         private readonly Infected.RunOver _runOver = new Infected.RunOver();
         private readonly Survivors.Defenders _defenders = new Survivors.Defenders();
 
@@ -498,6 +499,7 @@ namespace UltimoRefugio
             _nests.Strike(player);
             if (_loading.GroundReady)
             {
+                if (!_decorSwitched) { _decorSwitched = true; DecorSettings.ApplySwitches(); }
                 if (UltimoRefugio.Diagnostics.Switches.On("decorado") && DecorMayRun()) _decor.Update(player);
                 if (UltimoRefugio.Diagnostics.Switches.On("sombras")) UltimoRefugio.Decor.ShadowReach.Apply();
                 CountReport(player);

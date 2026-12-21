@@ -36,6 +36,18 @@ namespace UltimoRefugio.Config
 
         private static int _step;
 
+        /// <summary>Apaga familias del decorado desde interruptores.txt (d_flora, d_escombros, d_edificios, d_calle, d_arboles, d_lianas, d_pradera) para bisecar cierres.</summary>
+        public static void ApplySwitches()
+        {
+            Flora = UltimoRefugio.Diagnostics.Switches.On("d_flora");
+            Rubble = UltimoRefugio.Diagnostics.Switches.On("d_escombros");
+            Buildings = UltimoRefugio.Diagnostics.Switches.On("d_edificios");
+            RoadGrowth = UltimoRefugio.Diagnostics.Switches.On("d_calle");
+            Trees = UltimoRefugio.Diagnostics.Switches.On("d_arboles");
+            Vines = UltimoRefugio.Diagnostics.Switches.On("d_lianas");
+            Meadows = UltimoRefugio.Diagnostics.Switches.On("d_pradera");
+        }
+
         /// <summary>Todo, Sin flora, Sin escombros, Sin edificios, Nada, Sin hierba en calles, Sin arboles grandes, Sin praderas.</summary>
         public static void Cycle()
         {
