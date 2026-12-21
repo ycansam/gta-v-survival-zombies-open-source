@@ -71,8 +71,15 @@ namespace UltimoRefugio.Ui
             Alignment alignment = Alignment.Left, bool bold = false)
         {
             if (string.IsNullOrEmpty(text)) return;
-            new TextElement(text, new PointF(x, y), scale, color, bold ? GTA.UI.Font.ChaletComprimeCologne : GTA.UI.Font.ChaletLondon,
-                alignment, true, false).Draw();
+            // El dibujado de texto de SHVDN enumera una lista compartida; si otro script dibuja a la vez lanza
+            // InvalidOperationException ("Colección modificada") y eso paraba todo el mod (error.txt, 15/12 y 21/12).
+            // Perder un texto un fotograma no importa: se ignora ese fallo.
+            try
+            {
+                new TextElement(text, new PointF(x, y), scale, color, bold ? GTA.UI.Font.ChaletComprimeCologne : GTA.UI.Font.ChaletLondon,
+                    alignment, true, false).Draw();
+            }
+            catch (System.InvalidOperationException) { }
         }
 
         /// <summary>Panel con sombra, cabecera con título y subtítulo a la derecha, y un filete de acento.</summary>

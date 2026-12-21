@@ -11,7 +11,7 @@ namespace UltimoRefugio.Decor
     {
         public static bool Is(string name) =>
             UltimoRefugio.Diagnostics.Switches.On("vetos") && !string.IsNullOrEmpty(name)
-            && (name.StartsWith("proc_") || name.StartsWith("h4_") || name.StartsWith("mph4_") || name.Contains("_nxg") || InFile(name));
+            && (name.StartsWith("proc_") || name.StartsWith("h4_") || name.StartsWith("mph4_") || name.Contains("_nxg") || name.ToLowerInvariant().Contains("weed") || InFile(name));
 
         // vetos.txt (carpeta de datos del mod): un nombre de modelo por línea; con * al final es un prefijo; # comenta.
         // Sirve para bisecar el cierre del juego sin recompilar. Se lee una vez por carga del mod.
