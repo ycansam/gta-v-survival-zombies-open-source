@@ -26,12 +26,12 @@ namespace UltimoRefugio.Ui
         public static string Winner => Enabled ? _winner : null;
 
         /// <summary>Verdadero si este id puede actuar: es el ganador o no hay ninguno (o el árbitro está apagado).</summary>
-        public static bool Allows(string id) => !InputFocus.Active && (!Enabled || _winner == null || _winner == id);
+        public static bool Allows(string id) => !UiModal.Active && (!Enabled || _winner == null || _winner == id);
 
         /// <summary>Registra un accionable disponible este fotograma. Devuelve si es el ganador (puede dibujar y leer la entrada).</summary>
         public static bool Claim(string id, int priority, float distance)
         {
-            if (InputFocus.Active) return false;
+            if (UiModal.Active) return false;
             if (!Enabled) return true;
             Offers.Add(new Candidate { Id = id, Priority = priority, Distance = distance });
             return _winner == id;

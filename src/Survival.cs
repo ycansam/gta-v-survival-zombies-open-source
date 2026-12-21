@@ -400,6 +400,13 @@ namespace UltimoRefugio
         /// <summary>La conversación ocupa los controles.</summary>
         public bool Talking => _talk.IsOpen || _refugees.Trade.IsOpen || _refugees.Rest.Busy;
 
+        /// <summary>Un panel que no es la mochila está abierto (botín, cadáver, maletero, contratar, mejoras, tienda, conversación, creador).</summary>
+        public bool OtherPanelOpen => Creating || Talking || Loot.IsOpen || Corpse.IsOpen || Storage.IsOpen
+            || _hireDialog.IsOpen || _mods.IsOpen || _madMenu.IsOpen;
+
+        /// <summary>Cualquier panel abierto o pantalla de carga: la entrada es del panel, no del mundo.</summary>
+        public bool ModalOpen => Bag.IsOpen || OtherPanelOpen || UiBlocked;
+
         /// <summary>Durante la pantalla de carga del mod no se muestra ni se acciona ninguna interfaz.</summary>
         public bool UiBlocked => _loading.Loading;
 
@@ -441,7 +448,7 @@ namespace UltimoRefugio
                 _runOver.Update(player, _horde.Members);
                 _defenders.Update(player, _horde.Members.Select(m => m.Ped));
             }
-            Headlights.Update(player, ToggleEngine);
+            Headlights.Update(player, ToggleEngine, !UltimoRefugio.Ui.UiModal.Active);
             Engine.Update(player);
             Torch.Draw(player);
             if (_loading.Loading || Screen.IsFadedOut || Screen.IsFadingOut) return;
@@ -498,7 +505,7 @@ namespace UltimoRefugio
                 _timer.Mark("decorado");
                 _mods.Update(player);
                 _madMenu.Update();
-                if (!_loading.Loading && !Talking && !Bag.IsOpen && !Loot.IsOpen && !Corpse.IsOpen && !Storage.IsOpen) _carWork.UpdateEveryFrame(player);
+                if (!_loading.Loading && !ModalOpen) _carWork.UpdateEveryFrame(player);
             }
                         if (Game.GameTime >= _nextFast)
             {
@@ -1129,8 +1136,7 @@ namespace UltimoRefugio
         private void ShowPrompt(Ped player)
         {
             string fuel;
-            if (Talking) return;
-            if (UltimoRefugio.Ui.InteractionArbiter.Enabled && (Bag.IsOpen || Loot.IsOpen || Corpse.IsOpen || Storage.IsOpen)) return;
+            if (UltimoRefugio.Ui.UiModal.Active || Talking) return;
             // Los avisos flotan sobre aquello a lo que se refieren; sin sitio concreto, sobre la cabeza del jugador.
             var head = player.Position + new GTA.Math.Vector3(0f, 0f, 1.3f);
             // Todo lo de esta cadena es un solo candidato («interactuar»): la prioridad la fija la rama que casa.

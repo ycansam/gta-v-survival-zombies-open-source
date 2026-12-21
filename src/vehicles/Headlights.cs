@@ -35,13 +35,14 @@ namespace UltimoRefugio.Vehicles
         }
 
         /// <summary>Se llama en cada fotograma.</summary>
-        public void Update(Ped player, System.Action<Ped> onHold = null)
+        public void Update(Ped player, System.Action<Ped> onHold = null, bool readInput = true)
         {
             if (player.IsInVehicle())
             {
                 // Se lee aquí para que el juego no cambie las luces por su cuenta.
                 Function.Call(Hash.DISABLE_CONTROL_ACTION, 0, (int)Controls.PadHeadlights, true);
-                if (!Function.Call<bool>(Hash.IS_USING_KEYBOARD_AND_MOUSE, 2)) ReadPad(player, onHold);
+                if (!readInput) _pressedAt = 0;
+                else if (!Function.Call<bool>(Hash.IS_USING_KEYBOARD_AND_MOUSE, 2)) ReadPad(player, onHold);
             }
             else _pressedAt = 0;
             foreach (var pair in _on.ToList())

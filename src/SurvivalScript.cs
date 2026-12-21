@@ -45,6 +45,7 @@ namespace UltimoRefugio
             bool menu = UltimoRefugio.Diagnostics.Switches.On("menu_principal")
                 && (first || UltimoRefugio.Diagnostics.Switches.Opt("menu_al_recargar"));
             _startup = new StartupFlow(new SaveSlots(BaseDirectory), menu);
+            UltimoRefugio.Ui.UiModal.Register(() => _menu.IsOpen || _survival != null && _survival.ModalOpen);
             Tick += OnTick;
             KeyDown += OnKeyDown;
             // Recarga en vivo: se guarda dónde está el jugador y no se le cambia el cuerpo,
@@ -143,6 +144,8 @@ namespace UltimoRefugio
                 return;
             }
             UltimoRefugio.Ui.InteractionArbiter.Frame();
+            UltimoRefugio.Ui.UiModal.Frame();
+            UltimoRefugio.Ui.UiModal.Block();
             _survival.Update(Game.Player.Character);
             player = Game.Player.Character;
             if (_survival.Creating) return;
@@ -155,13 +158,13 @@ namespace UltimoRefugio
             }
             // La cruceta navega la mochila: ahí no puede abrir además el menú.
             UltimoRefugio.Ui.SaveIndicator.Draw();
-            var choice = _survival.Talking || _survival.Bag.IsOpen || _survival.Loot.IsOpen || _survival.Corpse.IsOpen || _survival.Storage.IsOpen ? MenuChoice.None : _menu.Update();
+            var choice = _survival.ModalOpen || !_menu.IsOpen && UltimoRefugio.Ui.UiModal.Active ? MenuChoice.None : _menu.Update();
             // Con el menú o una conversación abiertos nadie puede hacerte daño.
             _survival.Bag.Update(player);
             _survival.Loot.Update(player);
             _survival.Corpse.Update(player);
             _survival.Storage.Update(player);
-            bool busy = _menu.IsOpen || _survival.Talking || _survival.Bag.IsOpen || _survival.Loot.IsOpen || _survival.Corpse.IsOpen || _survival.Storage.IsOpen;
+            bool busy = _menu.IsOpen || _survival.ModalOpen;
             busy |= Game.GameTime < _graceUntil || _immortality.On;
             if (player.IsInvincible != busy) player.IsInvincible = busy;
             if (_survival.Talking) return;
@@ -172,7 +175,7 @@ namespace UltimoRefugio
             else if (choice == MenuChoice.Bag) _survival.Bag.Toggle();
             else if (choice == MenuChoice.PersonalCar) _survival.ClaimCar(player);
             else if (choice == MenuChoice.DogToRefuge) _survival.SendDogToRefuge(player);
-            if (_survival == null || _menu.IsOpen || _survival.Bag.IsOpen || _survival.Loot.IsOpen || _survival.Corpse.IsOpen || _survival.Storage.IsOpen) return;
+            if (_survival == null || UltimoRefugio.Ui.UiModal.Active) return;
             UltimoRefugio.Ui.ControlsStrip.Draw(player);
             bool pad = UltimoRefugio.Ui.InputGlyphs.Pad;
             var claim = _survival.ClaimableVehicle(player);
@@ -224,7 +227,16 @@ namespace UltimoRefugio
                 return;
             }
             if (_survival == null || _survival.Creating || _survival.Talking || _survival.UiBlocked) return;
-            if (e.KeyCode == Controls.Menu && !_survival.Bag.IsOpen && !_survival.Storage.IsOpen && !_survival.Talking) _menu.Toggle();
+            // La entrada es del elemento superior: con un desplegable o un panel abierto solo la tecla del propio panel lo cierra.
+            if (UltimoRefugio.Ui.UiModal.Active)
+            {
+                bool alone = !Ui.InputFocus.Active;
+                if (alone && e.KeyCode == Controls.Menu && _menu.IsOpen && !_survival.ModalOpen) _menu.Toggle();
+                else if (alone && e.KeyCode == Controls.Backpack && _survival.Bag.IsOpen && !_menu.IsOpen && !_survival.OtherPanelOpen) _survival.Bag.Toggle();
+                return;
+            }
+            if (e.KeyCode == Controls.Menu) _menu.Toggle();
+            if (e.KeyCode == Controls.Backpack) _survival.Bag.Toggle();
             if (e.KeyCode == Controls.NightFilter) _survival.NextNightLook();
             if (e.KeyCode == Controls.Immortal) _immortality.Toggle();
             if (e.KeyCode == Controls.DayNight)
@@ -240,10 +252,8 @@ namespace UltimoRefugio
             if (e.KeyCode == Controls.Engine && Game.Player.Character.IsInVehicle()) _survival.ToggleEngine(Game.Player.Character);
             if (e.KeyCode == Controls.Headlights) _survival.Headlights.Toggle(Game.Player.Character);
             if (e.KeyCode == Controls.TestGate) _survival.TestGate(Game.Player.Character, e.Shift);
-            if (e.KeyCode == Controls.Backpack && !Ui.InputFocus.Active && !_menu.IsOpen && !_survival.Talking && !_survival.Loot.IsOpen && !_survival.Corpse.IsOpen && !_survival.Storage.IsOpen) _survival.Bag.Toggle();
             if (e.KeyCode == Controls.RaiseTents || e.KeyCode == Controls.LowerTents)
                 GTA.UI.Screen.ShowSubtitle(PropKeeper.Nudge(Game.Player.Character.Position, e.KeyCode == Controls.RaiseTents ? 0.1f : -0.1f));
-            if (Ui.InputFocus.Active || _menu.IsOpen || _survival.Bag.IsOpen || _survival.Loot.IsOpen || _survival.Corpse.IsOpen || _survival.Storage.IsOpen) return;
             if (e.KeyCode == Controls.Load)
             {
                 // Cargar: se descarta lo jugado y se arranca de nuevo desde el archivo.

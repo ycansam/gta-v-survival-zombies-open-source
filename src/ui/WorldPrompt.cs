@@ -15,7 +15,7 @@ namespace UltimoRefugio.Ui
         /// <param name="keyLabel">Tecla concreta a mostrar en vez de la de actuar (p. ej. «G»).</param>
         public static void Show(string text, Vector3 at, float? progress = null, string keyLabel = null)
         {
-            if (string.IsNullOrEmpty(text)) return;
+            if (string.IsNullOrEmpty(text) || UiModal.Active) return;
             var x = new OutputArgument();
             var y = new OutputArgument();
             if (!Function.Call<bool>(Hash.GET_SCREEN_COORD_FROM_WORLD_COORD, at.X, at.Y, at.Z, x, y)) return;

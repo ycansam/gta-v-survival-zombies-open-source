@@ -33,3 +33,4 @@ GTA no ejecuta HTML/CSS: el aspecto se diseña como imágenes PNG (`tools/ui.py`
 - Compañeros sin barra de vida (`Member` no guarda salud).
 - Verificar en juego posiciones, tamaños y textos.
 - Tira de controles (`ui/ControlsStrip.cs`): siempre visible abajo, a la derecha del minimapa, con los controles de a pie o en vehículo del dispositivo en uso (teclado o mando con iconos de cruceta); se oculta con cualquier menú abierto.
+- Entrada exclusiva (`ui/UiModal`): desplegable > panel (mochila, botín, cadáver, maletero, menú de pausa, conversación, comercio, contratar, mejoras, creador) > juego. `UiModal.Active` (abierto o cerrado hace 6 fotogramas) bloquea cada fotograma con DISABLE_ALL_CONTROL_ACTIONS, las teclas de `SurvivalScript.OnKeyDown` (solo H cierra el menú e I la mochila si están solos), `WorldPrompt`, `InteractionArbiter`, las luces con mando y la tira de controles. Un panel nuevo se añade a `Survival.OtherPanelOpen`.
