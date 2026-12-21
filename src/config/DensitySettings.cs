@@ -29,15 +29,18 @@ namespace UltimoRefugio.Config
         /// <summary>Factor sobre todos los cupos (+20 % de infectados en todas partes).</summary>
         public const float Multiplier = 1.2f;
 
-        /// <summary>Factor global sobre los cupos de infectados normales (-20 %), de día y de noche por igual.</summary>
-        public const float ZombieCountScale = 0.80f;
+        /// <summary>Reducción única de la población total de infectados (-25 %); afecta a cupos y grupos, y solo se aplica aquí.</summary>
+        public const float ZombieReduction = 0.75f;
+
+        /// <summary>Factor global sobre los cupos de infectados normales (-20 % base, más la reducción), de día y de noche por igual.</summary>
+        public const float ZombieCountScale = 0.80f * ZombieReduction;
 
         /// <summary>Tamaño de los grupos sueltos en campo y montaña.</summary>
         public const int GroupMin = 4, GroupMax = 8;
 
         /// <summary>De cada mil zonas de 60 m de ese nivel, cuántas tienen un grupo.</summary>
         public static int GroupsPerThousand(Density density) =>
-            density == Density.Country ? 30 : density == Density.Road ? 15 : density == Density.Mountain ? 25 : 0;
+            (int)System.Math.Round((density == Density.Country ? 30 : density == Density.Road ? 15 : density == Density.Mountain ? 25 : 0) * ZombieReduction);
 
         /// <summary>
         /// Las únicas zonas sin infectados (azules en depuración): las cimas, círculos pequeños de (x, y, radio).

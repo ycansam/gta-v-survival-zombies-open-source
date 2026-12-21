@@ -11,7 +11,7 @@ namespace UltimoRefugio.Config
         public const int AmbushMin = 5, AmbushMax = 9;
         public const int RaidMin = 3, RaidMax = 4;     // el coche tiene 4 plazas
         public const int DangerBonusHigh = 2, DangerBonusMid = 1;
-        public const int QuotaHigh = 130, QuotaMid = 70;
+        public const int QuotaHigh = (int)(130 * DensitySettings.ZombieReduction), QuotaMid = (int)(70 * DensitySettings.ZombieReduction); // umbrales previos escalados con la reducción
         /// <summary>Un bandido nuevo cada tanto, para no crear el grupo en un solo fotograma.</summary>
         public const int SpawnStepMs = 400;
 
