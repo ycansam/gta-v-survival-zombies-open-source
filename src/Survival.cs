@@ -595,7 +595,7 @@ namespace UltimoRefugio
             if (_loading.GroundReady && !warming) _traffic.Update(player, threats.Concat(raiders).ToList(), _factions.Escort);
             DebugMap.Update(player, _horde.Members, _census, _traffic.All);
             _fuel.Stations.SyncDebug(DebugMap.On);
-            _density.Update(DebugMap.On && !Zones.Roads.Pending);
+            _density.Update((DebugMap.On || Diagnostics.Switches.On("mapa_densidad")) && !Zones.Roads.Pending);
             _zones.Update(DebugMap.On);
             _blockades.Update();
             _docks.Update();

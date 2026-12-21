@@ -17,6 +17,7 @@ namespace UltimoRefugio.Menus
             "Subido a un vehículo, «Hacer mío este vehículo» lo marca en el mapa (solo uno).",
             "Mapa: verde comida, blanco medicinas, naranja armas, morado materiales,",
             "rojo nidos y enemigos, azul militares, amarillo campamentos.",
+            "Zonas del mapa grande: verde pocos infectados, amarillo medio, naranja peligroso, rojo muy alto, azul nadie.",
         };
 
         private static readonly string[] Keyboard =
@@ -31,6 +32,7 @@ namespace UltimoRefugio.Menus
             "Subido a un vehículo, «Hacer mío este vehículo» lo marca en el mapa (solo uno).",
             "Mapa: verde comida, blanco medicinas, naranja armas, morado materiales,",
             "rojo nidos y enemigos, azul militares, amarillo campamentos.",
+            "Zonas del mapa grande: verde pocos infectados, amarillo medio, naranja peligroso, rojo muy alto, azul nadie.",
         };
 
         public static string[] Lines => InputGlyphs.Pad ? Pad : Keyboard;

@@ -4,6 +4,9 @@ namespace UltimoRefugio.Config
 {
     internal enum Density { Center, Urban, Town, Highway, Road, Country, Mountain, Empty }
 
+    /// <summary>Nivel de peligro de una zona, para colorear el mapa.</summary>
+    internal enum DensityLevel { None, Low, Medium, Dangerous, VeryHigh }
+
     /// <summary>
     /// Cuántos infectados admite cada zona con nombre del juego (GET_NAME_OF_ZONE).
     /// La zona que no sale aquí es campo.
@@ -25,6 +28,17 @@ namespace UltimoRefugio.Config
                 default: return 0;
             }
         }
+
+        /// <summary>Cupo de día real de un nivel (con los factores globales), la misma cifra que usa la población.</summary>
+        public static int Effective(Density density) =>
+            (int)System.Math.Round(Quota(density) * Multiplier * ZombieCountScale);
+
+        /// <summary>Nivel de peligro según el cupo real: 0 nadie, hasta 15 pocos, hasta 35 medio, hasta 65 peligroso, más muy alto.</summary>
+        public static DensityLevel LevelOf(int quota) =>
+            quota <= 0 ? DensityLevel.None : quota <= 15 ? DensityLevel.Low : quota <= 35 ? DensityLevel.Medium
+            : quota <= 65 ? DensityLevel.Dangerous : DensityLevel.VeryHigh;
+
+        public static DensityLevel LevelOf(Density density) => LevelOf(Effective(density));
 
         /// <summary>Factor sobre todos los cupos (+20 % de infectados en todas partes).</summary>
         public const float Multiplier = 1.2f;
