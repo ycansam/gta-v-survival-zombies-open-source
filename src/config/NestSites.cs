@@ -16,7 +16,7 @@ namespace UltimoRefugio.Config
             new Vector3(-280f, -650f, 33f), new Vector3(350f, 120f, 103f), new Vector3(-900f, -1150f, 3f),
             new Vector3(1180f, -650f, 62f), new Vector3(790f, -2150f, 29f), new Vector3(-30f, -200f, 52f),
             new Vector3(-1500f, -200f, 53f), new Vector3(1700f, 4930f, 42f), new Vector3(-200f, 6300f, 31f),
-            new Vector3(580f, 2740f, 42f), new Vector3(1530f, 3590f, 35f),
+            new Vector3(580f, 2740f, 42f),
         };
     }
 }
