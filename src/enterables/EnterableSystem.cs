@@ -124,7 +124,9 @@ namespace UltimoRefugio.Enterables
                 GTA.UI.Notification.Show("No se puede entrar: el sitio no está disponible.");
                 return true;
             }
-            if (!_transit.Enter(player, site, _state)) return true;
+            bool entered = _transit.Enter(player, site, _state);
+            Diagnostics.StuckLog.Trace($"[sitios] entrar {site.Id} puerta=({site.Door.X:0},{site.Door.Y:0},{site.Door.Z:0}) interior={(site.Interior == null ? "-" : site.Interior.Id)} -> {(entered ? "dentro" : "no disponible")}");
+            if (!entered) return true;
             _state.Current = site.Id;
             _anchor = player.Position;
             _lockUntil = Game.GameTime + EnterableSettings.ExitLockMs;
