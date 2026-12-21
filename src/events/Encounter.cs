@@ -22,6 +22,7 @@ namespace UltimoRefugio.Events
             Hostile = hostile;
             Crew = crew;
             Vehicle = vehicle;
+            if (vehicle != null) Vehicles.Add(vehicle);
             _blip = (vehicle != null ? (Entity)vehicle : crew[0]).AddBlip();
             _blip.Color = colour;
             _blip.Name = name;
@@ -32,6 +33,11 @@ namespace UltimoRefugio.Events
         public bool Fleeing => Brain != null && Brain.Fleeing;
         public List<Ped> Crew { get; }
         public Vehicle Vehicle { get; }
+        /// <summary>Todos los vehículos del grupo (el primero es Vehicle).</summary>
+        public List<Vehicle> Vehicles { get; } = new List<Vehicle>();
+        /// <summary>Si el grupo patrulla (y no va directo a por el jugador) mientras no detecta a nadie.</summary>
+        public bool Patrol { get; set; }
+        public int Rarity { get; set; }
         public IEnumerable<Ped> Alive => Crew.Where(p => p.Exists() && !p.IsDead);
 
         public bool IsOver(Ped player) =>
@@ -41,7 +47,7 @@ namespace UltimoRefugio.Events
         public void Update(Ped player)
         {
             Fill();
-            if (!Hostile || _onFoot || Vehicle == null || Fleeing) return;
+            if (!Hostile || _onFoot || Vehicles.Count == 0 || Fleeing) return;
             if (!Alive.Any(p => p.Position.DistanceTo(player.Position) < ChaseEnds)) return;
             _onFoot = true;
             foreach (var ped in Alive) ped.Task.FightAgainst(player);
@@ -87,7 +93,7 @@ namespace UltimoRefugio.Events
             if (_blip.Exists()) _blip.Delete();
             var current = Game.Player.Character.CurrentVehicle;
             var entities = Crew.Cast<Entity>().ToList();
-            if (Vehicle != null) entities.Add(Vehicle);
+            entities.AddRange(Vehicles.Cast<Entity>());
             foreach (var entity in entities.Where(e => e.Exists()))
             {
                 if (delete && (current == null || entity.Handle != current.Handle)) entity.Delete();

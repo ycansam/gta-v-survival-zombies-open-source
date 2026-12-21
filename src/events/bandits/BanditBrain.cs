@@ -17,6 +17,7 @@ namespace UltimoRefugio.Events.Bandits
     {
         private readonly Encounter _group;
         private readonly BanditPanic _panic;
+        private readonly BanditPatrol _patrol;
         private readonly Dictionary<int, int> _role = new Dictionary<int, int>();
         private readonly Dictionary<int, int> _flankBack = new Dictionary<int, int>();
         private readonly Dictionary<int, int> _woundedAt = new Dictionary<int, int>();
@@ -27,6 +28,7 @@ namespace UltimoRefugio.Events.Bandits
         {
             _group = group;
             _panic = new BanditPanic(group);
+            _patrol = new BanditPatrol(group);
         }
 
         public bool Fleeing => _panic.Fleeing;
@@ -38,6 +40,7 @@ namespace UltimoRefugio.Events.Bandits
             if (Game.GameTime < _nextThink) return;
             _nextThink = Game.GameTime + BanditSettings.ThinkMs;
             Alert(player);
+            if (!_alerted && _group.Patrol) _patrol.Update(player);
             Retreat(player);
             Flank(player);
         }
@@ -46,10 +49,10 @@ namespace UltimoRefugio.Events.Bandits
         private void Equip(Ped ped)
         {
             if (_role.ContainsKey(ped.Handle)) return;
-            int role = _role.Count % 3;
+            int role = _role.Count == 0 ? 0 : 1 + (_role.Count - 1) % 2;   // el líder distrae; el resto rodea o apoya
             _role[ped.Handle] = role;
             Function.Call(Hash.SET_PED_COMBAT_ABILITY, ped, 1);
-            Function.Call(Hash.SET_PED_ACCURACY, ped, Spawn.Next(BanditSettings.AccuracyMin, BanditSettings.AccuracyMax + 1));
+            Function.Call(Hash.SET_PED_ACCURACY, ped, Spawn.Next(BanditSettings.AccuracyMin, BanditSettings.AccuracyMax + 1) + BanditSettings.AccuracyBonus[_group.Rarity]);
             Function.Call(Hash.SET_PED_SHOOT_RATE, ped, BanditSettings.ShootRate);
             Function.Call(Hash.SET_PED_COMBAT_ATTRIBUTES, ped, 0, true);   // usa cobertura
             Function.Call(Hash.SET_PED_COMBAT_ATTRIBUTES, ped, 3, true);   // baja del coche
@@ -65,9 +68,10 @@ namespace UltimoRefugio.Events.Bandits
             if (_alerted) return;
             var alive = _group.Alive.ToList();
             var spotter = alive.FirstOrDefault(p => p.Position.DistanceTo(player.Position) < 70f
-                && (p.IsInCombat || Function.Call<bool>(Hash.HAS_ENTITY_CLEAR_LOS_TO_ENTITY, p, player, 17)));
+                && (p.IsInCombat || p.Position.DistanceTo(player.Position) < BanditSettings.DetectRadius || Function.Call<bool>(Hash.HAS_ENTITY_CLEAR_LOS_TO_ENTITY, p, player, 17)));
             if (spotter == null) return;
             _alerted = true;
+            if (!spotter.IsInCombat) spotter.Task.FightAgainst(player);
             foreach (var mate in alive.Where(p => p.Handle != spotter.Handle && !p.IsInCombat
                 && p.Position.DistanceTo(spotter.Position) < BanditSettings.AlertRadius))
                 mate.Task.FightAgainst(player);

@@ -31,12 +31,14 @@ namespace UltimoRefugio.Events
         private readonly List<Encounter> _active = new List<Encounter>();
         private readonly Factions _factions;
         private readonly NoiseSense _noise;
+        private readonly BanditSpawner _bandits;
         private int _next;
 
         public Encounters(Factions factions, NoiseSense noise)
         {
             _factions = factions;
             _noise = noise;
+            _bandits = new BanditSpawner(factions);
         }
 
         /// <summary>Para que los infectados también vayan a por ellos.</summary>
@@ -81,6 +83,12 @@ namespace UltimoRefugio.Events
             if (!Pools.PedRoom) return null;
             if (!Spawn.Road(Spawn.Around(player.Position, 160f, 240f), out var road, out float heading)) return null;
             if (!Spawn.Unseen(road, player.Position, 140f, 220f)) return null;
+            if (Smart && Spawn.Next(0, 100) < BanditSettings.BanditShare)
+            {
+                int room = BanditSettings.MaxBanditPeds - _active.Where(e => e.Hostile).Sum(e => e.Alive.Count());
+                int cars = BanditSettings.MaxBanditVehicles - _active.Where(e => e.Hostile).Sum(e => e.Vehicles.Count);
+                return _bandits.Create(player, road, heading, DangerBonus(road), room, cars);
+            }
             switch (Spawn.Next(0, 4))
             {
                 case 0: return Convoy(road, heading);
