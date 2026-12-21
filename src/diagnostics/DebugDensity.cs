@@ -20,7 +20,15 @@ namespace UltimoRefugio.Diagnostics
 
         private readonly List<Blip> _blips = new List<Blip>();
         private Density?[,] _grid;
-        private int _cursor;
+        private int _cursor, _signature;
+
+        /// <summary>Cambia si cambia algún cupo real: el mapa se vuelve a pintar.</summary>
+        private static int Signature()
+        {
+            int hash = 17;
+            foreach (Density d in System.Enum.GetValues(typeof(Density))) hash = hash * 31 + DensitySettings.Effective(d);
+            return hash;
+        }
 
         public void Update(bool on)
         {
@@ -30,6 +38,13 @@ namespace UltimoRefugio.Diagnostics
                 _grid = null;
                 _cursor = 0;
                 return;
+            }
+            if (_signature != Signature())
+            {
+                _signature = Signature();
+                Clear();
+                _grid = null;
+                _cursor = 0;
             }
             if (_blips.Count > 0) return;
             int columns = (int)((MaxX - MinX) / BaseCell), rows = (int)((MaxY - MinY) / BaseCell);
@@ -44,8 +59,10 @@ namespace UltimoRefugio.Diagnostics
         {
             var density = Zones.At(player);
             Text($"Zona {Zones.Name(player)}: {Label(density)} (cupo {Zones.Quota(player)})", 130f);
-            Text("Mapa: ~r~centro  ~o~barrios  ~y~pueblos y carreteras  ~o~autopistas  ~g~campo y montaña (verde oscuro)  ~b~nadie", 148f);
+            Text(Legend, 148f);
         }
+
+        public const string Legend = "Infectados en el mapa: ~g~pocos  ~y~medio  ~o~peligroso  ~r~muy alto  ~b~nadie";
 
         public void Clear()
         {
@@ -174,38 +191,35 @@ namespace UltimoRefugio.Diagnostics
             // Las zonas de colores solo se ven en el mapa grande, no en el minimapa.
             Function.Call(Hash.SET_BLIP_DISPLAY, blip, 3);
             blip.Name = "Infectados: " + Label(density);
+            blip.IsShortRange = false;
             _blips.Add(blip);
+        }
+
+        public static string LevelName(DensityLevel level)
+        {
+            switch (level)
+            {
+                case DensityLevel.Low: return "pocos";
+                case DensityLevel.Medium: return "medio";
+                case DensityLevel.Dangerous: return "peligroso";
+                case DensityLevel.VeryHigh: return "muy alto";
+                default: return "nadie";
+            }
         }
 
         private static BlipColor Tint(Density density)
         {
-            switch (density)
+            switch (DensitySettings.LevelOf(density))
             {
-                case Density.Center: return (BlipColor)1;
-                case Density.Urban: return (BlipColor)17;
-                case Density.Town: return (BlipColor)5;
-                case Density.Highway: return (BlipColor)47;
-                case Density.Road: return (BlipColor)5;
-                case Density.Country: return (BlipColor)69;
-                case Density.Mountain: return (BlipColor)25;
+                case DensityLevel.Low: return (BlipColor)2;
+                case DensityLevel.Medium: return (BlipColor)5;
+                case DensityLevel.Dangerous: return (BlipColor)17;
+                case DensityLevel.VeryHigh: return (BlipColor)1;
                 default: return (BlipColor)3;
             }
         }
 
-        private static string Label(Density density)
-        {
-            switch (density)
-            {
-                case Density.Center: return "centro";
-                case Density.Urban: return "barrios";
-                case Density.Town: return "pueblo";
-                case Density.Highway: return "autopista";
-                case Density.Road: return "carretera";
-                case Density.Country: return "campo";
-                case Density.Mountain: return "montaña";
-                default: return "nadie";
-            }
-        }
+        private static string Label(Density density) => LevelName(DensitySettings.LevelOf(density));
 
         private static void Text(string text, float y) => new GTA.UI.TextElement(text, new PointF(10f, y), 0.3f,
             Color.White, GTA.UI.Font.ChaletLondon, GTA.UI.Alignment.Left, true, true).Draw();
