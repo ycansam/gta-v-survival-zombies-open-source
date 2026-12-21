@@ -111,6 +111,8 @@ namespace UltimoRefugio.Convoys
         public int Leg => _next;
         public ConvoyBody Body { get; set; }
         public bool Wrecked { get; set; }
+        /// <summary>Próxima comprobación de que camión y conductor siguen coherentes.</summary>
+        public int CheckAt { get; set; }
 
         /// <summary>Camino por carretera hasta <see cref="Target"/>; nulo si aún no hay GPS.</summary>
         public Corridor Plan { get; private set; }

@@ -56,7 +56,7 @@ namespace UltimoRefugio.Rivals.Settlement
             var verdict = Survey(candidate.At, out float slope);
             if (verdict == Reading.Unseen && Game.GameTime - _since < PatientMs) return;
             _since = 0;
-            string text = verdict == Reading.Water ? "agua" : verdict == Reading.Unseen ? "sin suelo medible" : $"desnivel {slope:0.0} m";
+            string text = verdict == Reading.Water ? "agua" : verdict == Reading.Busy ? "ocupado" : verdict == Reading.Unseen ? "sin suelo medible" : $"desnivel {slope:0.0} m";
             if (verdict == Reading.Flat && slope <= MaxSlope)
             {
                 StuckLog.Add(candidate.At, $"Plaza: elegido «{candidate.Name}» ({text})");
@@ -77,7 +77,7 @@ namespace UltimoRefugio.Rivals.Settlement
             Lock(best.Index, best.Slope);
         }
 
-        private enum Reading { Flat, Unseen, Water }
+        private enum Reading { Flat, Unseen, Water, Busy }
 
         private static Reading Survey(Vector3 center, out float slope)
         {
@@ -99,6 +99,8 @@ namespace UltimoRefugio.Rivals.Settlement
                     high = Math.Max(high, z);
                 }
             slope = high - low;
+            // «Sin cosas alrededor»: casas, coches o escombros en el solar lo descartan.
+            if (World.GetNearbyProps(center, Span).Length > 12 || World.GetNearbyVehicles(center, Span).Length > 3) return Reading.Busy;
             return Reading.Flat;
         }
 
@@ -133,7 +135,14 @@ namespace UltimoRefugio.Rivals.Settlement
         {
             at = Vector3.Zero;
             if (!File.Exists(_path)) return false;
-            var parts = File.ReadAllText(_path).Split('|')[0].Split(';');
+            var saved = File.ReadAllText(_path).Split('|');
+            // Un emplazamiento guardado de una versión anterior (La Mesa…) ya no vale.
+            if (saved.Length < 2 || !StrongholdSettings.PlazaCandidates.Any(c => c.Name == saved[1]))
+            {
+                try { File.Delete(_path); } catch (IOException) { }
+                return false;
+            }
+            var parts = saved[0].Split(';');
             if (parts.Length != 3) return false;
             float x, y, z;
             if (!float.TryParse(parts[0], NumberStyles.Float, Invariant, out x)

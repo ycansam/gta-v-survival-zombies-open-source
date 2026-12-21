@@ -48,7 +48,11 @@ namespace UltimoRefugio.Infected
                 double angle = (ped.Handle * 137 % 360) * Math.PI / 180.0;
                 float reach = 0.6f + ped.Handle % 3 * 0.6f;
                 var at = target.Position + new Vector3((float)Math.Cos(angle), (float)Math.Sin(angle), 0f) * reach;
-                Function.Call(Hash.TASK_GO_STRAIGHT_TO_COORD, ped, at.X, at.Y, ped.Position.Z, speed, 6000, 0f, 0.5f);
+                // Solo en recta si no hay pared entre medias; si la hay, rodea por el navmesh.
+                if (Walls.Between(ped.Position, at, ped))
+                    Function.Call(Hash.TASK_FOLLOW_NAV_MESH_TO_COORD, ped, at.X, at.Y, at.Z, speed, 6000, 1f, 0, 0f);
+                else
+                    Function.Call(Hash.TASK_GO_STRAIGHT_TO_COORD, ped, at.X, at.Y, ped.Position.Z, speed, 6000, 0f, 0.5f);
                 return false;
             }
             Function.Call(Hash.TASK_TURN_PED_TO_FACE_ENTITY, ped, target, 500);

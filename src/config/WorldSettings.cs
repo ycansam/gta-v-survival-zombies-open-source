@@ -1,3 +1,4 @@
+using System.Linq;
 using GTA.Math;
 
 namespace UltimoRefugio.Config
@@ -16,7 +17,7 @@ namespace UltimoRefugio.Config
             new Vector3(-550f, 260f, 83f), new Vector3(550f, 250f, 103f), new Vector3(20f, -1500f, 29f),
         };
 
-        public static readonly Vector3[] Hotspots =
+        public static readonly Vector3[] Hotspots = new[]
         {
             new Vector3(215f, -920f, 30f),    // Legion Square
             new Vector3(300f, -585f, 43f),    // Hospital Pillbox
@@ -26,6 +27,6 @@ namespace UltimoRefugio.Config
             new Vector3(100f, -1940f, 21f),   // Davis
             new Vector3(-1040f, -2740f, 14f), // Aeropuerto
             new Vector3(1850f, 3690f, 34f),   // Sandy Shores
-        };
+        }.Concat(BunkerSites.All.Select(b => b.Position)).ToArray(); // los búnkeres también atraen infectados
     }
 }

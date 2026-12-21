@@ -25,6 +25,9 @@ namespace UltimoRefugio.Diagnostics
             Directory.CreateDirectory(folder);
             _state = Path.Combine(folder, "ultimo-estado.txt");
             _report = Path.Combine(folder, "cierres.txt");
+            Breadcrumb.Begin(folder);
+            Switches.Load(folder);
+            Breadcrumb.Step("interruptores: " + Switches.Summary());
             Archive();
             Tick += (s, e) => Write();
             Aborted += (s, e) => Mark(Clean);
@@ -37,7 +40,8 @@ namespace UltimoRefugio.Diagnostics
                 if (!File.Exists(_state)) return;
                 string text = File.ReadAllText(_state);
                 if (text.Contains(Clean)) return;
-                File.AppendAllText(_report, $"=== cierre brusco detectado al arrancar {DateTime.Now:yyyy-MM-dd HH:mm:ss} ==={Environment.NewLine}{text}{Environment.NewLine}");
+                string steps = string.Join(Environment.NewLine + "  ", Breadcrumb.Previous);
+                File.AppendAllText(_report, $"=== cierre brusco detectado al arrancar {DateTime.Now:yyyy-MM-dd HH:mm:ss} ==={Environment.NewLine}ULTIMOS PASOS ANTES DEL CIERRE (el último es lo que se estaba haciendo):{Environment.NewLine}  {steps}{Environment.NewLine}{text}{Environment.NewLine}");
             }
             catch (IOException) { }
         }
@@ -67,7 +71,8 @@ namespace UltimoRefugio.Diagnostics
                     _vehicles = World.GetAllVehicles().Length;
                     _props = World.GetAllProps().Length;
                 }
-                text.AppendLine($"personajes={_peds} vehiculos={_vehicles} objetos={_props}");
+                text.AppendLine($"personajes={_peds} vehiculos={_vehicles} objetos={_props}  capacidad_personajes={World.PedCapacity} pico_personajes={UltimoRefugio.Spawning.Pools.PeakPeds}");
+                text.AppendLine("interruptores: " + Switches.Summary());
                 text.AppendLine("últimos eventos del mod:");
                 foreach (string line in StuckLog.Recent().Reverse().Take(25).Reverse()) text.AppendLine("  " + line);
                 File.WriteAllText(_state, text.ToString());

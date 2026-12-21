@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using GTA.Math;
 using UltimoRefugio.Resources;
+using UltimoRefugio.Items;
 using UltimoRefugio.Survivors;
 
 namespace UltimoRefugio.Saves
@@ -26,8 +27,9 @@ namespace UltimoRefugio.Saves
         {
             var lines = new List<string>
             {
-                $"food={inventory.Food}", $"water={inventory.Water}", $"fuel={inventory.Fuel}",
-                $"hunger={(int)needs.Food}", $"thirst={(int)needs.Water}", $"medicine={inventory.Medicine}", $"materials={inventory.Materials}",
+                $"cap={inventory.Slots.Size};{inventory.Slots.MaxWeight.ToString(Invariant)}",
+                "slots=" + string.Join(",", Items.ItemSerializer.WriteAll(inventory.Slots)),
+                $"hunger={(int)needs.Food}", $"thirst={(int)needs.Water}",
                 $"morale={community.Morale}", $"level={level}",
                 "members=" + string.Join(",", community.Members.Select(m => $"{m.Name}:{(int)m.Skill}")),
                 "nests=" + string.Join(",", nests),

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using GTA;
 using UltimoRefugio.Spawning;
 
@@ -37,6 +38,28 @@ namespace UltimoRefugio.Survivors
             weapons.RemoveRange(0, taken);
             return taken;
         }
+
+        /// <summary>Saca del cuerpo todas sus armas para mostrarlas en el menú de registro.</summary>
+        public static List<WeaponHash> Withdraw(Ped body)
+        {
+            if (!Carried.TryGetValue(body.Handle, out var weapons)) return new List<WeaponHash>();
+            var all = weapons.ToList();
+            weapons.Clear();
+            return all;
+        }
+
+        /// <summary>Devuelve al cuerpo las armas que el jugador no ha cogido.</summary>
+        public static void Return(Ped body, IEnumerable<WeaponHash> weapons)
+        {
+            if (!Carried.TryGetValue(body.Handle, out var list)) Carried[body.Handle] = list = new List<WeaponHash>();
+            list.AddRange(weapons);
+        }
+
+        private static readonly HashSet<WeaponHash> MeleeSet = new HashSet<WeaponHash>(Melee);
+
+        /// <summary>Verdadero si lleva algún arma que no es blanca (los demás combaten cuerpo a cuerpo).</summary>
+        public static bool HasFirearm(Ped ped) =>
+            Carried.TryGetValue(ped.Handle, out var weapons) && weapons.Any(w => !MeleeSet.Contains(w));
 
         public static void Give(Ped ped, WeaponHash weapon, int ammo, bool inHand)
         {

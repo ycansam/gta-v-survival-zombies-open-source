@@ -26,8 +26,7 @@ namespace UltimoRefugio.Scenario
                 case RoadKind.Paved: return Density.Road;
                 case RoadKind.Track: return density;
                 default:
-                    return DensitySettings.HighMountain(zone) && !Roads.Near(position, DensitySettings.RemoteRadius)
-                        ? Density.Empty : density;
+                    return DensitySettings.InEmptySpot(position) ? Density.Empty : density;
             }
         }
 
@@ -39,7 +38,7 @@ namespace UltimoRefugio.Scenario
             int quota = DensitySettings.Quota(At(position));
             if (quota > 0 && WorldSettings.Hotspots.Any(h => h.DistanceTo2D(position) < WorldSettings.HotspotRadius))
                 quota += WorldSettings.HotspotBonus;
-            return quota;
+            return (int)System.Math.Round(quota * DensitySettings.Multiplier * DensitySettings.ZombieCountScale);
         }
     }
 }

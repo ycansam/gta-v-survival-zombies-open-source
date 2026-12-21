@@ -22,6 +22,7 @@ namespace UltimoRefugio.Diagnostics
         /// <summary>Apunta lo transcurrido desde la marca anterior.</summary>
         public void Mark(string part)
         {
+            Breadcrumb.Step("fin de " + part);
             double ms = _watch.Elapsed.TotalMilliseconds;
             if (!_worst.TryGetValue(part, out double worst) || ms > worst) _worst[part] = ms;
             _watch.Restart();

@@ -17,6 +17,13 @@ namespace UltimoRefugio.Decor
     {
         private const int SaltFlora = 0x0F10, SaltRubble = 0x0E5C, SaltBuildings = 0x0ED1, SaltRoad = 0x0A5F, SaltDebris = 0x0DB1, SaltHigh = 0x0B17, SaltTree = 0x0C3A, SaltVine = 0x0D77, SaltMeadow = 0x0A9D;
 
+        public int Live => _streamer.Live;
+        public int LiveBy(char kind) => _streamer.LiveBy(kind);
+        /// <summary>Piezas lejanas aún por asentar.</summary>
+        public int FarLive => _streamer.SettlePending;
+
+        private static int MeadowPer => UltimoRefugio.Diagnostics.Switches.On("topes_nuevos") ? DecorSettings.MeadowPerCell : 150;
+
         private readonly DecorModels _models;
         private readonly ModelProbe _probe;
         private readonly DecorStreamer _streamer;
@@ -70,20 +77,21 @@ namespace UltimoRefugio.Decor
                 var center = CellCenter(cx, cy);
                 return _models.Ready ? debris.Plan(cx, cy, zones.Seed ^ SaltDebris, rules.For(center), clearance) : null;
             }));
-            var treeSource = Grid('t', DecorSettings.MaxPerCell, DecorSettings.ShowTree, () => DecorSettings.Trees, (cx, cy) =>
+            var treeSource = Grid('t', DecorSettings.MaxPerCell, (UltimoRefugio.Diagnostics.Switches.On("arboles_lejos") ? DecorSettings.ShowTree : DecorSettings.Show), () => DecorSettings.Trees, (cx, cy) =>
             {
                 var center = CellCenter(cx, cy);
                 return _models.Ready ? trees.Plan(cx, cy, Seeded(zones, cx, cy, SaltTree), rules.For(center), clearance) : null;
             });
             treeSource.LiveCap = DecorSettings.TreeCap;
             treeSource.CapKind = DecorKind.Tree;
+            treeSource.Thin = true;
             _streamer.Add(treeSource);
-            var meadowSource = Grid('m', DecorSettings.MeadowPerCell, DecorSettings.ShowGrass, () => DecorSettings.Meadows, (cx, cy) =>
+            var meadowSource = Grid('m', MeadowPer, DecorSettings.ShowGrass, () => DecorSettings.Meadows, (cx, cy) =>
             {
                 var center = CellCenter(cx, cy);
-                return _models.Ready ? meadow.Plan(cx, cy, Seeded(zones, cx, cy, SaltMeadow), zones.Seed ^ SaltMeadow, rules.For(center), clearance, DecorSettings.MeadowPerCell) : null;
+                return _models.Ready ? meadow.Plan(cx, cy, Seeded(zones, cx, cy, SaltMeadow), zones.Seed ^ SaltMeadow, rules.For(center), clearance, MeadowPer) : null;
             });
-            meadowSource.LiveCap = DecorSettings.MeadowCap;
+            meadowSource.LiveCap = UltimoRefugio.Diagnostics.Switches.On("topes_nuevos") ? DecorSettings.MeadowCap : 1100;
             meadowSource.Exempt = true;
             _streamer.Add(meadowSource);
             _streamer.Add(Grid('v', DecorSettings.MaxPerCell, DecorSettings.ShowRubble, () => DecorSettings.Vines, (cx, cy) =>
@@ -166,7 +174,7 @@ namespace UltimoRefugio.Decor
                 + $" decor_ms={_streamer.AvgMs:0.00}/{_streamer.WorstMs:0.00} capas={(DecorSettings.Flora ? "f" : "")}{(DecorSettings.Rubble ? "e" : "")}{(DecorSettings.Buildings ? "b" : "")}{(DecorSettings.RoadGrowth ? "r" : "")}"
                 + $" calle={_streamer.LiveBy('r')} moviles={_streamer.Mobiles} calle_autopista={_streamer.LiveBy('h')} destrozo={_streamer.LiveBy('d')}"
                 + $" arboles={_streamer.LiveKindBy('t', DecorKind.Tree)} carcasas={_streamer.LiveKind(DecorKind.Wreck)} lianas={_streamer.LiveBy('v') + _streamer.LiveBy('w')}"
-                + $" pradera={_streamer.LiveBy('m')} pradera_descartes={MeadowStats.Discards} asentados={_streamer.Settled} pendientes={_streamer.SettlePending}"
+                + $" pradera={_streamer.LiveBy('m')} pradera_descartes={MeadowStats.Discards} asentados={_streamer.Settled} reapoyados={_streamer.Regrounded} pendientes={_streamer.SettlePending}"
                 + $" tramos_ligero={DebrisStats.Light} tramos_medio={DebrisStats.Medium} tramos_denso={DebrisStats.Dense} descartes_hueco={DebrisStats.GapDiscards}";
             _streamer.ResetWorst();
             return line;

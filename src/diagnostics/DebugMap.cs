@@ -30,6 +30,9 @@ namespace UltimoRefugio.Diagnostics
 
         public bool On { get; private set; }
 
+        /// <summary>Líneas extra de otros sistemas (objetos, gasolineras, búnkeres…), solo en depuración.</summary>
+        public System.Func<IEnumerable<string>> Extra { get; set; }
+
         public void Toggle()
         {
             On = !On;
@@ -56,7 +59,7 @@ namespace UltimoRefugio.Diagnostics
         private void Follow(IEnumerable<InfectedPed> horde, IReadOnlyList<Convoy> convoys)
         {
             for (int i = 0; i < convoys.Count; i++)
-                if (_blips.TryGetValue("t" + i, out var truck) && truck.Exists()) truck.Position = convoys[i].At;
+                if (_blips.TryGetValue("t" + convoys[i].Name, out var truck) && truck.Exists()) truck.Position = convoys[i].At;
             if (!On) return;
             foreach (var zombie in horde)
                 if (!zombie.IsGone && zombie.Ped.Exists() && _blips.TryGetValue("z" + zombie.Ped.Handle, out var blip) && blip.Exists())
@@ -71,7 +74,9 @@ namespace UltimoRefugio.Diagnostics
             for (int i = 0; i < convoys.Count; i++)
             {
                 var convoy = convoys[i];
-                var blip = Mark("t" + i, convoy.At, convoy.Cargo.Color, 1f, "Camión: " + convoy.Cargo.Name);
+                // Sin marcador para un camión destruido o sin camión: solo existe mientras exista el vehículo o su punto virtual.
+                if (convoy.Wrecked || convoy.Body != null && (convoy.Body.Destroyed || convoy.Body.TruckGone)) continue;
+                var blip = Mark("t" + convoy.Name, convoy.At, convoy.Cargo.Color, 1f, "Camión: " + convoy.Cargo.Name);
                 blip.Sprite = (BlipSprite)Truck;
                 blip.Color = convoy.Cargo.Color;
                 blip.Name = "Camión: " + convoy.Cargo.Name;
@@ -121,8 +126,9 @@ namespace UltimoRefugio.Diagnostics
         public void Draw()
         {
             if (!On) return;
-            for (int i = 0; i < _lines.Count; i++)
-                new GTA.UI.TextElement(_lines[i], new PointF(10f, 10f + i * 18f), 0.3f, Color.White,
+            var all = Extra == null ? _lines : _lines.Concat(Extra()).ToList();
+            for (int i = 0; i < all.Count; i++)
+                new GTA.UI.TextElement(all[i], new PointF(10f, 10f + i * 18f), 0.3f, Color.White,
                     GTA.UI.Font.ChaletLondon, GTA.UI.Alignment.Left, true, true).Draw();
         }
 

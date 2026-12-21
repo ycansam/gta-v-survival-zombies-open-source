@@ -67,7 +67,8 @@ namespace UltimoRefugio.Camps
             Function.Call(Hash.SET_PED_COMBAT_ATTRIBUTES, ped, 46, true);
             UltimoRefugio.Survivors.Tactics.Lively(ped);
             Function.Call(Hash.SET_PED_ACCURACY, ped, 75);
-            Function.Call(Hash.SET_PED_SEEING_RANGE, ped, 80f);
+            Function.Call(Hash.SET_PED_SEEING_RANGE, ped, military && UltimoRefugio.Diagnostics.Switches.On("defensa_refugio") ? 100f : 80f);
+            if (military && UltimoRefugio.Diagnostics.Switches.On("defensa_refugio")) Function.Call(Hash.SET_PED_COMBAT_RANGE, ped, 2);
             Function.Call(Hash.SET_PED_INFINITE_AMMO_CLIP, ped, true);
             ped.Heading = heading;
             if (military) Stationed.Hold(ped);

@@ -25,11 +25,23 @@ namespace UltimoRefugio.Decor
             retry = false;
             mobile = false;
             settling = null;
-            string name = _models.Pick(spot.Kind, spot.Pick, spot.LowOnly, spot.MaxSide, spot.MinHeight, spot.Prefix, spot.Meadow);
+            // Las carcasas del decorado son coches reales de escenario, no props (ScenicCars).
+            if (spot.Kind == DecorKind.Wreck)
+            {
+                UltimoRefugio.Scenario.ScenicCars.Offer(new Vector3(spot.X, spot.Y, spot.RoadZ), spot.Heading,
+                    spot.Prefix != null && spot.Prefix.Contains("bus") ? "prop_rub_buswreck_01" : "prop_rub_carwreck_2");
+                return null;
+            }
+            var biome =Biomes.UsesBiome(spot.Kind) ? Biomes.At(spot.X, spot.Y) : Biome.None;
+            string name = _models.Pick(spot.Kind, spot.Pick, spot.LowOnly, spot.MaxSide, spot.MinHeight, spot.Prefix, spot.Meadow, biome);
             if (name == null) return null;
             bool known = !float.IsNaN(spot.RoadZ);
             bool ok = Spawn.Ground(new Vector3(spot.X, spot.Y, known ? spot.RoadZ : 30f), out var g);
             if (!ok && !known) ok = Spawn.Ground(new Vector3(spot.X, spot.Y, 100f), out g);
+            // Un árbol lejano aún no tiene colisión debajo: se apoya en el mapa de alturas y se corrige al acercarse.
+            bool estimated = false;
+            if (!ok && UltimoRefugio.Diagnostics.Switches.On("arboles_lejos") && spot.Kind == DecorKind.Tree && new Vector3(spot.X, spot.Y, 0f).DistanceTo2D(Game.Player.Character.Position) > EstimateFrom)
+                estimated = ok = Spawn.FarGround(spot.X, spot.Y, out g);
             if (!ok)
             {
                 retry = true;
@@ -47,6 +59,7 @@ namespace UltimoRefugio.Decor
             var model = new Model(name);
             if (!model.IsLoaded)
             {
+                UltimoRefugio.Diagnostics.Breadcrumb.Step("pedir modelo " + name);
                 model.Request();
                 retry = true;
                 return null;
@@ -55,24 +68,31 @@ namespace UltimoRefugio.Decor
             var max = new OutputArgument();
             Function.Call(Hash.GET_MODEL_DIMENSIONS, model.Hash, min, max);
             float minZ = min.GetResult<Vector3>().Z;
+            var lowCorner = min.GetResult<Vector3>();
+            var highCorner = max.GetResult<Vector3>();
+            bool soft = GroundFit.Soft(spot.Kind);
+            float radius = System.Math.Min(1.5f, System.Math.Max(highCorner.X - lowCorner.X, highCorner.Y - lowCorner.Y) / 2f);
             bool far = g.DistanceTo(Game.Player.Character.Position) > FarFrom;
-            var prop = World.CreatePropNoOffset(model, far ? new Vector3(g.X, g.Y, SettleQueue.SunkZ(g.Z, minZ)) : g - new Vector3(0f, 0f, minZ), false);
+            UltimoRefugio.Diagnostics.Breadcrumb.Step("crear decorado " + spot.Kind + " " + name + " m=" + model.Hash + " en " + g + (far ? " lejos" : ""));
+            var prop = World.CreatePropNoOffset(model, far ? new Vector3(g.X, g.Y, SettleQueue.SunkZ(g.Z, minZ) - (estimated ? 0.5f : 0f)) : g - new Vector3(0f, 0f, minZ), false);
             model.MarkAsNoLongerNeeded();
             if (prop == null) return null;
             prop.Rotation = new Vector3(spot.Pitch, spot.Roll, spot.Heading);
             // Cerca, toda pieza sin inclinación se apoya en el suelo real al momento; lejos queda hundida y se asienta al acercarse el jugador.
             bool flat = System.Math.Abs(spot.Pitch) < 0.1f && System.Math.Abs(spot.Roll) < 0.1f;
-            if (!far && flat) Function.Call(Hash.PLACE_OBJECT_ON_GROUND_PROPERLY, prop);
+            // La vegetación baja se baja hasta el punto más bajo del terreno que cubre: no flota en las cuestas.
+            if (soft) prop.PositionNoOffset = new Vector3(g.X, g.Y, GroundFit.Z(g.X, g.Y, g.Z, spot.Heading, lowCorner, highCorner));
+            else if (!far && flat) Function.Call(Hash.PLACE_OBJECT_ON_GROUND_PROPERLY, prop);
             mobile = spot.Collide && _models.IsMobile(spot.Kind, name);
             prop.IsPositionFrozen = far || !mobile;
-            if (far) settling = new Settling { Mobile = mobile, Flat = flat, MinZ = minZ };
+            if (far || soft) settling = new Settling { Mobile = mobile, Flat = flat, MinZ = minZ, Soft = soft, Radius = radius, Far = far, Heading = spot.Heading, Lo = lowCorner, Hi = highCorner };
             prop.IsPersistent = true;
-            Function.Call(Hash.SET_ENTITY_LOD_DIST, prop, Lod(spot.Kind));
+            if (UltimoRefugio.Diagnostics.Switches.On("lod_largo")) Function.Call(Hash.SET_ENTITY_LOD_DIST, prop, Lod(spot.Kind));
             Function.Call(Hash.SET_ENTITY_COLLISION, prop, spot.Collide, false);
             return prop;
         }
 
-        private const float FarFrom = 90f;
+        private const float FarFrom = 90f, EstimateFrom = 220f;
 
         private static Prop Discard(DecorSpot spot)
         {

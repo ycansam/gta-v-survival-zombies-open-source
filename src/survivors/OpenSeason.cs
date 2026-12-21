@@ -22,6 +22,8 @@ namespace UltimoRefugio.Survivors
             foreach (var ped in World.GetNearbyPeds(player, Reach))
             {
                 if (!ped.Exists() || ped.IsDead) continue;
+                // El perro compañero sigue invencible y sin poder apuntarse.
+                if (UltimoRefugio.Companion.DogIdentity.Is(ped)) continue;
                 Hush(ped);
                 // Los quejidos de persona sobran en los demás; el jugador conserva los suyos.
                 Function.Call(Hash.DISABLE_PED_PAIN_AUDIO, ped, true);

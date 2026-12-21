@@ -66,7 +66,7 @@ namespace UltimoRefugio.Scenario
             foreach (var vehicle in vehicles.Where(v => v.Exists()))
             {
                 if (vehicle == current) vehicle.MarkAsNoLongerNeeded();
-                else vehicle.Delete();
+                else if (!Memory.MovedThings.Is(vehicle)) vehicle.Delete();
             }
             _parked.Remove(site);
         }

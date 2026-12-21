@@ -36,12 +36,13 @@ namespace UltimoRefugio.Decor
             _queue.Clear();
             _lines.Clear();
             _total = _valid = 0;
-            foreach (var c in candidates) _queue.Enqueue(c);
+            foreach (var c in candidates) if (!DecorBan.Is(c.Value)) _queue.Enqueue(c);
             _total = _queue.Count;
             _model = default(Model);
             _current = default(KeyValuePair<DecorKind, string>);
             Running = true;
             _lines.AppendLine("# tipo;nombre;ancho;fondo;alto");
+            _lines.AppendLine("# catalogo;" + DecorCatalog.Version);
         }
 
         public void Update()

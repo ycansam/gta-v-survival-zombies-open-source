@@ -14,3 +14,8 @@ Carpeta `scripts/UltimoRefugio/`. Cada línea de un transporte lleva `[tag]` (6 
 Rumbo, modo, orden, v real/pedida, s, desvío lateral, fijo, movible, curva, gobernador, articulación, atasco, progreso, `RETENIDO`, `REMOLQUE-SUELTO`.
 
 Pasan a `.antes` al superar 6 MB.
+
+## Cierres bruscos del juego
+- `ultimo-estado.txt`: estado cada 0,5 s. Si el arranque siguiente no encuentra «CIERRE LIMPIO», lo copia a `cierres.txt`.
+- `ultimo-paso.bin` (`Breadcrumb`): los últimos 120 pasos (crear/borrar props, infectados y marcadores, abrir menús, fin de cada etapa) en un fichero proyectado en memoria: sobrevive a un cierre en mitad de una llamada del juego. Al arrancar tras un cierre brusco se vuelca a `cierres.txt` bajo «ULTIMOS PASOS»; el último es lo que se hacía al caer.
+- Windows guarda el módulo y el desplazamiento del fallo en el Visor de eventos (Aplicación, «Application Error»).

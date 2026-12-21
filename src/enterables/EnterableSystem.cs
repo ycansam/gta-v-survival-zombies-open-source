@@ -1,0 +1,155 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using GTA;
+using GTA.Math;
+using UltimoRefugio.Config;
+using UltimoRefugio.Diagnostics;
+using UltimoRefugio.Interiors;
+using UltimoRefugio.Items;
+using UltimoRefugio.Spawning;
+
+namespace UltimoRefugio.Enterables
+{
+    /// <summary>
+    /// Sitios entrables: casita en el radar, flecha y aviso en la puerta, interior con botín e infectados, saqueo persistente
+    /// y refugio. Se apaga con `sitios_entrables=0` (y los interiores del catálogo con `interiores_online=0`).
+    /// </summary>
+    internal sealed class EnterableSystem
+    {
+        private readonly EnterableCatalog _catalog;
+        private readonly EnterableState _state = new EnterableState();
+        private readonly EnterableBlips _blips = new EnterableBlips();
+        private readonly IplLoader _ipls = new IplLoader();
+        private readonly EnterableTransit _transit;
+        private readonly EnterableLoot _loot;
+        private readonly HouseScanner _scanner = new HouseScanner();
+        private readonly Action _moved;
+        private List<EnterableSite> _close = new List<EnterableSite>();
+        private Vector3 _anchor;
+        private int _lockUntil;
+
+        public EnterableSystem(string interiorsCsv, WorldItems items, InteriorPopulation population, Action moved)
+        {
+            _catalog = new EnterableCatalog(interiorsCsv);
+            _transit = new EnterableTransit(_ipls);
+            _loot = new EnterableLoot(items, population);
+            _moved = moved;
+        }
+
+        private static bool On => Switches.On(EnterableSettings.Switch);
+
+        public string Summary => $"[sitios] {_catalog.All.Count} entrables ({_catalog.Fixed} fijos, {_catalog.FromCatalog} del catálogo, "
+            + $"{InteriorCatalog.All.Count} interiores) · casitas {_blips.Count} · IPL {_ipls.Loaded} · cola {_loot.Pending}";
+
+        /// <summary>Dentro de un sitio que no vale de refugio (hospital, tienda, comisaría…).</summary>
+        public bool InsideNotRefuge
+        {
+            get
+            {
+                var site = Current;
+                return On && site != null && !(site.Interior != null ? site.Interior.CanBeRefuge
+                    : site.Place == LootPlace.Home || site.Place == LootPlace.Garage || site.Place == LootPlace.Workshop || site.Place == LootPlace.Office);
+            }
+        }
+
+        private EnterableSite Current => _state.Current == null ? null : _catalog.Find(_state.Current);
+
+        public void Restore(Dictionary<string, string> data) => _state.Restore(data);
+
+        public IEnumerable<string> SaveLines => _state.Lines();
+
+        /// <summary>Se llama al fijar el refugio: si el jugador está dentro de un sitio, ese sitio pasa a ser su refugio.</summary>
+        public void ClaimIfInside()
+        {
+            if (_state.Current != null) _state.Refuge = _state.Current;
+        }
+
+        public void Update(Ped player)
+        {
+            if (!On) return;
+            if (_state.Current != null)
+            {
+                if (_anchor == Vector3.Zero) _anchor = player.Position;
+                _ipls.Update(player.Position, _catalog, _state.Current);
+                _loot.Pump(EnterableSettings.LootPerStep);
+                return;
+            }
+            var at = player.Position;
+            if (Switches.On(EnterableSettings.SwitchHouses)) _scanner.Update(at, _catalog);
+            _blips.Update(at, _catalog, _state);
+            _ipls.Update(at, _catalog, null);
+            _loot.Pump(EnterableSettings.LootPerStep);
+            _close = _catalog.All.Where(s => s.Door.DistanceTo2D(at) < EnterableSettings.MarkerRadius + 10f).ToList();
+            foreach (var site in _close.Where(s => s.DoorNeedsGround || float.IsNaN(s.Door.Z)))
+                if (Spawn.Ground(new Vector3(site.Door.X, site.Door.Y, at.Z), out var ground)) { site.Door = ground; site.DoorNeedsGround = false; }
+        }
+
+        /// <summary>Cada fotograma: la flecha sobre las puertas cercanas.</summary>
+        public void Draw(Ped player)
+        {
+            if (!On || _state.Current != null) return;
+            foreach (var site in _close)
+                if (!float.IsNaN(site.Door.Z) && site.Door.DistanceTo(player.Position) < EnterableSettings.MarkerRadius)
+                    EnterableMarker.Draw(site.Door);
+        }
+
+        public (string Text, Vector3 At)? Prompt(Ped player)
+        {
+            if (!On || player.IsInVehicle()) return null;
+            if (_state.Current != null)
+                return CanLeave(player) ? ("Pulsa ~INPUT_CONTEXT~ para salir", _anchor + new Vector3(0f, 0f, 1.1f)) : ((string, Vector3)?)null;
+            var site = NearDoor(player);
+            if (site == null) return null;
+            string who = site.Id == _state.Refuge ? "tu refugio" : site.Name;
+            return ($"Pulsa ~INPUT_CONTEXT~ para entrar en {who}", site.Door + new Vector3(0f, 0f, 1.1f));
+        }
+
+        public bool Use(Ped player)
+        {
+            if (!On || player.IsInVehicle()) return false;
+            if (_state.Current != null)
+            {
+                if (!CanLeave(player)) return false;
+                _transit.Exit(player, _state, _moved);
+                _loot.Cancel();
+                _state.Current = null;
+                _anchor = Vector3.Zero;
+                return true;
+            }
+            var site = NearDoor(player);
+            if (site == null) return false;
+            if (_state.Unavailable.Contains(site.Id))
+            {
+                GTA.UI.Notification.Show("No se puede entrar: el sitio no está disponible.");
+                return true;
+            }
+            if (!_transit.Enter(player, site, _state)) return true;
+            _state.Current = site.Id;
+            _anchor = player.Position;
+            _lockUntil = Game.GameTime + EnterableSettings.ExitLockMs;
+            // El sitio se apunta como saqueado antes de soltar nada: si no hay sitio para objetos se reintenta otro día.
+            if (site.Id != _state.Refuge && !_state.Looted(site.Id) && _loot.Stock(site, _anchor)) _state.MarkLooted(site.Id, EnterableSettings.RefillMs);
+            _moved();
+            return true;
+        }
+
+        public void Clear()
+        {
+            _blips.Clear();
+            _loot.Cancel();
+            _transit.Unpin();
+            if (_state.Current == null) _ipls.Clear();
+        }
+
+        private bool CanLeave(Ped player) => Game.GameTime >= _lockUntil && _anchor != Vector3.Zero
+            && _anchor.DistanceTo(player.Position) < EnterableSettings.ExitReach;
+
+        private EnterableSite NearDoor(Ped player)
+        {
+            var p = player.Position;
+            return _close.FirstOrDefault(s => !float.IsNaN(s.Door.Z) && s.Door.DistanceTo2D(p) < EnterableSettings.DoorReach
+                && Math.Abs(s.Door.Z - p.Z) < 2.5f);
+        }
+    }
+}

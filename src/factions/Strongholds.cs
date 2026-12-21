@@ -51,8 +51,9 @@ namespace UltimoRefugio.Rivals
             for (int i = 0; i < _sides.Length; i++)
             {
                 var blip = World.CreateBlip(_sides[i].Center);
+                Diagnostics.Discovery.Track(blip, _sides[i].Center);
                 blip.Sprite = BlipSprite.Safehouse;
-                blip.Color = i == 0 ? BlipColor.Blue : BlipColor.Purple;
+                blip.Color = i == 0 ? BlipColor.Red : BlipColor.Purple;
                 blip.Scale = 1.5f;
                 blip.Name = _sides[i].Name;
                 _blips.Add(blip);
@@ -63,6 +64,8 @@ namespace UltimoRefugio.Rivals
         {
             for (int i = 0; i < _sides.Length; i++)
             {
+                // La Guardia es hostil desde el principio, como un territorio de bandidos.
+                if (!_angry[i] && StrongholdSettings.All[i].Army) { _angry[i] = true; _factions.Turn(i); }
                 _sides[i].Update(player, _factions.Rival(i));
                 Towns.Update(i, player, _factions.Rival(i));
                 if (!_angry[i] && _sides[i].People.Concat(Towns.PeopleOf(i)).Any(p => Hurt(p, player))) Anger(i);

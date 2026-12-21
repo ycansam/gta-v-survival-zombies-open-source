@@ -32,6 +32,7 @@ namespace UltimoRefugio.Refuges
 
         public Vector3? Position { get; private set; }
         public int Level { get; private set; }
+        public bool CanUpgrade => Level < Upgrades.Length;
 
         public bool Contains(Vector3 point) =>
             Position is Vector3 home && point.DistanceTo(home) < SurvivalSettings.RefugeRadius;
@@ -89,6 +90,8 @@ namespace UltimoRefugio.Refuges
         private void Fortify()
         {
             if (Level < 1 || !(Position is Vector3 home) || _builtLevel == Level && _props.Count > 0) return;
+            // Dentro de un interior no se levanta recinto de muros: el propio interior es el refugio.
+            if (Scenario.Indoors.At(home) != 0) return;
             foreach (var prop in _props.Where(p => p.Exists())) prop.Delete();
             _props.Clear();
             var styles = Level == 1 ? WallStyle.Civil : Level == 2

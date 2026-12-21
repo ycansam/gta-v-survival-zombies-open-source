@@ -38,7 +38,7 @@ namespace UltimoRefugio.Camps
             bool danger = player.IsInCombat || World.GetNearbyPeds(player, Safe).Any(p =>
                 p.Exists() && !p.IsDead && p.GetRelationshipWithPed(player) == Relationship.Hate);
             if (danger) Notification.Show("Con peligro cerca no se duerme.");
-            else if (!_inventory.TakeMaterials(Price)) Notification.Show($"Faltan {Price - _inventory.Materials} materiales.");
+            else if (!_inventory.TakeMaterials(Price)) Notification.Show($"Te faltan {Price - _inventory.Wealth} de valor en objetos.");
             else
             {
                 Busy = true;

@@ -20,13 +20,7 @@ namespace UltimoRefugio.Bag
 
         public string Label
         {
-            get
-            {
-                foreach (var kind in Kinds)
-                    if (kind.Prop == Prop && (Wardrobe.IsCustom ? kind.Custom : kind.Story) == Slot)
-                        return $"{kind.Name} {Drawable + 1}.{Texture + 1}";
-                return $"Prenda {Drawable + 1}";
-            }
+            get => Clothing.GarmentNames.Of(this);
         }
 
         public bool Fits(Ped ped) => ped.Model.Hash == Model;
@@ -54,7 +48,7 @@ namespace UltimoRefugio.Bag
         public Garment Current(Ped ped)
         {
             int drawable = Function.Call<int>(Prop ? Hash.GET_PED_PROP_INDEX : Hash.GET_PED_DRAWABLE_VARIATION, ped, Slot);
-            if (drawable < 0) return null;
+            if (drawable < 0 || (!Prop && NakedLook.Is(ped, false, Slot, drawable))) return null;
             return new Garment
             {
                 Model = ped.Model.Hash, Prop = Prop, Slot = Slot, Drawable = drawable,
@@ -66,6 +60,7 @@ namespace UltimoRefugio.Bag
         {
             if (Prop)
             {
+                if (Drawable < 0) { Function.Call(Hash.CLEAR_PED_PROP, ped, Slot); return; }
                 Function.Call(Hash.SET_PED_PROP_INDEX, ped, Slot, Drawable, Texture, true);
                 return;
             }

@@ -22,18 +22,23 @@ namespace UltimoRefugio.Interiors
         {
             if (_filled.TryGetValue(site, out int until) && Game.GameTime < until) return;
             _filled[site] = Game.GameTime + RefillMs;
-            int interior = Indoors.At(site.Inside), placed = 0;
+            for (int i = 0, placed = 0; i < Tries && placed < site.Infected; i++)
+                if (PlaceOne(site.Inside)) placed++;
+        }
+
+        /// <summary>Un infectado quieto dentro del interior que rodea el punto; falso si no hay sitio o no se encontró hueco.</summary>
+        public bool PlaceOne(Vector3 inside)
+        {
+            if (!Pools.PedRoom) return false;
+            int interior = Indoors.At(inside);
             var player = Game.Player.Character;
-            for (int i = 0; i < Tries && placed < site.Infected && Pools.PedRoom; i++)
-            {
-                var near = site.Inside + new Vector3(Spawn.Range(-Spread, Spread), Spawn.Range(-Spread, Spread), 0f);
-                var point = World.GetSafeCoordForPed(near, false, 16);
-                if (point == Vector3.Zero && !Spawn.Ground(near, out point)) continue;
-                if (Indoors.At(point) != interior || point.DistanceTo(player.Position) < Clear) continue;
-                _horde.Add(World.CreateRandomPed(point), null, true);
-                Pools.AddPed();
-                placed++;
-            }
+            var near = inside + new Vector3(Spawn.Range(-Spread, Spread), Spawn.Range(-Spread, Spread), 0f);
+            var point = World.GetSafeCoordForPed(near, false, 16);
+            if (point == Vector3.Zero && !Spawn.Ground(near, out point)) return false;
+            if (Indoors.At(point) != interior || point.DistanceTo(player.Position) < Clear) return false;
+            _horde.Add(World.CreateRandomPed(point), null, true);
+            Pools.AddPed();
+            return true;
         }
     }
 }

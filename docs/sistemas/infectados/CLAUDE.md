@@ -22,6 +22,8 @@
 - Nidos (`src/events/Nests.cs`, sitios en `src/config/NestSites.cs`): 24; con unos 18 alrededor al descubrirlos y uno nuevo cada 7 s si no se mira. Se destruyen a tiros, golpes, explosiones o quemándolos (2 materiales).
 - Sigilo (`src/infected/Presence.cs`): te notan cerca a 0,8 m agachado, 2,5 andando, 12 corriendo, 18 esprintando; eso no avisa al grupo, y los golpes no hacen ruido. La linterna te delata.
 - En carrera a veces tropiezan y arrollan a quien pillan, no al jugador (`Tumbles.cs`). No trepan: ni unos sobre otros ni por los muros.
+- Nada de movimiento recto a través de paredes: solo van directos a la presa (`TASK_GO_TO_ENTITY`) a menos de 10 m y sin pared entre ambos (`Walls.Between`, rayo de mapa y objetos); si no, siguen el navmesh y repiten la ruta si la presa se mueve más de 3 m. Lo mismo al apiñarse (`Perch.cs`).
 - Un golpe mortal en la cabeza la revienta 7 de cada 10 veces (`Headburst.cs`).
 - Atacan también a los transportes: al conductor del camión y a la escolta; un camión de carga o industrial aguanta 6 veces más daño que un coche (`VehicleDamage.Hardness`).
 - Atropello (`RunOver.cs`): se mata en el instante del impacto (`HAS_ENTITY_BEEN_DAMAGED_BY_ENTITY` ped-vehículo), con la velocidad del vehículo justo antes del golpe. Umbrales (m/s): militar 2, industrial/comercial 2,5, utilitario/emergencias/furgonetas 3, SUV/todoterreno 3,5, coche 4, moto 6, bici 9.
+- Enjambre (`Horde.Call`/`Rally`): quien golpea guía a los demás con una llamada de grupo (ver [deteccion](../deteccion/CLAUDE.md)); al descubrir a la presa, los tranquilos a menos de 12 m la persiguen y de 12 a 35 m van con prisa hacia el descubridor (con tope de perseguidores). Sin persecución a velocidad de coche.

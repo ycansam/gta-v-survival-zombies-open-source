@@ -25,6 +25,8 @@ namespace UltimoRefugio.Decor
         /// <summary>Tope de piezas vivas de esta capa (0 = sin tope); cuenta solo CapKind si se indica.</summary>
         public int LiveCap;
         public DecorKind? CapKind;
+        /// <summary>Con la lejanía se pone una de cada n piezas: el detalle baja con la distancia.</summary>
+        public bool Thin;
         /// <summary>No cuenta para MaxProps.</summary>
         public bool Exempt;
     }
@@ -33,7 +35,7 @@ namespace UltimoRefugio.Decor
     internal sealed class DecorStreamer
     {
         private const int SweepMs = 500, CeilingMs = 2000, RetryMs = 400, MaxTries = 30;
-        private const float FarFrom = 200f, SparseFrom = 120f;
+        private const float FarFrom = 200f, SparseFrom = 120f, ThinFrom = 250f, ThinEvery = 120f;
 
         private sealed class Pending
         {
@@ -58,6 +60,7 @@ namespace UltimoRefugio.Decor
         private readonly Queue<Prop> _doomed = new Queue<Prop>();
         private readonly Stopwatch _watch = new Stopwatch();
         private readonly SettleQueue _settle = new SettleQueue();
+        private readonly GroundAudit _audit = new GroundAudit();
         private int _nextSweep, _nextCeiling, _creates = DecorSettings.CreatesPerFrame;
         private bool _blocked;
         private double _avg, _worst;
@@ -77,6 +80,7 @@ namespace UltimoRefugio.Decor
         public int Mobiles => _mobiles.Count;
 
         public int Settled => _settle.Settled;
+        public int Regrounded => _audit.Fixed;
 
         public int SettlePending => _settle.Pending;
 
@@ -102,6 +106,7 @@ namespace UltimoRefugio.Decor
             if (now >= _nextCeiling) Ceiling(now);
             _mobiles.Update(player.Position, now);
             _settle.Update(player.Position, now);
+            _audit.Update(player.Position, now);
             Delete();
             if (!_blocked)
             {
@@ -120,10 +125,23 @@ namespace UltimoRefugio.Decor
             while (_doomed.Count > 0) Kill(_doomed.Dequeue());
             _cells.Clear();
             _settle.Clear();
+            _audit.Clear();
         }
+
+        private static int _killFrame, _killCount;
 
         private static void Kill(Prop p)
         {
+            // Un solo paso por fotograma, con el nombre del primero y la cuenta: no satura el anillo.
+            if (_killFrame != Game.FrameCount)
+            {
+                _killFrame = Game.FrameCount;
+                _killCount = 0;
+                string name = "?";
+                try { if (p != null && p.Exists()) name = p.Model.Hash.ToString(); } catch (Exception) { }
+                UltimoRefugio.Diagnostics.Breadcrumb.Step("borrar decorado " + name);
+            }
+            _killCount++;
             if (p != null && p.Exists()) p.Delete();
         }
 
@@ -152,7 +170,7 @@ namespace UltimoRefugio.Decor
         private void Ceiling(int now)
         {
             _nextCeiling = now + CeilingMs;
-            bool over = World.GetAllProps().Length > DecorSettings.WorldPropCeiling;
+            bool over = UltimoRefugio.Spawning.PropBudget.Count > DecorSettings.WorldPropCeiling;
             if (over && !_blocked) StuckLog.Trace("decor: techo de props del mundo superado, sin crear mas");
             _blocked = over;
         }
@@ -168,7 +186,9 @@ namespace UltimoRefugio.Decor
                     var spots = source.Plan(c.X, c.Y);
                     if (spots == null) break;
                     var cell = new Cell { Source = source, Center = source.Center(c.X, c.Y) };
-                    foreach (var s in spots.Where(s => _allowed(new Vector3(s.X, s.Y, 0f))).Take(source.Cap))
+                    // Lejos solo se ponen algunas piezas (una de cada 1 a 6): el árbol cercano es denso y el lejano, un punto en el horizonte.
+                    int step = !source.Thin ? 1 : System.Math.Max(1, 1 + (int)((cell.Center.DistanceTo2D(focus) - ThinFrom) / ThinEvery));
+                    foreach (var s in spots.Where((s, i) => i % step == 0 && _allowed(new Vector3(s.X, s.Y, 0f))).Take(source.Cap))
                         cell.Todo.Add(new Pending { Spot = s });
                     _cells[(source.Kind, c.X, c.Y)] = cell;
                     return;
@@ -191,7 +211,7 @@ namespace UltimoRefugio.Decor
                 for (int i = 0; i < cell.Todo.Count;)
                 {
                     if (attempts >= _creates || _watch.Elapsed.TotalMilliseconds >= DecorSettings.BudgetMs) return;
-                    if (!src.Exempt && live >= DecorSettings.MaxProps) break;
+                    if (!src.Exempt && live >= (UltimoRefugio.Diagnostics.Switches.On("topes_nuevos") ? DecorSettings.MaxProps : 850)) break;
                     if (distant && farLeft <= 0) break;
                     var item = cell.Todo[i];
                     bool capped = src.LiveCap > 0 && (src.CapKind == null || item.Spot.Kind == src.CapKind.Value);
@@ -205,7 +225,8 @@ namespace UltimoRefugio.Decor
                         cell.Props.Add(prop);
                         cell.Kinds[(int)item.Spot.Kind]++;
                         if (mobile) _mobiles.Add(prop);
-                        if (settling != null) _settle.Add(prop, settling);
+                        if (settling != null && settling.Far) _settle.Add(prop, settling);
+                        if (settling != null && settling.Soft) _audit.Add(prop, settling);
                         if (capped) capLive[src.Kind]++;
                         if (!src.Exempt) live++;
                     }

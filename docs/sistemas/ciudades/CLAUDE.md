@@ -1,6 +1,6 @@
 # Ciudades de las fortalezas
 
-Cada fortaleza tiene dentro una mini ciudad (`src/factions/town/`). La Plaza (la Guardia) en Legion Square; El Aeródromo (los Libres) en Sandy Shores.
+Cada fortaleza tiene dentro una mini ciudad (`src/factions/town/`). La fortaleza de la Guardia (hostil, en una llanura vacía elegida por `PlazaSite`); El Aeródromo (los Libres) en Sandy Shores.
 
 - Calle mayor desde la entrada: hamburguesas, fideos, bar, perritos, frutería, parrilla y trueque.
 - Alrededor: armería, taller (chatarrería), clínica (farmacia), huerto, depósito de agua, almacén, chabolas, tiendas, hogueras y letrinas.

@@ -26,6 +26,12 @@ namespace UltimoRefugio.Config
             }
         }
 
+        /// <summary>Factor sobre todos los cupos (+20 % de infectados en todas partes).</summary>
+        public const float Multiplier = 1.2f;
+
+        /// <summary>Factor global sobre los cupos de infectados normales (-20 %), de día y de noche por igual.</summary>
+        public const float ZombieCountScale = 0.80f;
+
         /// <summary>Tamaño de los grupos sueltos en campo y montaña.</summary>
         public const int GroupMin = 4, GroupMax = 8;
 
@@ -33,11 +39,26 @@ namespace UltimoRefugio.Config
         public static int GroupsPerThousand(Density density) =>
             density == Density.Country ? 30 : density == Density.Road ? 15 : density == Density.Mountain ? 25 : 0;
 
-        /// <summary>Sin ningún camino a esta distancia, la sierra alta queda vacía.</summary>
-        public const float RemoteRadius = 350f;
+        /// <summary>
+        /// Las únicas zonas sin infectados (azules en depuración): las cimas, círculos pequeños de (x, y, radio).
+        /// Todo lo demás que se pueda andar tiene al menos infectados sueltos.
+        /// </summary>
+        private static readonly (float X, float Y, float Radius)[] EmptySpots =
+        {
+            (450f, 5600f, 140f),    // cima del Monte Chiliad
+            (2870f, 5920f, 110f),   // cima del Monte Gordo
+            (-1170f, 4430f, 120f),  // cima del Monte Josiah
+        };
 
-        public static bool HighMountain(string zone) =>
-            zone == "MTCHIL" || zone == "MTGORDO" || zone == "MTJOSE" || zone == "SANCHIA" || zone == "TATAMO";
+        public static bool InEmptySpot(GTA.Math.Vector3 position)
+        {
+            foreach (var spot in EmptySpots)
+            {
+                float dx = position.X - spot.X, dy = position.Y - spot.Y;
+                if (dx * dx + dy * dy <= spot.Radius * spot.Radius) return true;
+            }
+            return false;
+        }
 
         public static Density Of(string zone) => Zones.TryGetValue(zone, out var density) ? density : Density.Country;
 

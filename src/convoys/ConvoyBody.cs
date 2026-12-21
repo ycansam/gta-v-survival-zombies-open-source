@@ -196,6 +196,18 @@ namespace UltimoRefugio.Convoys
             _vanguard?.Depart();
         }
 
+        /// <summary>El juego ha borrado el camión (o su conductor): no queda nada que conducir.</summary>
+        public bool TruckGone => !_truck.Exists();
+
+        /// <summary>Camión vivo con conductor vivo pero fuera de la cabina: se le vuelve a sentar. Verdadero si lo ha corregido.</summary>
+        public bool Reseat()
+        {
+            if (Destroyed || _driver.IsInVehicle(_truck)) return false;
+            _driver.SetIntoVehicle(_truck, VehicleSeat.Driver);
+            Diagnostics.StuckLog.Add(_truck.Position, $"[{Tag}] conductor fuera de la cabina: se le vuelve a sentar");
+            return true;
+        }
+
         public bool Destroyed => !_truck.Exists() || _truck.IsDead || _driver == null || !_driver.Exists() || _driver.IsDead;
 
         /// <summary>Punto por el que no pasa, para buscar otra ruta; se entrega una sola vez.</summary>
@@ -240,13 +252,19 @@ namespace UltimoRefugio.Convoys
             Solid(truck);
             var driver = Crew.Person(ConvoySettings.Trucker, at, group);
             driver?.SetIntoVehicle(truck, VehicleSeat.Driver);
-            if (driver != null)
+            // Todo o nada: un camión sin conductor (o un conductor sin camión) no se deja en el mundo.
+            if (driver == null || !truck.Exists() || !driver.IsInVehicle(truck))
             {
-                // Sin camionero el camión queda inútil: aguanta mucho más que un civil.
-                driver.MaxHealth = 600;
-                driver.Health = 600;
-                driver.Armor = 100;
+                Diagnostics.StuckLog.Add(at, $"creación incompleta del camión {cargo.Name} (camión {(truck.Exists() ? "sí" : "no")}, conductor {(driver != null ? "sí" : "no")}): se limpia");
+                driver?.Delete();
+                trailer?.Delete();
+                truck.Delete();
+                return null;
             }
+            // Sin camionero el camión queda inútil: aguanta mucho más que un civil.
+            driver.MaxHealth = 600;
+            driver.Health = 600;
+            driver.Armor = 100;
             var body = new ConvoyBody(truck, trailer, driver, corridors, occupancy) { _cargo = cargo, _group = group };
             if (trailer != null) body._freight.Fill(cargo.Load, trailer, group);
             body._escort.Spawn(at - forward * 35f, heading, truck, group);

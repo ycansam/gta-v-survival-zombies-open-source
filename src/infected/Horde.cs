@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using GTA;
 using GTA.Math;
+using GTA.Native;
 using UltimoRefugio.Config;
 using UltimoRefugio.Scenario;
 using UltimoRefugio.Spawning;
@@ -33,7 +34,7 @@ namespace UltimoRefugio.Infected
 
         public HitReaction Reaction { get; } = new HitReaction();
         private readonly Census _census;
-        private int _slice, _tick, _chasers;
+        private int _slice, _tick, _chasers, _packSecond, _packCount, _lastPack;
 
         public Horde(Factions factions, NoiseSense noise, VehicleDamage damage, Census census)
         {
@@ -126,10 +127,14 @@ namespace UltimoRefugio.Infected
         private void Think(InfectedPed member, Ped player, IReadOnlyList<Ped> survivors, bool night, int cap, List<InfectedPed> woken)
         {
             bool calm = member.Target == null, hurt = member.HurtBy(player);
+            // Un golpe que da en un infectado suena más que el que va al aire.
+            if (hurt && Loudness.IsMelee(player) && !player.IsInVehicle()) _noise.Strike(player.Position, NoiseSettings.MeleeHit);
             // Lejos y tranquilo: piensa cada 2 s.
             if (calm && !hurt && !member.Curious && member.Ped.Position.DistanceTo(player.Position) > ThinkRadius
                 && (((member.Ped.Handle >> 8) + _tick) & (FarEvery - 1)) != 0)
             {
+                // Solo se espacia la vista de los lejanos (ahorro); el oído está siempre atento.
+                Listen(member, player);
                 member.Update(null);
                 return;
             }
@@ -155,16 +160,54 @@ namespace UltimoRefugio.Infected
                 prey = null;
             }
             if (calm && prey == player) _chasers++;
-            if (calm && prey == null && _noise.Heard(member.Ped.Position, member.Trail.Blind, out var heard, out bool urgent))
-            {
-                // Oye de dónde viene, pero no con exactitud: cuanto más lejos, más error.
-                float far = member.Ped.Position.DistanceTo(heard);
-                member.Investigate(Spawn.Around(heard, 0f, System.Math.Min(3.5f, far * 0.2f)), urgent);
-            }
+            if (calm && prey == null) Listen(member, player);
             var before = member.Target;
             member.Update(prey);
             _attention.Switch(before, member.Target);
+            Call(member, player);
             if (calm && member.Target != null && !quiet) woken.Add(member);
+        }
+
+        /// <summary>Oye los ruidos que le llegan y va a mirar de dónde vienen; no sabe dónde estás con exactitud.</summary>
+        private void Listen(InfectedPed member, Ped player)
+        {
+            if (member.Target != null || !_noise.Heard(member.Ped.Position, member.Trail.Blind, out var heard, out bool urgent, out bool strong, out bool pack)) return;
+            // Llamada de grupo: un infectado que golpea guía a los demás hasta donde está (el atacante más cercano, no un punto fijo).
+            if (pack)
+            {
+                member.Investigate(Spawn.Around(heard, 0f, 1.5f), true, true);
+                return;
+            }
+            // Un ruido fuerte del jugador sin verlo (paredes, otro lado del edificio): va al origen con prisa y casi sin error.
+            if (strong && !Function.Call<bool>(Hash.HAS_ENTITY_CLEAR_LOS_TO_ENTITY, member.Ped, player, 17))
+            {
+                member.Investigate(Spawn.Around(heard, 0f, 1.5f), true, true);
+                return;
+            }
+            // Cuanto más lejos, más error.
+            float far = member.Ped.Position.DistanceTo(heard);
+            member.Investigate(Spawn.Around(heard, 0f, System.Math.Min(3.5f, far * 0.2f)), urgent);
+        }
+
+        /// <summary>Quien golpea a su presa avisa a los demás cada 0,7 s; con tope por segundo y solo cerca del jugador.</summary>
+        private void Call(InfectedPed member, Ped player)
+        {
+            var target = member.Target;
+            if (target == null || Game.GameTime < member.NextPackAt || !member.Ped.Exists() || !target.Exists()) return;
+            if (member.Ped.Position.DistanceTo(player.Position) > NoiseSettings.PackSwarmRange) return;
+            var car = target.CurrentVehicle;
+            // Si el coche se aleja deprisa pierden el rastro como siempre: no hay llamada.
+            if (car != null && car.Speed > NoiseSettings.PackMaxSpeed) return;
+            var prey = car != null ? car.Position : target.Position;
+            if (member.Ped.Position.DistanceTo(prey) > NoiseSettings.PackAttackRange) return;
+            int now = Game.GameTime;
+            if (now / 1000 != _packSecond) { _packSecond = now / 1000; _packCount = 0; }
+            if (_packCount >= NoiseSettings.PackMaxPerSecond) return;
+            _packCount++;
+            member.NextPackAt = now + NoiseSettings.PackEveryMs;
+            if (now - _lastPack > NoiseSettings.PackSilenceMs) Diagnostics.Breadcrumb.Step("infectado: llamada de grupo");
+            _lastPack = now;
+            _noise.Emit(member.Ped.Position, NoiseSettings.PackCall, true, false, true);
         }
 
         // Grita desde donde está: no avisa a todo el mapa.
@@ -178,10 +221,16 @@ namespace UltimoRefugio.Infected
 
         private void Rally(InfectedPed scout, Ped player, int cap)
         {
-            if (scout.Target == null) return;
+            if (scout.Target == null || scout.Ped.Position.DistanceTo(player.Position) > NoiseSettings.PackSwarmRange) return;
             foreach (var other in _members.Values.Where(m => m.Target == null && !m.IsGone
-                         && m.Ped.Position.DistanceTo(scout.Ped.Position) < WakeRadius).ToList())
+                         && m.Ped.Position.DistanceTo(scout.Ped.Position) < NoiseSettings.PackRallyRadius).ToList())
             {
+                // De 12 a 35 m no ven al descubridor: van a toda prisa hacia él (la llamada de grupo los guía el resto del camino).
+                if (other.Ped.Position.DistanceTo(scout.Ped.Position) >= WakeRadius)
+                {
+                    other.Investigate(scout.Ped.Position, true, true);
+                    continue;
+                }
                 if (scout.Target == player && _chasers >= cap)
                 {
                     other.Investigate(scout.Ped.Position, true);
@@ -199,6 +248,7 @@ namespace UltimoRefugio.Infected
                 member.Fight();
                 if (member.TakeKill() is Ped victim) _infection.Bite(victim);
             }
+            AlertedSet.Maintain(_members.Values);
             _infection.Update(this);
             _tumbles.Update(_members.Values, _people);
         }

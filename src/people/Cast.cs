@@ -116,9 +116,23 @@ namespace UltimoRefugio.People
             },
         };
 
+        /// <summary>Junto a un puesto de OutpostSettings, desplazado unos metros.</summary>
+        // Los números son los de la lista original de sitios; los quitados se mudan a otro que siga en pie.
+        private static readonly string[] OriginalSites =
+        {
+            "Base militar: Fort Zancudo", "Base militar: pistas de Zancudo", "Base militar: estadio", "Base militar: puerto",
+            "Control militar: costa oeste", "Control militar: autopista norte", "Control militar: autopista norte",
+            "Control militar: costa oeste", "Control militar: Sandy Shores", "Campamento del centro", "Campamento del desierto",
+            "Campamento del centro", "Campamento del centro",
+        };
+
+        // Va después de OriginalSites: los campos estáticos se inicializan en orden de aparición.
         public static readonly Person[] All = Core.Concat(MilitaryCast.All()).Concat(CampCast.All()).ToArray();
 
-        /// <summary>Junto a un puesto de OutpostSettings, desplazado unos metros.</summary>
-        public static Vector3 At(int site, float x, float y) => OutpostSettings.All[site].Position + new Vector3(x, y, 0f);
+        public static Vector3 At(int site, float x, float y)
+        {
+            var home = OutpostSettings.All.FirstOrDefault(o => o.Name == OriginalSites[site]) ?? OutpostSettings.All[0];
+            return home.Position + new Vector3(x, y, 0f);
+        }
     }
 }

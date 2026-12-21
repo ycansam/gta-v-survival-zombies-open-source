@@ -11,9 +11,9 @@ namespace UltimoRefugio.Infected
         /// <summary>A esta distancia te notan aunque no te vean.</summary>
         public static float StepRadius(Ped ped)
         {
-            if (ped.IsInVehicle()) return ped.CurrentVehicle.IsEngineRunning ? System.Math.Min(100f, 8f + ped.CurrentVehicle.Speed * 3f) : 0f;
-            if (Function.Call<bool>(Hash.GET_PED_STEALTH_MOVEMENT, ped)) return 0.8f;
-            return ped.IsSprinting ? 18f : ped.IsRunning ? 12f : ped.IsWalking ? 2.5f : 1f;
+            if (ped.IsInVehicle()) return ped.CurrentVehicle.IsEngineRunning ? System.Math.Min(125f, 10f + ped.CurrentVehicle.Speed * 3.75f) * UltimoRefugio.Config.NoiseSettings.VehicleEngineNoiseScale : 0f;
+            if (Function.Call<bool>(Hash.GET_PED_STEALTH_MOVEMENT, ped)) return 1f;
+            return ped.IsSprinting ? 22.5f : ped.IsRunning ? 15f : ped.IsWalking ? 3.1f : 1.25f;
         }
 
         /// <summary>A esta distancia te notan sin verte (distinto del ruido que haces, que atrae desde más lejos).</summary>

@@ -48,9 +48,23 @@ namespace UltimoRefugio.Vehicles
             vehicle.IsDriveable = true;
         }
 
+        /// <summary>Blindaje (0-100) del vehículo en propiedad; lo fija quien lo guarda. A 100 no recibe daño; por debajo, proporcionalmente menos.</summary>
+        public Func<Vehicle, int> ArmorOf { get; set; }
+
+        /// <summary>Momento (GameTime) del último golpe de infectado aplicado, para que el blindaje parcial no lo descuente dos veces.</summary>
+        public int LastHitAt { get; private set; }
+
         public void Hit(Vehicle vehicle, Vector3 attacker, Ped occupant, int damage)
         {
             if (Convoys.ConvoyBody.IsArmored(vehicle)) return;
+            int armor = ArmorOf == null ? 0 : ArmorOf(vehicle);
+            if (armor >= 100) return;
+            if (armor > 0)
+            {
+                damage = damage * (100 - armor) / 100;
+                LastHitAt = Game.GameTime;
+                if (damage <= 0) return;
+            }
             var local = vehicle.GetPositionOffset(attacker);
             var state = Current(vehicle);
             if (state == null) _states[vehicle.Handle] = state = new State();
@@ -82,8 +96,12 @@ namespace UltimoRefugio.Vehicles
             MaxLife * Hardness(vehicle);
 
         // Un camión de carga aguanta mucho más que un coche: los infectados lo abollan pero no lo paran.
+        /// <summary>Vehículos a los que el mecánico ha puesto blindaje en esta sesión.</summary>
+        public static readonly System.Collections.Generic.HashSet<int> Reinforced = new System.Collections.Generic.HashSet<int>();
+
         private static float Hardness(Vehicle vehicle) =>
-            vehicle.ClassType == VehicleClass.Military ? ArmouredFactor
+            Reinforced.Contains(vehicle.Handle) ? ArmouredFactor
+            : vehicle.ClassType == VehicleClass.Military ? ArmouredFactor
             : vehicle.ClassType == VehicleClass.Industrial || vehicle.ClassType == VehicleClass.Commercial ? HeavyFactor : 1f;
 
         private static float Fraction(Vehicle vehicle, State state) =>

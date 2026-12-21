@@ -46,7 +46,7 @@ namespace UltimoRefugio.Rivals.Settlement
         }
 
         public IEnumerable<Ped> People => _towns.SelectMany(t => t.People);
-        public IEnumerable<Ped> Townsfolk => _towns.SelectMany(t => t.Townsfolk);
+        public IEnumerable<Ped> Townsfolk => _towns.Where(t => !t.Army).SelectMany(t => t.Townsfolk);
         public IEnumerable<Ped> Escorts => _towns.SelectMany(t => t.Escorts);
         public IEnumerable<Ped> PeopleOf(int side) => _towns[side].People;
         public IEnumerable<(Prop Tower, bool Military)> Lookouts =>
@@ -70,7 +70,7 @@ namespace UltimoRefugio.Rivals.Settlement
 
         public string Prompt(Ped player)
         {
-            var leader = _towns.Select(t => t.Leader).FirstOrDefault(l => l.InReach(player));
+            var leader = _towns.Where(t => !t.Army).Select(t => t.Leader).FirstOrDefault(l => l.InReach(player));
             if (leader != null) return leader.Prompt;
             if (StallAt(player) == null) return null;
             return Night.Is ? "Están durmiendo; vuelve por la mañana" : "Pulsa ~INPUT_CONTEXT~ para comerciar";
@@ -78,7 +78,7 @@ namespace UltimoRefugio.Rivals.Settlement
 
         public bool Use(Ped player)
         {
-            var leader = _towns.Select(t => t.Leader).FirstOrDefault(l => l.InReach(player));
+            var leader = _towns.Where(t => !t.Army).Select(t => t.Leader).FirstOrDefault(l => l.InReach(player));
             if (leader != null)
             {
                 leader.Talk(player);
@@ -95,7 +95,7 @@ namespace UltimoRefugio.Rivals.Settlement
         }
 
         private (Stall Kind, Vector3 Front)? StallAt(Ped player) => player.IsInVehicle() ? null
-            : _towns.SelectMany(t => t.Stalls).Where(s => s.Front.DistanceTo2D(player.Position) < StallReach)
+                        : _towns.Where(t => !t.Army).SelectMany(t => t.Stalls).Where(s => s.Front.DistanceTo2D(player.Position) < StallReach)
                 .Cast<(Stall, Vector3)?>().FirstOrDefault();
 
         // Espera a que estén el muro y el mercado: la ciudad se traza a partir de ellos.

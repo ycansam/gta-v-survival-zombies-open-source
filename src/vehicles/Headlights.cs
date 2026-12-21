@@ -14,6 +14,9 @@ namespace UltimoRefugio.Vehicles
     internal sealed class Headlights
     {
         private const float Visible = 150f;
+        private const int HoldEngineMs = 700;
+        private int _pressedAt;
+        private bool _held;
         // 1 cortas, 2 largas; sin entrada, apagadas.
         private readonly Dictionary<int, (Vehicle Car, int Mode)> _on = new Dictionary<int, (Vehicle, int)>();
 
@@ -32,21 +35,38 @@ namespace UltimoRefugio.Vehicles
         }
 
         /// <summary>Se llama en cada fotograma.</summary>
-        public void Update(Ped player)
+        public void Update(Ped player, System.Action<Ped> onHold = null)
         {
             if (player.IsInVehicle())
             {
                 // Se lee aquí para que el juego no cambie las luces por su cuenta.
                 Function.Call(Hash.DISABLE_CONTROL_ACTION, 0, (int)Controls.PadHeadlights, true);
-                if (!Function.Call<bool>(Hash.IS_USING_KEYBOARD_AND_MOUSE, 2)
-                    && Function.Call<bool>(Hash.IS_DISABLED_CONTROL_JUST_PRESSED, 0, (int)Controls.PadHeadlights))
-                    Toggle(player);
+                if (!Function.Call<bool>(Hash.IS_USING_KEYBOARD_AND_MOUSE, 2)) ReadPad(player, onHold);
             }
+            else _pressedAt = 0;
             foreach (var pair in _on.ToList())
             {
                 var (car, mode) = pair.Value;
                 if (!car.Exists()) _on.Remove(pair.Key);
                 else if (car.Position.DistanceTo(player.Position) < Visible) Shine(car, mode == 2);
+            }
+        }
+
+        /// <summary>Con mando: toque corto = luces; mantener la cruceta de las luces = apagar o encender el motor.</summary>
+        private void ReadPad(Ped player, System.Action<Ped> onHold)
+        {
+            int pad = (int)Controls.PadHeadlights;
+            if (Function.Call<bool>(Hash.IS_DISABLED_CONTROL_JUST_PRESSED, 0, pad)) { _pressedAt = Game.GameTime; _held = false; }
+            if (_pressedAt == 0) return;
+            if (!_held && onHold != null && Function.Call<bool>(Hash.IS_DISABLED_CONTROL_PRESSED, 0, pad) && Game.GameTime - _pressedAt >= HoldEngineMs)
+            {
+                _held = true;
+                onHold(player);
+            }
+            if (Function.Call<bool>(Hash.IS_DISABLED_CONTROL_JUST_RELEASED, 0, pad))
+            {
+                if (!_held && (onHold == null || Game.GameTime - _pressedAt < HoldEngineMs)) Toggle(player);
+                _pressedAt = 0;
             }
         }
 

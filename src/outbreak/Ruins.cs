@@ -35,6 +35,7 @@ namespace UltimoRefugio.Scenario
         {
             public Vector3 Center;
             public readonly List<Entity> Entities = new List<Entity>();
+            public readonly List<(Vector3 At, float Yaw, int Model)> Scenic = new List<(Vector3, float, int)>();
             public int Smoke;
         }
 
@@ -59,7 +60,7 @@ namespace UltimoRefugio.Scenario
             {
                 // Lo apuntado pasa al almacén; el humo y los cuerpos siguen siendo de la escena.
                 var solid = pair.Value.Entities.Where(e => e is Vehicle || e is Prop).ToList();
-                if (_layout.Settle(Name(pair.Key), pair.Value.Center, solid))
+                if (_layout.Settle(Name(pair.Key), pair.Value.Center, solid, pair.Value.Scenic))
                     pair.Value.Entities.RemoveAll(solid.Contains);
             }
 
@@ -125,7 +126,14 @@ namespace UltimoRefugio.Scenario
                 random.Next(0, 6) == 0));
             // A veces un segundo vehículo volcado encima del primero.
             if (random.Next(0, 3) == 0) Keep(scene, Wrecks.Create(Offset(road, random, 4f, 7f), random.Next(0, 360), random, false));
-            if (random.Next(0, 3) == 0) Keep(scene, Spawn.Prop("prop_rub_carwreck_" + random.Next(7, 16), Offset(road, random, 4f, 9f), random.Next(0, 360)));
+            if (random.Next(0, 3) == 0)
+            {
+                string shell = "prop_rub_carwreck_" + random.Next(7, 16);
+                var spot = Offset(road, random, 4f, 9f);
+                float yaw = random.Next(0, 360);
+                scene.Scenic.Add((spot, yaw, Game.GenerateHash(shell)));
+                ScenicCars.Offer(spot, yaw, shell);
+            }
             if (random.Next(0, 2) == 0) Keep(scene, Corpse(Offset(road, random, 2f, 5f)));
             if (random.Next(0, 4) == 0) Keep(scene, Spawn.Prop("prop_beach_fire", Offset(road, random, 3f, 6f), 0f));
             if (random.Next(0, 4) == 0) scene.Smoke = Smoke(road);
@@ -189,7 +197,7 @@ namespace UltimoRefugio.Scenario
             foreach (var entity in scene.Entities.Where(e => e.Exists()))
             {
                 if (current != null && entity.Handle == current.Handle) entity.MarkAsNoLongerNeeded();
-                else entity.Delete();
+                else if (!(entity is Vehicle moved && Memory.MovedThings.Is(moved))) entity.Delete();
             }
             if (scene.Smoke != 0) Function.Call(Hash.STOP_PARTICLE_FX_LOOPED, scene.Smoke, false);
             _scenes.Remove(key);

@@ -64,6 +64,8 @@ namespace UltimoRefugio.Rivals.Settlement
         // Volcada o de lado: restos de coches que hacen de barricada.
         private static Prop Turned(string name, Vector3 ground, float heading, bool flip)
         {
+            // Un coche de barricada ya no es una carcasa volcada: es un coche real de escenario.
+            if (Scenario.ScenicCars.IsShell(name)) { Scenario.ScenicCars.Offer(ground, heading, name); return null; }
             var model = new Model(name);
             if (!model.IsValid || !model.Request(500)) return null;
             if (ground.DistanceTo2D(Game.Player.Character.Position) < 4f) return null;

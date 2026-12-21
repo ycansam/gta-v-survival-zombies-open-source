@@ -42,9 +42,12 @@ namespace UltimoRefugio.Decor
                 case Density.Town: b.Flora = 70; b.Piles = 3; b.Loose = 4; b.Wrecks = true; b.Growth = 55; b.Trees = 6; b.HighGrowth = 4; b.Debris = true; break;
                 case Density.Road: b.Piles = 1; b.PileChance = 30; b.Loose = 2; b.Growth = 10; b.HighGrowth = 6; break;
                 case Density.Highway: b.Growth = 4; b.HighGrowth = 4; break;
+                case Density.Country: b.Flora = 30; b.Trees = 2; b.Growth = 6; b.HighGrowth = 4; break;
+                case Density.Mountain: b.Flora = 40; b.Trees = 3; b.Growth = 6; b.HighGrowth = 4; break;
             }
+            if (!UltimoRefugio.Diagnostics.Switches.On("campo_montana") && (density == Density.Country || density == Density.Mountain)) { b.Flora = 0; b.Trees = 0; b.Growth = 0; b.HighGrowth = 0; }
             bool city = density == Density.Center || density == Density.Urban || density == Density.Town;
-            b.Meadow = city;
+            b.Meadow = UltimoRefugio.Diagnostics.Switches.On("campo_montana") ? city || density == Density.Country || density == Density.Mountain : city;
             if (city && ParkZones.Contains(at.X, at.Y, DecorSettings.Cell / 2f))
             {
                 b.Park = true;

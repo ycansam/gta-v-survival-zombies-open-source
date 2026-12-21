@@ -3,12 +3,14 @@ namespace UltimoRefugio.Config
     /// <summary>Ajustes del decorado post-apocalíptico (flora, escombros, edificios): se regenera, no se guarda.</summary>
     internal static class DecorSettings
     {
-        public const float Cell = 100f, Show = 380f, Forget = 460f, ShowGrass = 380f, ShowTree = 300f, ShowRubble = 220f;
-        public const int MaxProps = 1100, MaxPerCell = 160, MaxPerBuilding = 20, CreatesPerFrame = 8, DeletesPerFrame = 30, WorldPropCeiling = 6000, MeadowPerCell = 320, MeadowCap = 3000, TreeCap = 60;
-        public const double BudgetMs = 1.5;
+        public const float Cell = 100f, Show = 280f, Forget = 340f, ShowGrass = 210f, ShowTree = 800f, ShowRubble = 300f;
+        /// <summary>Hasta dónde llegan las sombras en cascada (multiplicador sobre el valor del juego).</summary>
+        public const float ShadowReach = 3.5f;
+        public const int MaxProps = 1000, MaxPerCell = 110, MaxPerBuilding = 14, CreatesPerFrame = 5, DeletesPerFrame = 30, WorldPropCeiling = UltimoRefugio.Spawning.PropBudget.Limit, MeadowPerCell = 170, MeadowCap = 1250, TreeCap = 170;
+        public const double BudgetMs = 0.9;
 
-        // Distancia a la que el juego deja de dibujar cada tipo.
-        public const int LodGrass = 130, LodBush = 160, LodTree = 250, LodRubble = 100, LodGrime = 120;
+        // Distancia a la que el juego deja de dibujar cada tipo: el detalle baja con la lejanía (árboles hasta 800 m, escasos con la lejanía).
+        public const int LodGrass = 130, LodBush = 300, LodTree = 800, LodRubble = 250, LodGrime = 220;
 
         public static bool Flora = true, Rubble = true, Buildings = true, RoadGrowth = true, Trees = true, Vines = true, Meadows = true;
 

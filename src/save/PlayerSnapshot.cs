@@ -47,10 +47,10 @@ namespace UltimoRefugio.Saves
             Lines = lines;
         }
 
-        /// <summary>Armas como "hash:munición".</summary>
+        /// <summary>Armas como "hash:munición:accesorios".</summary>
         public static List<string> Weapons(Ped player) => Enum.GetValues(typeof(WeaponHash)).Cast<WeaponHash>().Distinct()
             .Where(w => w != WeaponHash.Unarmed && Function.Call<bool>(Hash.HAS_PED_GOT_WEAPON, player, (uint)w, false))
-            .Select(w => $"{(uint)w}:{Function.Call<int>(Hash.GET_AMMO_IN_PED_WEAPON, player, (uint)w)}").ToList();
+            .Select(w => UltimoRefugio.Weapons.WeaponData.Capture(player, (uint)w).Serialize()).ToList();
 
         public void Restore(Ped player, Dictionary<string, string> data)
         {
@@ -75,12 +75,7 @@ namespace UltimoRefugio.Saves
         public static void GiveWeapons(Ped player, IEnumerable<string> weapons)
         {
             foreach (var entry in weapons)
-            {
-                var parts = entry.Split(':');
-                if (parts.Length != 2 || !uint.TryParse(parts[0], out uint hash) || !int.TryParse(parts[1], out int ammo)) continue;
-                Function.Call(Hash.GIVE_WEAPON_TO_PED, player, hash, ammo, false, false);
-                Function.Call(Hash.SET_PED_AMMO, player, hash, ammo);
-            }
+                UltimoRefugio.Weapons.WeaponData.Parse(entry)?.Give(player, false);
         }
 
         private void RestoreVehicle(Ped player, Dictionary<string, string> data, Vector3 at, float heading)

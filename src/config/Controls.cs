@@ -25,16 +25,24 @@ namespace UltimoRefugio.Config
         public const Keys Immortal = Keys.K;
         public const Keys Debug = Keys.U;
         public const Keys Repair = Keys.O;
+        /// <summary>Apagar y encender el motor del vehículo que conduces.</summary>
+        public const Keys Engine = Keys.Z;
+        /// <summary>Mantener junto a un vehículo, a pie, para hacerlo propio.</summary>
+        public const Keys ClaimCar = Keys.G;
+        /// <summary>Mantener junto al perro en el refugio (teclado) para llamarlo; con mando, mantener la cruceta derecha.</summary>
+        public const Keys DogCall = Keys.Y;
         public const Keys DayNight = Keys.F6;
         /// <summary>Decorado: cambia de capa; Mayús = re-verificar modelos; Ctrl = anotar la posición como edificio.</summary>
         public const Keys Decor = Keys.F7;
+        /// <summary>Depuración: cicla el aspecto del perro y lo guarda en perro.txt.</summary>
+        public const Keys DogLook = Keys.OemPeriod;
         // F4 (consola) e Insert (recargar) están cogidas por ScriptHookVDotNet.ini.
 
         // Mando
         public const Pad PadInteract = Pad.Context;            // cruceta derecha; mantener = refugio
-        public const Pad PadSaveOnFoot = Pad.Detonate;         // cruceta izquierda, mantener
-        public const Pad PadSaveInCar = Pad.VehicleRadioWheel; // la misma, en vehículo
+        public const Pad PadBag = Pad.FrontendDown;            // cruceta abajo: mochila (sin comprobar si el juego la usa)
         public const Pad PadHeadlights = Pad.VehicleHeadlight; // cruceta derecha, en vehículo
+        public const Pad PadEngine = Pad.Duck;                 // en desuso: el motor va en mantener la cruceta de los faros
         public const Pad PadMenu = Pad.Phone;                  // cruceta arriba (el móvil queda anulado)
 
         /// <summary>Probar los autobuses de la entrada; con Mayús, cambiar el tipo de entrada.</summary>

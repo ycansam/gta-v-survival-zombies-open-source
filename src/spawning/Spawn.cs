@@ -56,10 +56,28 @@ namespace UltimoRefugio.Spawning
             return height != 0f;
         }
 
+        /// <summary>
+        /// Altura del terreno lejano, donde aún no hay colisión cargada: el mapa de alturas del juego. Se toma el punto más bajo de
+        /// cinco muestras para que un tejado suelto no suba el árbol; falso si no hay dato.
+        /// </summary>
+        public static bool FarGround(float x, float y, out Vector3 grounded)
+        {
+            float low = float.MaxValue;
+            foreach (var (dx, dy) in new[] { (0f, 0f), (8f, 0f), (-8f, 0f), (0f, 8f), (0f, -8f) })
+            {
+                float z = Function.Call<float>((Hash)0x29C24BFBED8AB8FB, x + dx, y + dy) /* GET_HEIGHTMAP_TOP_Z_FOR_POSITION */;
+                if (z < -40f || z > 1200f) { grounded = Vector3.Zero; return false; }
+                if (z < low) low = z;
+            }
+            grounded = new Vector3(x, y, low);
+            return true;
+        }
+
         /// <summary>Objeto alargado apoyado en el suelo de todo su largo; nulo si no hay suelo o no se puede.</summary>
         public static Prop Standing(string name, Vector3 position, float heading)
         {
             if (position.DistanceTo2D(Game.Player.Character.Position) < 4f) return null;
+            if (Scenario.ScenicCars.IsShell(name)) { Scenario.ScenicCars.Offer(position, heading, name); return null; }
             var model = new Model(name);
             if (!model.IsValid || !model.Request(500)) return null;
             var min = new OutputArgument();
@@ -74,6 +92,7 @@ namespace UltimoRefugio.Spawning
             foreach (var at in new[] { position, position - along, position + along })
                 if (Ground(at, out var ground) && System.Math.Abs(ground.Z - position.Z) < 3f) floor = System.Math.Min(floor, ground.Z);
             if (floor == float.MaxValue) return null;
+            UltimoRefugio.Diagnostics.Breadcrumb.Step("crear prop (Spawn.Standing) m=" + model.Hash + " en " + position);
             var prop = World.CreatePropNoOffset(model, new Vector3(position.X, position.Y, floor - low.Z - 0.05f), false);
             model.MarkAsNoLongerNeeded();
             if (prop == null) return null;
@@ -87,8 +106,11 @@ namespace UltimoRefugio.Spawning
         {
             // Nada se materializa encima del jugador.
             if (position.DistanceTo2D(Game.Player.Character.Position) < 4f) return null;
+            // Las carcasas de coche son coches reales de escenario (ScenicCars), no props.
+            if (Scenario.ScenicCars.IsShell(name)) { Scenario.ScenicCars.Offer(position, heading, name); return null; }
             var model = new Model(name);
             if (!model.IsValid || !model.Request(500)) return null;
+            UltimoRefugio.Diagnostics.Breadcrumb.Step("crear prop (Spawn.Prop) " + name + " en " + position);
             var prop = World.CreateProp(model, position, false, true);
             model.MarkAsNoLongerNeeded();
             if (prop == null) return null;

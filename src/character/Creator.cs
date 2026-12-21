@@ -2,6 +2,7 @@ using System.Linq;
 using GTA;
 using GTA.Math;
 using GTA.Native;
+using UltimoRefugio.Companion;
 using UltimoRefugio.Menus;
 
 namespace UltimoRefugio.Character
@@ -12,9 +13,14 @@ namespace UltimoRefugio.Character
         private readonly Wardrobe _wardrobe;
         private readonly Panel _panel = new Panel();
         private Camera _camera;
+        private readonly DogPreview _dog;
         private Look _look;
 
-        public Creator(Wardrobe wardrobe) => _wardrobe = wardrobe;
+        public Creator(Wardrobe wardrobe, DogPreview dog)
+        {
+            _wardrobe = wardrobe;
+            _dog = dog;
+        }
 
         public bool IsOpen => _look != null;
 
@@ -33,20 +39,24 @@ namespace UltimoRefugio.Character
             var player = Game.Player.Character;
             Function.Call(Hash.DISABLE_ALL_CONTROL_ACTIONS, 0);
             player.IsInvincible = true;
-            int rows = Look.Fields.Length + 2;
+            // Filas: campos del aspecto, el aspecto del perro y los dos botones.
+            int dogRow = Look.Fields.Length;
+            int rows = dogRow + 3;
             int step = _panel.Navigate(rows);
-            if (step != 0 && _panel.Selected < Look.Fields.Length)
+            _dog.Update(player);
+            if (step != 0 && _panel.Selected < dogRow)
             {
                 _look.Change(_panel.Selected, step);
                 _wardrobe.Wear(_look);
                 Aim();
             }
+            else if (step != 0 && _panel.Selected == dogRow) _dog.Change(step);
             var lines = Look.Fields.Select((name, i) => $"{name}:   < {_look.Describe(i)} >")
-                .Concat(new[] { "Empezar con este personaje", "Jugar con el personaje de la historia" }).ToList();
+                .Concat(new[] { $"Perro:   < {_dog.Describe()} >", "Empezar con este personaje", "Jugar con el personaje de la historia" }).ToList();
             _panel.Draw("Crea tu superviviente", lines,
-                new[] { "Arriba/abajo: elegir   Izquierda/derecha: cambiar   A o Enter: confirmar" }, 60f);
-            if (!Panel.Accepted || _panel.Selected < Look.Fields.Length) return false;
-            _look.Custom = _panel.Selected == Look.Fields.Length;
+                new[] { $"Arriba/abajo: elegir   Izquierda/derecha: cambiar   {UltimoRefugio.Ui.InputGlyphs.Accept}: confirmar" }, 60f);
+            if (!Panel.Accepted || _panel.Selected <= dogRow) return false;
+            _look.Custom = _panel.Selected == dogRow + 1;
             _wardrobe.Wear(_look);
             Close();
             return true;
@@ -56,6 +66,7 @@ namespace UltimoRefugio.Character
         {
             if (_look == null) return;
             _look = null;
+            _dog.Close();
             Function.Call(Hash.RENDER_SCRIPT_CAMS, false, true, 500, true, false);
             _camera?.Delete();
             _camera = null;

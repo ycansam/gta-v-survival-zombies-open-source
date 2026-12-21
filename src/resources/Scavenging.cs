@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using GTA;
 using GTA.Math;
+using UltimoRefugio.Bag;
 using UltimoRefugio.Config;
 using UltimoRefugio.Spawning;
 using UltimoRefugio.Survivors;
@@ -19,7 +20,8 @@ namespace UltimoRefugio.Resources
             switch (kind)
             {
                 case LootKind.Comida: return new[] { "prop_cs_shopping_bag", "prop_cs_cardbox_01", Fallback };
-                case LootKind.Medicinas: return new[] { "prop_ld_health_pack", "prop_cs_cardbox_01" };
+                case LootKind.Medicinas:
+                case LootKind.Hospital: return new[] { "prop_ld_health_pack", "prop_cs_cardbox_01" };
                 case LootKind.Materiales: return new[] { "prop_tool_box_04", "prop_cs_cardbox_01" };
                 default: return new[] { "prop_box_guncase_01a", Fallback };
             }
@@ -30,11 +32,13 @@ namespace UltimoRefugio.Resources
         private readonly List<Blip> _zoneBlips = new List<Blip>();
         private readonly Inventory _inventory;
         private readonly Community _community;
+        private readonly Items.WorldItems _world;
 
         private readonly Dictionary<int, LootZone> _zones = new Dictionary<int, LootZone>();
 
-        public Scavenging(Inventory inventory, Community community)
+        public Scavenging(Inventory inventory, Community community, Items.WorldItems world)
         {
+            _world = world;
             for (int i = 0; i < LootSettings.Zones.Count; i++) _zones[i] = LootSettings.Zones[i];
             _inventory = inventory;
             _community = community;
@@ -59,6 +63,7 @@ namespace UltimoRefugio.Resources
             foreach (var zone in LootSettings.Zones)
             {
                 var blip = World.CreateBlip(zone.Position);
+                Diagnostics.Discovery.Track(blip, zone.Position);
                 blip.Sprite = BlipSprite.Standard;
                 blip.Color = Colour(zone.Kind);
                 blip.Scale = 0.6f;
@@ -87,16 +92,21 @@ namespace UltimoRefugio.Resources
 
         public bool InReach(Ped player) => Reachable(player) >= 0;
 
-        public void Loot(Ped player)
+        /// <summary>Dónde está la caja a mano, para el aviso flotante.</summary>
+        public Vector3 PromptAt(Ped player) { int id = Reachable(player); return id < 0 ? player.Position : _crates[id].Prop.Position + new Vector3(0f, 0f, 0.8f); }
+
+        public void Loot(Ped player, LootMenu menu)
         {
             int id = Reachable(player);
             if (id < 0) return;
-            string loot = LootTable.Give(_zones[id / 100].Kind, player, _inventory);
+            var crate = _crates[id].Prop.Position;
+            var stacks = LootTable.Give(_zones[id / 100].Kind, player, out string note);
             // Un saqueador encuentra además materiales.
             if (_community.Has(Skill.Saqueador)) _inventory.Materials += 1;
             _emptyUntil[id] = Game.GameTime + LootSettings.RefillMs;
             Remove(id);
-            GTA.UI.Notification.Show($"Has encontrado {loot}.");
+            if (stacks.Count == 0) { GTA.UI.Notification.Show(note ?? "La caja estaba vacía."); return; }
+            menu.Open($"Caja: {_zones[id / 100].Kind}", crate, stacks.Select(LootEntry.Of), note);
         }
 
         public void Clear()
@@ -136,6 +146,7 @@ namespace UltimoRefugio.Resources
         private void Remove(int id)
         {
             var (prop, blip) = _crates[id];
+            UltimoRefugio.Diagnostics.Breadcrumb.Step("quitar caja " + id);
             if (blip.Exists()) blip.Delete();
             if (prop.Exists()) prop.Delete();
             _crates.Remove(id);
@@ -146,7 +157,8 @@ namespace UltimoRefugio.Resources
             switch (kind)
             {
                 case LootKind.Comida: return BlipColor.Green;
-                case LootKind.Medicinas: return BlipColor.White;
+                case LootKind.Medicinas:
+                case LootKind.Hospital: return BlipColor.White;
                 case LootKind.Armas:
                 case LootKind.Policia:
                 case LootKind.Militar: return BlipColor.Orange;

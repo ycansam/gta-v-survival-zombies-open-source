@@ -3,7 +3,7 @@ namespace UltimoRefugio.Config
     internal static class NeedsSettings
     {
         /// <summary>Los depósitos no se gastan; en falso vuelven las garrafas y gasolineras.</summary>
-        public static readonly bool InfiniteFuel = true;
+        public static readonly bool InfiniteFuel = false;
 
         // Minutos que tarda cada barra en vaciarse estando solo.
         public const float FoodMinutes = 18f;
@@ -18,7 +18,6 @@ namespace UltimoRefugio.Config
         public const float FullTankSeconds = 600f;
         public const float CanAmount = 40f;
         public const float StationAmount = 60f;
-        public const int StationCooldownMs = 600000;
         public const float StationRadius = 14f;
         public const float RefuelReach = 3.5f;
     }

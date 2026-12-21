@@ -39,16 +39,12 @@ namespace UltimoRefugio.Config
             new Outpost("Base militar: pistas de Zancudo", true, -2100f, 3100f, 33f, false, Tier.Aerodromo),
             new Outpost("Base militar: estadio", true, -250f, -2000f, 30f, false, Tier.Base),
             new Outpost("Base militar: puerto", true, 500f, -3050f, 6f, false, Tier.Base),
-            // Salidas de la ciudad
+            // Salidas de la ciudad (reducidas a la mitad: quedan 3 controles y 2 campamentos civiles)
             new Outpost("Control militar: costa oeste", true, -2180f, -350f, 13f, true),
             new Outpost("Control militar: autopista norte", true, 1720f, 1350f, 86f, true),
-            new Outpost("Control militar: autopista este", true, 2540f, 380f, 108f, true),
-            new Outpost("Control militar: colinas", true, -1890f, 790f, 139f, true),
             new Outpost("Control militar: Sandy Shores", true, 2050f, 3000f, 45f, true),
             new Outpost("Campamento del centro", false, -75f, -820f, 36f),
             new Outpost("Campamento del desierto", false, 1390f, 3610f, 35f),
-            new Outpost("Campamento de Paleto", false, -440f, 6020f, 31f),
-            new Outpost("Campamento de Del Perro", false, -1150f, -520f, 33f),
         };
     }
 }

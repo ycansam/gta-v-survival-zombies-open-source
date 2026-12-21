@@ -22,3 +22,4 @@
 ## Sin apariciones en la cara ni parpadeos
 - Restos, decorado, coches aparcados y cajas no se crean a menos de 90 m si se están mirando (`Spawn.InFace`).
 - El HUD, avisos, luces y tráfico a cero se aplican desde `menu/FrameOverlay.cs`: cargar modelos detiene el script principal.
+- Decorado lejano (`src/decor/`, `DecorSettings.cs`): vegetación por bioma ([vegetacion](../vegetacion/CLAUDE.md)); árboles hasta 800 m (LOD 800), escombros y enredaderas 300 m, arbustos 300, hierba 210 (LOD 130). Los árboles se aclaran con la lejanía (uno de cada n pasada la franja de 250 m, `DecorSource.Thin`). Sin colisión cargada a más de 220 m, el árbol se apoya en el mapa de alturas del juego (`Spawn.FarGround`, mínimo de 5 muestras, hundido 0,5 m) y se corrige al acercarse. Las sombras en cascada se alargan con `ShadowReach`. Topes: decorado 1000 (`MaxProps`), praderas 1250. Tope de objetos del mundo 1900 (`PropBudget`): el juego cae con 2300.

@@ -12,6 +12,10 @@ namespace UltimoRefugio.Infected
         private const float DaySight = 32f, NightSight = 43f, CuriousSight = 1.5f;
         private const float HalfView = 0.57f;
 
+        /// <summary>Hasta dónde te ven ahora (sin obstáculos, de frente), sin pasar de la correa.</summary>
+        public static float SightRange(Ped player) =>
+            System.Math.Min((Night.Is ? NightSight : DaySight) * Presence.SightFactor(player), Leash.Reach(player, Night.Is));
+
         /// <param name="quiet">Solo le ha notado de cerca: no da la voz a los demás.</param>
         public Ped Prey(InfectedPed hunter, Ped player, IReadOnlyList<Ped> survivors, Attention attention, out bool quiet)
         {
@@ -26,19 +30,23 @@ namespace UltimoRefugio.Infected
             {
                 if (!candidate.Exists() || candidate.IsDead || Config.SafeZones.Contains(candidate.Position)) continue;
                 float distance = hunter.Ped.Position.DistanceTo(candidate.Position);
+                // Alertado: ya sabe que hay alguien dentro del vehículo (lo golpeó o lo tenía encima).
+                bool aware = candidate.Handle == player.Handle && distance <= AlertedSet.PreyRange && AlertedSet.Is(hunter.Ped.Handle) && candidate.IsInVehicle();
+                // Con el motor apagado y cristales sanos no ven dentro del vehículo.
+                if (!aware && VehicleConcealment.Unseen(candidate)) continue;
                 if (distance > Leash.Reach(candidate, night)) continue;
                 float cost = attention.Cost(candidate, hunter.Target, distance);
                 if (cost >= bestCost) continue;
                 // Ciego (el jugador acaba de bajarse del coche): solo lo nota muy cerca o si lo tiene casi encima.
                 bool blind = trail.Blind && candidate.Handle == player.Handle;
-                float range = sight * Presence.SightFactor(candidate);
+                float range = System.Math.Min(sight * Presence.SightFactor(candidate), VehicleConcealment.SightCap(candidate));
                 bool close = distance <= (blind ? 3f : Presence.NoticeRadius(candidate));
                 bool seen = Sees(hunter.Ped, candidate, distance, blind ? System.Math.Min(range, 6f) : range);
                 bool heard = distance <= Attention.ShotReach && attention.Shooting(candidate);
                 bool touch = candidate.Handle == player.Handle && distance <= Trail.Touch;
-                if (!seen && !close && !heard && !touch) continue;
+                if (!seen && !close && !heard && !touch && !aware) continue;
                 // Solo "notarlo" (sin verlo) da una pista con error; verlo, tocarlo o recibir un disparo, la posición exacta.
-                bool sure = seen || heard || touch || candidate.Handle != player.Handle;
+                bool sure = seen || heard || touch || aware || candidate.Handle != player.Handle;
                 quiet = !seen && !heard;
                 best = candidate;
                 bestCost = cost;
@@ -55,14 +63,16 @@ namespace UltimoRefugio.Infected
             quiet = false;
             // Hace un momento que lo vio: sigue su rastro un rato; sin verlo, solo hasta donde lo vio.
             var last = hunter.Target;
-            return last != null && last.Exists() && !last.IsDead && !Config.SafeZones.Contains(last.Position) && last.Handle == trail.For && (trail.Fresh || Perch.Above(hunter.Ped, last))
+            return last != null && last.Exists() && !last.IsDead && !Config.SafeZones.Contains(last.Position) && last.Handle == trail.For && !VehicleConcealment.Unseen(last, hunter.Ped.Handle) && (trail.Fresh || Perch.Above(hunter.Ped, last))
                 && hunter.Ped.Position.DistanceTo(last.Position) < Leash.Reach(last, night) ? last : null;
         }
 
         private static IEnumerable<Ped> Candidates(Ped player, IReadOnlyList<Ped> survivors)
         {
             yield return player;
-            foreach (var survivor in survivors) yield return survivor;
+            // El perro compañero nunca es presa ni estímulo: ni vista ni oído.
+            foreach (var survivor in survivors)
+                if (!UltimoRefugio.Companion.DogIdentity.Is(survivor)) yield return survivor;
         }
 
         private static bool Sees(Ped hunter, Ped target, float distance, float range)

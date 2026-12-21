@@ -11,6 +11,7 @@ namespace UltimoRefugio.Survivors
     internal sealed class Companions
     {
         private readonly Dictionary<Member, Ped> _peds = new Dictionary<Member, Ped>();
+        private readonly List<Ped> _leaving = new List<Ped>();
         private readonly Community _community;
         private readonly Factions _factions;
 
@@ -44,6 +45,54 @@ namespace UltimoRefugio.Survivors
             GTA.UI.Notification.Show($"{member.Name} ({member.Skill}) se une al grupo.");
         }
 
+        /// <summary>El compañero con cuerpo más cercano al jugador dentro del alcance, o nulo.</summary>
+        public (Member Member, Ped Ped)? Nearest(Ped player, float reach)
+        {
+            (Member, Ped)? best = null;
+            float bestDistance = reach;
+            foreach (var pair in _peds)
+            {
+                if (!pair.Value.Exists() || pair.Value.IsDead) continue;
+                float d = pair.Value.Position.DistanceTo(player.Position);
+                if (d < bestDistance) { bestDistance = d; best = (pair.Key, pair.Value); }
+            }
+            return best;
+        }
+
+        /// <summary>Lo suelta del grupo y de la comunidad (deja libre su plaza) y lo manda lejos andando.</summary>
+        public void Dismiss(Ped player, Member member)
+        {
+            _community.Dismiss(member);
+            if (!_peds.TryGetValue(member, out var ped)) return;
+            _peds.Remove(member);
+            if (!ped.Exists()) return;
+            Function.Call(Hash.REMOVE_PED_FROM_GROUP, ped);
+            ped.Task.ClearAll();
+            var away = ped.Position - player.Position;
+            away.Z = 0f;
+            if (away.Length() < 0.5f) away = player.ForwardVector;
+            away.Normalize();
+            var goal = ped.Position + away * 250f;
+            Function.Call(Hash.TASK_FOLLOW_NAV_MESH_TO_COORD, ped, goal.X, goal.Y, goal.Z, 1f, -1, 1f, 0, 0f);
+            ped.MarkAsNoLongerNeeded();
+            _leaving.Add(ped);
+        }
+
+        /// <summary>Quien fue despedido se borra al estar lejos y fuera de vista (o tras un rato largo andando).</summary>
+        public void TickLeaving(Ped player)
+        {
+            for (int i = _leaving.Count - 1; i >= 0; i--)
+            {
+                var ped = _leaving[i];
+                if (!ped.Exists()) { _leaving.RemoveAt(i); continue; }
+                if (ped.Position.DistanceTo(player.Position) > 120f && !ped.IsOnScreen)
+                {
+                    ped.Delete();
+                    _leaving.RemoveAt(i);
+                }
+            }
+        }
+
         public void Prune()
         {
             foreach (var pair in _peds.Where(p => !p.Value.Exists() || p.Value.IsDead).ToList())
@@ -59,6 +108,8 @@ namespace UltimoRefugio.Survivors
         {
             foreach (var ped in _peds.Values.Where(p => p.Exists())) ped.Delete();
             _peds.Clear();
+            foreach (var ped in _leaving.Where(p => p.Exists())) ped.Delete();
+            _leaving.Clear();
         }
 
         private void Follow(Ped player, Member member, Ped ped)

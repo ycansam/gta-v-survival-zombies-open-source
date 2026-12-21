@@ -4,38 +4,27 @@ using GTA.Native;
 
 namespace UltimoRefugio.Menus
 {
-    internal enum MenuChoice { None, Save, Load, Customize, NewGame, Bag }
+    internal enum MenuChoice { None, Save, Load, Customize, NewGame, Bag, PersonalCar, DogToRefuge, Help }
 
-    /// <summary>Ayuda con todos los controles y las acciones de partida.</summary>
+    /// <summary>Menú de partida (cruceta arriba o H): acciones, confirmaciones y ayuda de controles.</summary>
     internal sealed class GameMenu
     {
-        private static readonly string[] Rows =
-            { "Seguir jugando", "Guardar partida", "Cargar última partida", "Cambiar personaje", "Nueva partida", "Abrir la mochila" };
-        private static readonly string[] Help =
-        {
-            "MANDO                                         TECLADO",
-            "Cruceta derecha: actuar                       E",
-            "  (saquear, registrar, reclutar, repostar, quemar nido)",
-            "Mantener cruceta derecha: fijar/mejorar       B fijar, N mejorar",
-            "  el refugio",
-            "Mantener cruceta izquierda: guardar           F5 guardar, F9 cargar",
-            "Cruceta arriba: este menú                     H",
-            "                                              F10 apagar el mod",
-            "                                              I mochila",
-            "Mapa: verde comida, blanco medicinas, naranja armas, morado materiales,",
-            "rojo nidos y enemigos, azul militares, amarillo campamentos.",
-        };
+        private enum Screen { Main, Confirm, Help }
 
-        private readonly Panel _panel = new Panel();
-        private bool _confirmingNewGame;
+        private readonly Panel _nav = new Panel();
+        private readonly HoldConfirm _hold = new HoldConfirm();
+        private Screen _screen;
+        private MenuRow _pending;
 
         public bool IsOpen { get; private set; }
 
         public void Toggle()
         {
             IsOpen = !IsOpen;
-            _confirmingNewGame = false;
-            _panel.Reset();
+            _screen = Screen.Main;
+            _pending = null;
+            _nav.Reset();
+            _hold.Reset();
         }
 
         public MenuChoice Update()
@@ -49,19 +38,55 @@ namespace UltimoRefugio.Menus
                 return MenuChoice.None;
             }
             Function.Call(Hash.DISABLE_ALL_CONTROL_ACTIONS, 0);
-            _panel.Navigate(Rows.Length);
-            var rows = (string[])Rows.Clone();
-            if (_confirmingNewGame) rows[4] = "¿Seguro? Pulsa otra vez: se borra la partida actual";
-            _panel.Draw("Último Refugio - Ayuda", rows, Help);
-            if (Panel.Cancelled) Toggle();
-            if (!IsOpen || !Panel.Accepted) return MenuChoice.None;
-
-            var choice = (MenuChoice)_panel.Selected;
-            if (choice == MenuChoice.NewGame && !_confirmingNewGame)
+            switch (_screen)
             {
-                _confirmingNewGame = true;
+                case Screen.Confirm: return UpdateConfirm();
+                case Screen.Help:
+                    GameMenuView.DrawHelp(ControlsHelp.Lines);
+                    if (Panel.Cancelled || Panel.Accepted) _screen = Screen.Main;
+                    return MenuChoice.None;
+                default: return UpdateMain();
+            }
+        }
+
+        private MenuChoice UpdateMain()
+        {
+            _nav.Navigate(MenuRows.All.Length);
+            GameMenuView.DrawMain(_nav.Selected);
+            if (Panel.Cancelled)
+            {
+                Toggle();
                 return MenuChoice.None;
             }
+            if (!Panel.Accepted) return MenuChoice.None;
+            var row = MenuRows.All[_nav.Selected];
+            if (row.Choice == MenuChoice.Help) _screen = Screen.Help;
+            else if (row.ConfirmText != null)
+            {
+                _pending = row;
+                _screen = Screen.Confirm;
+                _hold.Reset();
+            }
+            else
+            {
+                Toggle();
+                return row.Choice;
+            }
+            return MenuChoice.None;
+        }
+
+        private MenuChoice UpdateConfirm()
+        {
+            bool down = Function.Call<bool>(Hash.IS_DISABLED_CONTROL_PRESSED, 0, (int)GTA.Control.FrontendAccept);
+            bool done = _hold.Update(down);
+            GameMenuView.DrawConfirm(_pending, _hold.Progress);
+            if (Panel.Cancelled)
+            {
+                _screen = Screen.Main;
+                return MenuChoice.None;
+            }
+            if (!done) return MenuChoice.None;
+            var choice = _pending.Choice;
             Toggle();
             return choice;
         }

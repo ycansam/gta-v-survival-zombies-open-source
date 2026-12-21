@@ -13,7 +13,7 @@ namespace UltimoRefugio.Camps
     // Los tres primeros los usa el mercado de campamento por posición: los nuevos, siempre al final.
     internal enum Stall { Armas, Comida, Trueque, Bar, Verduras, Farmacia, Chatarra }
 
-    /// <summary>Compraventa en los puestos del campamento; la moneda son los materiales.</summary>
+    /// <summary>Compraventa en los puestos del campamento; la moneda son los objetos: cada uno vale lo que dice su ficha y los raros valen más.</summary>
     internal sealed class TradeMenu
     {
         private const float Reach = 3f;
@@ -21,11 +21,14 @@ namespace UltimoRefugio.Camps
         private sealed class Deal
         {
             public string Label;
-            /// <summary>Materiales que cuesta; negativo si te pagan.</summary>
+            /// <summary>Valor en objetos que cuesta; negativo si te pagan (en chatarra).</summary>
             public int Price;
             /// <summary>Entrega lo comprado o retira lo vendido; falso si no se puede.</summary>
             public Func<Ped, bool> Do;
         }
+
+        /// <summary>Lo fija el arranque: deja al día la vida que el mod lleva de cada vehículo.</summary>
+        public static Action<Vehicle> Repaired { get; set; } = v => { };
 
         private readonly Inventory _inventory;
         private readonly Panel _panel = new Panel();
@@ -71,7 +74,7 @@ namespace UltimoRefugio.Camps
             Function.Call(Hash.DISABLE_ALL_CONTROL_ACTIONS, 0);
             _panel.Navigate(_deals.Count);
             var rows = _deals.Select(d => d.Price > 0 ? $"{d.Label}   (-{d.Price})" : $"{d.Label}   (+{-d.Price})").ToList();
-            var info = new List<string> { $"Materiales: {_inventory.Materials}", "Aceptar: cerrar trato    Cancelar: salir" };
+            var info = new List<string> { $"Valor de tus objetos: {_inventory.Wealth}  (se paga con lo más barato)", $"{UltimoRefugio.Ui.InputGlyphs.Accept}: cerrar trato    {UltimoRefugio.Ui.InputGlyphs.Cancel}: salir" };
             if (_left != null) info.Insert(1, $"Existencias del camión: {_left()}");
             _panel.Draw(_title ?? Title(_stall), rows, info);
             if (Panel.Cancelled || _valid != null && !_valid() || player.Position.DistanceTo2D(_front) > Reach || player.IsDead) Close();
@@ -80,13 +83,14 @@ namespace UltimoRefugio.Camps
 
         private void Strike(Deal deal, Ped player)
         {
-            if (deal.Price > _inventory.Materials)
-                Notification.Show($"Faltan {deal.Price - _inventory.Materials} materiales.");
+            if (deal.Price > _inventory.Wealth)
+                Notification.Show($"Te faltan {deal.Price - _inventory.Wealth} de valor en objetos.");
             else if (deal.Price > 0 && _left != null && _left() <= 0) Notification.Show("El camión se ha quedado sin existencias.");
             else if (!deal.Do(player)) Notification.Show("No puedes hacer ese trato ahora.");
             else
             {
-                _inventory.Materials -= deal.Price;
+                if (deal.Price > 0) _inventory.Pay(deal.Price);
+                else _inventory.Materials += -deal.Price;
                 if (deal.Price > 0) _use?.Invoke();
                 Notification.Show("Trato hecho.");
             }
@@ -132,6 +136,9 @@ namespace UltimoRefugio.Camps
             };
             if (stall == Stall.Farmacia) return new List<Deal>
             {
+                new Deal { Label = "Analgésicos (1)", Price = 4, Do = p => Give("painkillers") },
+                new Deal { Label = "Botiquín (1)", Price = 14, Do = p => Give("medkit") },
+                new Deal { Label = "Antibióticos (1)", Price = 30, Do = p => Give("antibiotics") },
                 Buy("Vendas (1 medicina)", 4, p => i.Medicine++),
                 Buy("Botiquín (3 medicinas)", 10, p => i.Medicine += 3),
                 new Deal { Label = "Cura completa", Price = 3, Do = p => Heal(p, p.MaxHealth) },
@@ -139,6 +146,11 @@ namespace UltimoRefugio.Camps
             };
             if (stall == Stall.Chatarra) return new List<Deal>
             {
+                new Deal { Label = "Reparar el vehículo", Price = 4, Do = Repair },
+                new Deal { Label = "Blindaje de chapa (aguanta mucho más a los infectados)", Price = 20, Do = Armour },
+                new Deal { Label = "Protecciones: ruedas y cristales reforzados", Price = 12, Do = Protect },
+                new Deal { Label = "Pintura apocalíptica (óxido y barro)", Price = 3, Do = Weather },
+                new Deal { Label = "Comprar una camioneta apocalíptica", Price = 45, Do = BuyTruck },
                 torch,
                 Buy("Bidón de gasolina", 3, p => i.Fuel++),
                 new Deal { Label = "Chapas de blindaje (chaleco)", Price = 6, Do = p => { if (p.Armor >= 50) return false; p.Armor = 50; return true; } },
@@ -177,6 +189,64 @@ namespace UltimoRefugio.Camps
 
         private static Deal Trade(string label, int price, Func<bool> has, Action take) =>
             new Deal { Label = label, Price = price, Do = p => { if (!has()) return false; take(); return true; } };
+
+        private bool Give(string id) => _inventory.Slots.TryAdd(new Items.ItemStack(Items.ItemCatalog.Get(id)));
+
+        private static Vehicle Garage(Ped player) =>
+            player.CurrentVehicle ?? World.GetClosestVehicle(player.Position, 8f);
+
+        private static bool Repair(Ped player)
+        {
+            var vehicle = Garage(player);
+            if (vehicle == null) return false;
+            Function.Call(Hash.SET_VEHICLE_FIXED, vehicle);
+            Function.Call(Hash.SET_VEHICLE_DEFORMATION_FIXED, vehicle);
+            Repaired(vehicle);
+            return true;
+        }
+
+        private static bool Armour(Ped player)
+        {
+            var vehicle = Garage(player);
+            if (vehicle == null || Vehicles.VehicleDamage.Reinforced.Contains(vehicle.Handle)) return false;
+            Vehicles.VehicleDamage.Reinforced.Add(vehicle.Handle);
+            Function.Call(Hash.SET_VEHICLE_MOD_KIT, vehicle, 0);
+            Function.Call(Hash.SET_VEHICLE_MOD, vehicle, 16, 2, false);
+            return true;
+        }
+
+        private static bool Protect(Ped player)
+        {
+            var vehicle = Garage(player);
+            if (vehicle == null) return false;
+            Function.Call(Hash.SET_VEHICLE_TYRES_CAN_BURST, vehicle, false);
+            Function.Call(Hash.SET_VEHICLE_WHEELS_CAN_BREAK, vehicle, false);
+            return true;
+        }
+
+        private static bool Weather(Ped player)
+        {
+            var vehicle = Garage(player);
+            if (vehicle == null) return false;
+            Function.Call(Hash.SET_VEHICLE_CUSTOM_PRIMARY_COLOUR, vehicle, 110, 70, 40);
+            Function.Call(Hash.SET_VEHICLE_CUSTOM_SECONDARY_COLOUR, vehicle, 60, 55, 50);
+            Function.Call(Hash.SET_VEHICLE_DIRT_LEVEL, vehicle, 13f);
+            return true;
+        }
+
+        private bool BuyTruck(Ped player)
+        {
+            var model = new Model("rebel");
+            if (!model.IsValid || !model.Request(1500)) return false;
+            var at = _front + new Vector3(0f, 0f, 0.5f) + player.ForwardVector * 5f;
+            var vehicle = World.CreateVehicle(model, at, player.Heading);
+            model.MarkAsNoLongerNeeded();
+            if (vehicle == null) return false;
+            vehicle.IsPersistent = true;
+            Function.Call(Hash.SET_VEHICLE_CUSTOM_PRIMARY_COLOUR, vehicle, 95, 70, 50);
+            Function.Call(Hash.SET_VEHICLE_DIRT_LEVEL, vehicle, 11f);
+            return true;
+        }
 
         private static bool Firearm(Weapon weapon) => weapon.Hash != WeaponHash.Unarmed && weapon.MaxAmmoInClip > 0;
 

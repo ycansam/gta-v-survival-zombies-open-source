@@ -8,8 +8,9 @@ namespace UltimoRefugio.Decor
     /// <summary>Cómo asentar una pieza creada lejos (ligeramente hundida) cuando el jugador se acerque.</summary>
     internal sealed class Settling
     {
-        public bool Mobile, Flat;
-        public float MinZ;
+        public bool Mobile, Flat, Soft, Far;
+        public float MinZ, Radius, Heading;
+        public GTA.Math.Vector3 Lo, Hi;
     }
 
     /// <summary>Piezas creadas lejos, sin colisión de calle cargada: al acercarse el jugador se apoyan en el suelo real.</summary>
@@ -57,8 +58,14 @@ namespace UltimoRefugio.Decor
 
         private static void Settle(Prop prop, Settling info, Vector3 at)
         {
+            UltimoRefugio.Diagnostics.Breadcrumb.Step("asentar decorado " + prop.Handle);
             prop.IsPositionFrozen = false;
-            if (info.Flat) Function.Call(Hash.PLACE_OBJECT_ON_GROUND_PROPERLY, prop);
+            if (info.Soft)
+            {
+                float ref0 = World.GetGroundHeight(new Vector3(at.X, at.Y, at.Z + 4f));
+                prop.PositionNoOffset = new Vector3(at.X, at.Y, GroundFit.Z(at.X, at.Y, ref0 != 0f ? ref0 : at.Z, info.Heading, info.Lo, info.Hi));
+            }
+            else if (info.Flat) Function.Call(Hash.PLACE_OBJECT_ON_GROUND_PROPERLY, prop);
             else
             {
                 float ground = World.GetGroundHeight(new Vector3(at.X, at.Y, at.Z + 5f));

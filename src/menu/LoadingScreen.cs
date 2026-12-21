@@ -32,7 +32,7 @@ namespace UltimoRefugio.Menus
             if (!_tried)
             {
                 _tried = true;
-                if (System.IO.File.Exists(Picture)) _picture = new CustomSprite(Picture, new SizeF(1138f, 640f), new PointF(71f, 0f));
+                if (UltimoRefugio.Diagnostics.Switches.On("hud_imagenes") && System.IO.File.Exists(Picture)) { UltimoRefugio.Diagnostics.Breadcrumb.Step("crear imagen de pantalla de carga"); _picture = new CustomSprite(Picture, new SizeF(1138f, 640f), new PointF(71f, 0f)); }
             }
             if (_picture == null) return false;
             Function.Call(Hash.SET_SCRIPT_GFX_DRAW_ORDER, 7);

@@ -17,7 +17,9 @@ namespace UltimoRefugio.Infected
         private readonly HitReaction _reaction;
         private const int StaggerMs = 900;
         private readonly ZombieLook _look = new ZombieLook();
-        private bool _hidden, _homeward;
+        private bool _hidden, _homeward, _direct, _wander;
+        private const float WanderRadius = 9f;
+        private const float DirectRange = 10f, RepathDistance = 3f;
         private Vector3 _goal;
         private readonly Idle _idle;
         private bool _ordered;
@@ -78,6 +80,7 @@ namespace UltimoRefugio.Infected
         public bool Curious => _curiosity.Active;
         public int NextScreamAt { get; set; }
         public int NextVoiceAt { get; set; }
+        public int NextPackAt { get; set; }
         public bool JustAttacked { get; set; }
         /// <summary>Lo que sabe de su presa: dónde la vio por última vez.</summary>
         public Trail Trail { get; } = new Trail();
@@ -95,6 +98,7 @@ namespace UltimoRefugio.Infected
             // También se reordena cuando la presa sube o baja de un vehículo.
             var vehicle = target?.CurrentVehicle;
             bool night = Night.Is;
+            bool wander = vehicle != null && VehicleConcealment.Shielded(target, Ped.Handle);
             // Si hace un momento que no ve a su presa (el jugador), va a donde la vio por última vez, no a donde está ahora.
             bool hidden = target != null && target.Handle == Trail.For && vehicle == null && Trail.Hidden && !Perch.Above(Ped, target);
             bool moved = hidden && Trail.LastKnown.DistanceTo(_goal) > Trail.Repath;
@@ -105,7 +109,12 @@ namespace UltimoRefugio.Infected
                 return;
             }
             if (target == null) _perch.Reset();
-            if (_ordered && !changed && _toVehicle == (vehicle != null) && _night == night && _hidden == hidden && !moved)
+            // Solo va directo a la presa si no hay pared entre los dos; si la hay, sigue el navmesh.
+            bool direct = target != null && vehicle == null && !hidden
+                && Ped.Position.DistanceTo(target.Position) < DirectRange && !Walls.Between(Ped.Position, target.Position, Ped);
+            bool repath = target != null && vehicle == null && !hidden && !direct && target.Position.DistanceTo(_goal) > RepathDistance;
+            if (_ordered && !changed && _toVehicle == (vehicle != null) && _night == night && _hidden == hidden && !moved
+                && _direct == direct && !repath && _wander == wander)
             {
                 if (target == null) Calm();
                 return;
@@ -115,6 +124,8 @@ namespace UltimoRefugio.Infected
             float speed = _idle.Dormant ? 3f : night ? System.Math.Min(3f, Kind.Speed * 1.8f) : Kind.Speed;
             _toVehicle = vehicle != null;
             _hidden = hidden;
+            _wander = wander;
+            _direct = direct;
             _ordered = true;
             var lost = Target;
             Target = target;
@@ -142,8 +153,14 @@ namespace UltimoRefugio.Infected
                 _goal = Trail.LastKnown;
                 Function.Call(Hash.TASK_FOLLOW_NAV_MESH_TO_COORD, Ped, _goal.X, _goal.Y, _goal.Z, speed, -1, 1.5f, 0, 0f);
             }
+            else if (wander) Function.Call(Hash.TASK_WANDER_IN_AREA, Ped, vehicle.Position.X, vehicle.Position.Y, vehicle.Position.Z, WanderRadius, 1f, 2f);
             else if (vehicle != null) VehicleAssault.Surround(Ped, vehicle, speed);
-            else Function.Call(Hash.TASK_GO_TO_ENTITY, Ped, target, -1, 0.6f, speed, 1073741824f, 0);
+            else if (direct) Function.Call(Hash.TASK_GO_TO_ENTITY, Ped, target, -1, 0.6f, speed, 1073741824f, 0);
+            else
+            {
+                _goal = target.Position;
+                Function.Call(Hash.TASK_FOLLOW_NAV_MESH_TO_COORD, Ped, _goal.X, _goal.Y, _goal.Z, speed, -1, 0.6f, 0, 0f);
+            }
         }
 
         public void Reorder() => _ordered = false;
@@ -178,11 +195,11 @@ namespace UltimoRefugio.Infected
         }
 
         /// <summary>Ha oído o le ha llegado algo desde ese punto.</summary>
-        public void Investigate(Vector3 at, bool hurry)
+        public void Investigate(Vector3 at, bool hurry, bool loud = false)
         {
             if (IsGone || Target != null) return;
             if (hurry && _idle.Dormant && !_curiosity.Active) Function.Call(Hash.RESET_PED_MOVEMENT_CLIPSET, Ped, 0.3f);
-            _curiosity.Start(at, hurry);
+            _curiosity.Start(at, hurry, loud);
         }
 
         /// <summary>Le ha dado el jugador (a pie o con su coche) desde la última pasada.</summary>
@@ -235,6 +252,8 @@ namespace UltimoRefugio.Infected
         public void Fight()
         {
             if (IsGone || Target == null || !Target.Exists() || Target.IsDead) return;
+            // Con el motor apagado o los cristales tintados no golpean al ocupante ni al coche.
+            if (!VehicleConcealment.Attackable(Target, Ped.Handle)) { _hitAt = 0; return; }
             bool inReach = Target.CurrentVehicle is Vehicle car
                 ? VehicleAssault.InReach(Ped, car)
                 : Ped.Position.DistanceTo(Target.Position) <= InfectedSettings.AttackRange || Perch.Grabbable(Ped, Target);
@@ -299,6 +318,7 @@ namespace UltimoRefugio.Infected
             if (Target.IsInVehicle())
             {
                 _damage.Hit(Target.CurrentVehicle, Ped.Position, Target, damage);
+                if (Target.Handle == Game.Player.Character.Handle) AlertedSet.Hit(this);
                 // Si muere dentro, también se levanta.
                 _bitten = Target;
                 return;

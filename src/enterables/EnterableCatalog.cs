@@ -1,0 +1,88 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using GTA.Math;
+using UltimoRefugio.Config;
+using UltimoRefugio.Items;
+
+namespace UltimoRefugio.Enterables
+{
+    /// <summary>Todos los sitios entrables: la tabla fija, los del catálogo de interiores y las casas halladas por el camino.</summary>
+    internal sealed class EnterableCatalog
+    {
+        private readonly List<EnterableSite> _sites = new List<EnterableSite>();
+        private int _generated;
+
+        public IReadOnlyList<EnterableSite> All => _sites;
+        public int Fixed { get; private set; }
+        public int FromCatalog { get; private set; }
+
+        public EnterableCatalog(string interiorsCsv)
+        {
+            InteriorCatalog.Load(interiorsCsv);
+            foreach (var site in EnterableTable.Build()) Add(site);
+            Fixed = _sites.Count;
+            if (Diagnostics.Switches.On(EnterableSettings.SwitchOnline)) AddCatalog();
+            FromCatalog = _sites.Count - Fixed;
+        }
+
+        public EnterableSite Find(string id) => _sites.FirstOrDefault(s => s.Id == id);
+
+        /// <summary>Una casa nueva hallada por el camino; falso si ya hay una puerta cerca o se llegó al tope.</summary>
+        public bool AddHouse(Vector3 door)
+        {
+            if (_generated >= EnterableSettings.MaxGenerated || _sites.Any(s => s.Door.DistanceTo2D(door) < 8f)) return false;
+            int hash = (int)door.X * 7919 + (int)door.Y;
+            var site = new EnterableSite
+            {
+                Id = $"c{(int)door.X}_{(int)door.Y}", Name = "la casa", Place = LootPlace.Home, Door = door, Generated = true,
+                Quality = 0.1f + 0.4f * (Math.Abs(hash) % 100) / 100f, Infected = 1 + Math.Abs(hash) % 2,
+            };
+            _generated++;
+            return Add(site);
+        }
+
+        private bool Add(EnterableSite site)
+        {
+            if (site.Interior == null && site.Generated)
+            {
+                int hash = site.Id.GetHashCode();
+                site.Interior = Diagnostics.Switches.On(EnterableSettings.SwitchOnline)
+                    ? InteriorCatalog.Shell("vivienda", hash) : InteriorCatalog.Story[Math.Abs(hash) % InteriorCatalog.Story.Length];
+            }
+            _sites.Add(site);
+            return true;
+        }
+
+        // Cada interior del catálogo con puerta es un sitio: el tipo manda el botín y los infectados.
+        private void AddCatalog()
+        {
+            foreach (var def in InteriorCatalog.All.Where(d => d.Playable && d.Door.HasValue))
+            {
+                var (place, quality, infected, label) = Profile(def.Type);
+                var door = def.Door.Value;
+                _sites.Add(new EnterableSite
+                {
+                    Id = def.Id, Name = $"{label} ({def.Name})", Place = place, Quality = quality, Infected = infected,
+                    Door = door, DoorNeedsGround = float.IsNaN(door.Z), Interior = def,
+                });
+            }
+        }
+
+        private static (LootPlace Place, float Quality, int Infected, string Label) Profile(string type)
+        {
+            switch (type)
+            {
+                case "vivienda": return (LootPlace.Home, 0.5f, 2, "vivienda");
+                case "oficina": return (LootPlace.Office, 0.5f, 2, "oficina");
+                case "garaje": return (LootPlace.Garage, 0.4f, 1, "garaje");
+                case "taller": return (LootPlace.Workshop, 0.35f, 1, "taller");
+                case "almacen": return (LootPlace.Workshop, 0.45f, 2, "almacén");
+                case "club": return (LootPlace.Shop, 0.5f, 3, "club");
+                case "casino": return (LootPlace.Shop, 0.7f, 3, "casino");
+                case "banco": return (LootPlace.Office, 0.8f, 3, "banco");
+                default: return (LootPlace.Shop, 0.4f, 2, type);
+            }
+        }
+    }
+}

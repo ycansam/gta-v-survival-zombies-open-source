@@ -55,6 +55,7 @@ namespace UltimoRefugio.Survivors
             foreach (var outpost in OutpostSettings.All)
             {
                 var blip = World.CreateBlip(outpost.Position);
+                Diagnostics.Discovery.Track(blip, outpost.Position);
                 blip.Color = outpost.Military ? BlipColor.Blue : BlipColor.Yellow;
                 blip.Name = outpost.Name;
                 blip.IsShortRange = false;

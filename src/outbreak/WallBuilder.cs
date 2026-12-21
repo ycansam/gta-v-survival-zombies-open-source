@@ -139,6 +139,8 @@ namespace UltimoRefugio.Scenario
         private static void Put(List<Prop> props, string name, Vector3 point, float heading,
             List<(string Name, Vector3 At, float Heading)> pending)
         {
+            // Una carcasa es un coche de escenario: se apunta y no queda pendiente.
+            if (ScenicCars.IsShell(name)) { Place(props, name, point, heading); return; }
             int before = props.Count;
             if (point.DistanceTo2D(Game.Player.Character.Position) >= 4.5f) Place(props, name, point, heading);
             // Lo que falte se apunta: un cerco con huecos no sirve.
@@ -149,6 +151,7 @@ namespace UltimoRefugio.Scenario
         public static void Place(List<Prop> props, string name, Vector3 point, float heading)
         {
             var at = Spawn.Ground(point, out var ground) ? ground : point;
+            if (ScenicCars.IsShell(name)) { ScenicCars.Offer(at, heading, name); return; }
             var prop = Spawn.Standing(name, at, heading) ?? Spawn.Prop(name, at, heading);
             if (prop != null) props.Add(prop);
         }

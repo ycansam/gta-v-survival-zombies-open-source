@@ -1,31 +1,37 @@
 using System.Collections.Generic;
 using System.Linq;
 using GTA;
+using UltimoRefugio.Bag;
+using UltimoRefugio.Items;
 using UltimoRefugio.Spawning;
 using UltimoRefugio.Survivors;
 
 namespace UltimoRefugio.Resources
 {
-    /// <summary>Registrar cadáveres y vehículos abandonados, una vez cada uno.</summary>
+    /// <summary>Registrar cadáveres, una vez cada uno. Los vehículos los gestiona <c>Vehicles.CarWork</c>.</summary>
     internal sealed class Searching
     {
-        private const float BodyReach = 2f, VehicleReach = 3.5f;
+        private const float BodyReach = 2f;
 
         private readonly HashSet<int> _searched = new HashSet<int>();
         private readonly Inventory _inventory;
         private readonly Community _community;
-        private Entity _candidate;
+        private readonly DeathDrops _drops;
+        private Ped _candidate;
 
-        public Searching(Inventory inventory, Community community)
+        public Searching(Inventory inventory, Community community, DeathDrops drops)
         {
+            _drops = drops;
             _inventory = inventory;
             _community = community;
         }
 
         /// <summary>Qué se puede registrar ahora, para el aviso en pantalla.</summary>
         public string Prompt => _candidate == null || !_candidate.Exists() ? null
-            : _candidate is Ped ? "Pulsa ~INPUT_CONTEXT~ para registrar el cadáver"
-            : "Pulsa ~INPUT_CONTEXT~ para registrar el vehículo";
+            : "Pulsa ~INPUT_CONTEXT~ para registrar el cadáver";
+
+        public GTA.Math.Vector3 PromptAt => _candidate == null || !_candidate.Exists() ? GTA.Math.Vector3.Zero
+            : _candidate.Position + new GTA.Math.Vector3(0f, 0f, 0.5f);
 
         public void Update(Ped player)
         {
@@ -33,41 +39,28 @@ namespace UltimoRefugio.Resources
             if (player.IsInVehicle()) return;
             _candidate = World.GetNearbyPeds(player, BodyReach)
                 .FirstOrDefault(p => p.IsHuman && p.IsDead && !_searched.Contains(p.Handle));
-            if (_candidate == null)
-                _candidate = World.GetNearbyVehicles(player, VehicleReach)
-                    .FirstOrDefault(v => v.Driver == null && !_searched.Contains(v.Handle));
         }
 
-        public bool Search(Ped player, int room)
+        public bool Search(Ped player, CorpseMenu menu)
         {
             if (Prompt == null) return false;
-            _searched.Add(_candidate.Handle);
-            bool body = _candidate is Ped;
-            int weapons = _candidate is Ped dead ? Arsenal.Loot(dead, player, room) : 0;
-            if (weapons > 0) GTA.UI.Notification.Show(weapons == 1 ? "Te quedas su arma." : $"Te quedas sus {weapons} armas.");
+            var body = _candidate;
+            _searched.Add(body.Handle);
             _candidate = null;
-            string found = Roll(player, body);
+            // Armas que lleva (Arsenal) y objetos guardados al morir (DeathDrops); nada cae al suelo.
+            var carried = Arsenal.Withdraw(body).Select(w => LootEntry.Gun(w, Spawn.Next(8, 31))).ToList();
+            var entries = carried.Concat(_drops.Take(body.Handle)).ToList();
             if (_community.Has(Skill.Saqueador)) _inventory.Materials += 1;
-            GTA.UI.Notification.Show(found == null ? "No queda nada útil." : $"Has encontrado {found}.");
-            return true;
-        }
-
-        // Los cadáveres llevan más balas y vendas; los vehículos, más víveres y piezas.
-        private string Roll(Ped player, bool body)
-        {
-            int roll = Spawn.Next(0, 100);
-            if (roll < 25) return null;
-            if (roll < 45)
+            if (entries.Count == 0) { GTA.UI.Notification.Show("No queda nada útil."); return true; }
+            menu.Open(entries, rest =>
             {
-                player.Weapons.Give(WeaponHash.Pistol, body ? 24 : 12, false, true);
-                return "munición";
-            }
-            if (roll < 57) { _inventory.Food += 1; return "algo de comida"; }
-            if (roll < 69) { _inventory.Water += 1; return "una botella de agua"; }
-            if (roll < 79) { _inventory.Medicine += 1; return "vendas"; }
-            if (body || roll < 90) { _inventory.Materials += 2; return "materiales"; }
-            _inventory.Fuel += 1;
-            return "una garrafa de gasolina";
+                if (rest.Count == 0) return;
+                // Lo que no se coja se queda en el cuerpo, que se puede volver a registrar.
+                Arsenal.Return(body, rest.Where(e => e.Weapon.HasValue && carried.Contains(e)).Select(e => e.Weapon.Value));
+                _drops.Store(body.Handle, rest.Where(e => !carried.Contains(e)));
+                _searched.Remove(body.Handle);
+            });
+            return true;
         }
     }
 }

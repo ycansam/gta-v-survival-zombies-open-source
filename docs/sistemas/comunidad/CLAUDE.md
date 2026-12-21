@@ -9,7 +9,7 @@
 - Moral: sube con comida, reclutas, obras y victorias; baja con hambre y muertes. Aún sin efectos.
 - Saqueo: cajas fijas en tiendas (comida, agua), hospitales (medicinas), armerías, comisarías y bases (armas, chaleco), ferreterías y desguaces (materiales, garrafas); se reponen con el tiempo. Además se registran cadáveres y vehículos vacíos en cualquier sitio (`src/resources/Searching.cs`). Zonas: `src/config/LootSettings.cs`.
 - Comida y agua: barras en pantalla que bajan más rápido con compañeros; se consume sola de la despensa; a cero quita salud.
-- Gasolina infinita activada (`NeedsSettings.InfiniteFuel`). Sin ella: cada vehículo tiene depósito; se llena con garrafas o en gasolineras (con enfriamiento).
+- Gasolina limitada (`NeedsSettings.InfiniteFuel` = falso): cada vehículo tiene depósito; se llena con bidones o en gasolineras. Las gasolineras se descubren por sus surtidores (`src/vehicles/GasStations.cs`), tienen 300 l cada una y se rellenan al cambiar de medio día de juego (cada 24 min reales); el bidón se llena en el surtidor.
 - Ajustes: `src/config/NeedsSettings.cs`.
 - Refugio (B): cura. Mejoras con N y materiales: barricadas, enfermería, huerto.
 - Guardado (`src/save/`): `UltimoRefugio.save` junto al mod, con copia `.bak`. Manual y automático cada 3 minutos; guarda existencias, comunidad, refugio, nidos, posición, salud, armas, hora y vehículo con su gasolina. Se restaura al entrar, con F9 y al morir; no autoguarda con poca salud.
@@ -24,11 +24,9 @@
 - Zonas seguras (`src/config/SafeZones.cs`): no nacen infectados dentro; su gente hace vida normal y todos pelean contra los que entren. Fuera, el civil huye o se defiende, nunca se queda quieto.
 - Registrar el cadáver de alguien armado da sus armas (`src/survivors/Arsenal.cs`).
 - Agredir a cualquier civil o militar da estrellas y trae al ejército.
-- Dos fortalezas rivales (`src/config/StrongholdSettings.cs`, `src/factions/`): La Plaza (Legion Square) y El Aeródromo; muros, torres, mercado y guarnición; se asaltan entre sí (nunca contigo dentro) y son neutrales hasta que las atacas.
+- La Guardia (ejército) ya no es un refugio: su fortaleza se coloca en una llanura abierta y vacía (`PlazaSite`: mide desnivel, agua y objetos), es hostil desde el principio, no es zona segura ni tiene mercado ni líder con quien hablar. Los Libres siguen siendo el único refugio de fortaleza. Antes: dos fortalezas rivales (`src/config/StrongholdSettings.cs`, `src/factions/`): La Plaza (Legion Square) y El Aeródromo; muros, torres, mercado y guarnición; se asaltan entre sí (nunca contigo dentro) y son neutrales hasta que las atacas.
 - Cada campamento (refugiados, civiles y mercado de fortaleza) elige un hueco llano y despejado y lo recuerda (`partida/sitios.txt`); las bases apostan guardia en sus portones (`src/spawning/Placement.cs`).
 - En zona segura los infectados no dañan a los civiles; los militares sí pueden morir y levantarse infectados; los vigilantes salen a por los que se acerquen.
-- Tiradores en alto en bases, fortalezas y campamentos. Vecinos: un tercio huye, otro solo pelea si lo acorralan y otro sale a por el peligro; los tenderos, solo si se les acerca.
-- Todos los recintos están cerrados y tienen una sola entrada; el material cambia según la zona (`src/config/CampMaterials.cs`).
 - Cerco de campamento: chatarra mezclada en dos filas y un autobús fijo junto a la entrada, que está siempre libre.
 - Dentro: vecinos armados, seis puestos atendidos, compradores y, junto a bases, dos soldados de ronda (`src/camps/CampPeople.cs`).
 - De 19:00 a 7:00 los recintos se iluminan (`src/camps/CampLights.cs`).

@@ -47,6 +47,14 @@ namespace UltimoRefugio.Bag
             return true;
         }
 
+        public void Add(Garment garment) => _stored.Add(garment);
+
+        /// <summary>
+        /// Deja el hueco sin prenda y lo apunta como «puesto» (con la variante desnuda) para que al cargar la partida
+        /// no vuelva la prenda del aspecto base.
+        /// </summary>
+        public void Unwear(Ped player, Garment bare) => Put(player, bare);
+
         public void Discard(int index) => _stored.RemoveAt(index);
 
         /// <summary>Al rehacer el personaje manda el aspecto nuevo.</summary>

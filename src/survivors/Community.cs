@@ -43,6 +43,13 @@ namespace UltimoRefugio.Survivors
             return member;
         }
 
+        /// <summary>Un despido: sale de la comunidad sin la pérdida de moral de una muerte.</summary>
+        public void Dismiss(Member member)
+        {
+            Members.Remove(member);
+            Cheer(-3);
+        }
+
         public void Lose(Member member)
         {
             Members.Remove(member);

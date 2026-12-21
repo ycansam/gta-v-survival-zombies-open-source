@@ -32,8 +32,6 @@ namespace UltimoRefugio.Config
             if (near.Military) return near.Position.DistanceTo2D(center) < 5f
                 ? new[] { Sandbags } : new[] { Bus, CarB, SkipA, Truck, CarC, SkipB, OldBus, CarA };
             if (near.Name.Contains("desierto")) return new[] { OldTruck, CarD, Truck, CarE, SkipC };
-            if (near.Name.Contains("Paleto")) return new[] { Container, CarA, SkipA, CarE, OldTruck };
-            if (near.Name.Contains("Del Perro")) return new[] { OldBus, SkipB, CarC, SkipA, Bus };
             return new[] { CarB, Bus, CarD, OldBus, CarA, SkipC };
         }
     }

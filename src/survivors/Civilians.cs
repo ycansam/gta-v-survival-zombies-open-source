@@ -32,6 +32,9 @@ namespace UltimoRefugio.Survivors
             foreach (var ped in settled) React(ped, Temper.Defends, threats, peaceful);
         }
 
+        /// <summary>Verdadero si por carácter planta cara al peligro en lugar de huir.</summary>
+        public static bool Fights(Ped ped) => TemperOf(ped) != Temper.Flees;
+
         // Fijo para cada persona: el mismo vuelve a reaccionar igual.
         private static Temper TemperOf(Ped ped)
         {

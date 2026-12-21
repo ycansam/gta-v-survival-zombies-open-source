@@ -13,7 +13,10 @@ namespace UltimoRefugio.Spawning
 
         // Lo que admite de verdad este juego: más si se ha ampliado con tools/nightpatch.
         // Aunque el juego admita más (450), pasar de unos 340 personajes lo congela.
-        private static int MaxPeds => System.Math.Min(World.PedCapacity - Spare, 340);
+        // En los cierres del juego con volcado, la cuenta de personajes estaba siempre entre 239 y 256 y nunca pasó de 256:
+        // hay una reserva del juego que se llena antes que la que informa PedCapacity. Tope duro con margen para lo que crea el juego.
+        private const int HardPeds = 205;
+        private static int MaxPeds => System.Math.Min(System.Math.Min(World.PedCapacity - Spare, 340), HardPeds);
         private static int MaxHorde => System.Math.Min(HordeCeiling, MaxPeds - Reserved);
 
         /// <summary>Un 20 % menos de infectados que el máximo que admite el juego, de día y de noche.</summary>
@@ -23,6 +26,9 @@ namespace UltimoRefugio.Spawning
         private static bool IsNight { get { int h = World.CurrentTimeOfDay.Hours; return h >= 21 || h < 6; } }
 
         private static int _peds, _vehicles, _readAt;
+
+        /// <summary>Máximo de personajes vivos visto en esta partida, para el registro de cierres.</summary>
+        public static int PeakPeds { get; private set; }
 
         public static bool PedRoom { get { Read(); return _peds < MaxPeds; } }
 
@@ -42,6 +48,7 @@ namespace UltimoRefugio.Spawning
             _readAt = Game.GameTime;
             _peds = World.GetAllPeds().Length;
             _vehicles = World.GetAllVehicles().Length;
+            if (_peds > PeakPeds) PeakPeds = _peds;
         }
     }
 }

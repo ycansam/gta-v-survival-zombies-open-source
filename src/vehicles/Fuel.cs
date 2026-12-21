@@ -13,43 +13,19 @@ namespace UltimoRefugio.Vehicles
     /// <summary>Depósito de cada vehículo, garrafas y gasolineras.</summary>
     internal sealed class Fuel
     {
-        private static readonly Vector3[] Stations =
-        {
-            new Vector3(-70f, -1761f, 29f), new Vector3(265f, -1261f, 29f), new Vector3(1181f, -330f, 69f),
-            new Vector3(-525f, -1211f, 18f), new Vector3(-724f, -935f, 19f), new Vector3(-1437f, -277f, 46f),
-            new Vector3(-2097f, -320f, 13f), new Vector3(2005f, 3774f, 32f), new Vector3(1687f, 4929f, 42f),
-            new Vector3(1702f, 6418f, 32f),
-        };
-
         private readonly Dictionary<int, float> _tanks = new Dictionary<int, float>();
-        private readonly Dictionary<int, int> _emptyUntil = new Dictionary<int, int>();
-        private readonly List<Blip> _blips = new List<Blip>();
+        private readonly GasStations _stations = new GasStations();
         private readonly Inventory _inventory;
 
         public Fuel(Inventory inventory) => _inventory = inventory;
 
-        /// <summary>Segundos que faltan para que cada gasolinera vuelva a tener.</summary>
-        public string SaveLine => "stations=" + string.Join(",", _emptyUntil
-            .Where(p => p.Value > Game.GameTime).Select(p => $"{p.Key}:{(p.Value - Game.GameTime) / 1000}"));
+        public string SaveLine => _stations.SaveLine;
 
-        public void Restore(IEnumerable<string> entries)
-        {
-            foreach (var parts in entries.Select(e => e.Split(':')))
-                if (parts.Length == 2 && int.TryParse(parts[0], out int id) && int.TryParse(parts[1], out int seconds))
-                    _emptyUntil[id] = Game.GameTime + seconds * 1000;
-        }
+        public GasStations Stations => _stations;
 
-        public void Mark()
-        {
-            foreach (var station in Stations)
-            {
-                var blip = World.CreateBlip(station);
-                blip.Sprite = BlipSprite.JerryCan;
-                blip.Name = "Gasolinera";
-                blip.IsShortRange = true;
-                _blips.Add(blip);
-            }
-        }
+        public void Restore(IEnumerable<string> entries) => _stations.Restore(entries);
+
+        public void Mark() => _stations.ShowBlips();
 
         /// <summary>Nivel del vehículo que se conduce, o nulo si se va a pie.</summary>
         public float? Current(Ped player) =>
@@ -59,6 +35,7 @@ namespace UltimoRefugio.Vehicles
 
         public void UpdateEveryFrame(Ped player)
         {
+            _stations.Update(player);
             var vehicle = player.CurrentVehicle;
             if (vehicle == null || !Burns(vehicle)) return;
             if (NeedsSettings.InfiniteFuel) _tanks[vehicle.Handle] = 100f;
@@ -76,8 +53,18 @@ namespace UltimoRefugio.Vehicles
         public string Prompt(Ped player)
         {
             var vehicle = Nearby(player);
-            if (vehicle == null || Level(vehicle) > 90f) return null;
-            if (StationNear(vehicle) >= 0) return "Pulsa ~INPUT_CONTEXT~ para repostar en la gasolinera";
+            if (vehicle == null)
+            {
+                var pumps = _stations.Near(player.Position, NeedsSettings.StationRadius);
+                if (pumps == null) return null;
+                return pumps.Stock >= NeedsSettings.CanAmount && _inventory.Slots.CanAdd(new Items.ItemStack(Items.ItemCatalog.Get("fuel_can"), 1))
+                    ? $"Pulsa ~INPUT_CONTEXT~ para llenar un bidón ({(int)pumps.Stock} l en la gasolinera)" : null;
+            }
+            if (Level(vehicle) > 90f) return null;
+            var station = _stations.Near(vehicle.Position, NeedsSettings.StationRadius);
+            if (station != null)
+                return station.Stock > 0f ? $"Pulsa ~INPUT_CONTEXT~ para repostar ({(int)station.Stock} l en la gasolinera)"
+                    : "La gasolinera está vacía hasta la próxima reposición";
             return _inventory.Fuel > 0 ? "Pulsa ~INPUT_CONTEXT~ para usar una garrafa" : null;
         }
 
@@ -85,9 +72,14 @@ namespace UltimoRefugio.Vehicles
         {
             if (Prompt(player) == null) return false;
             var vehicle = Nearby(player);
-            int station = StationNear(vehicle);
-            float amount = NeedsSettings.StationAmount;
-            if (station >= 0) _emptyUntil[station] = Game.GameTime + NeedsSettings.StationCooldownMs;
+            if (vehicle == null) return FillCan(player);
+            var station = _stations.Near(vehicle.Position, NeedsSettings.StationRadius);
+            float amount;
+            if (station != null)
+            {
+                amount = _stations.Take(station, Math.Min(NeedsSettings.StationAmount, 100f - Level(vehicle)));
+                if (amount <= 0f) return false;
+            }
             else if (_inventory.TakeFuel()) amount = NeedsSettings.CanAmount;
             else return false;
             _tanks[vehicle.Handle] = Math.Min(100f, Level(vehicle) + amount);
@@ -95,10 +87,21 @@ namespace UltimoRefugio.Vehicles
             return true;
         }
 
-        public void Clear()
+        public void Clear() => _stations.Clear();
+
+        // Llena un bidón en el surtidor: sale de la existencia de esa gasolinera.
+        private bool FillCan(Ped player)
         {
-            foreach (var blip in _blips) if (blip.Exists()) blip.Delete();
-            _blips.Clear();
+            var station = _stations.Near(player.Position, NeedsSettings.StationRadius);
+            if (station == null || station.Stock < NeedsSettings.CanAmount) return false;
+            if (!_inventory.Slots.TryAdd(new Items.ItemStack(Items.ItemCatalog.Get("fuel_can"), 1)))
+            {
+                GTA.UI.Notification.Show("No te cabe otro bidón.");
+                return false;
+            }
+            _stations.Take(station, NeedsSettings.CanAmount);
+            GTA.UI.Notification.Show("Bidón lleno.");
+            return true;
         }
 
         private static Vehicle Nearby(Ped player)
@@ -115,14 +118,6 @@ namespace UltimoRefugio.Vehicles
             if (!_tanks.TryGetValue(vehicle.Handle, out float level))
                 _tanks[vehicle.Handle] = level = Spawn.Range(8f, 60f);
             return level;
-        }
-
-        private int StationNear(Vehicle vehicle)
-        {
-            for (int i = 0; i < Stations.Length; i++)
-                if (Stations[i].DistanceTo2D(vehicle.Position) < NeedsSettings.StationRadius
-                    && (!_emptyUntil.TryGetValue(i, out int until) || Game.GameTime >= until)) return i;
-            return -1;
         }
     }
 }

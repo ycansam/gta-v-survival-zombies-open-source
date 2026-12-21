@@ -8,7 +8,9 @@
 - [sistemas/registros/CLAUDE.md](sistemas/registros/CLAUDE.md) — qué escriben `atascos.txt` y `traza.txt` y cómo leerlos.
 - [sistemas/deteccion/CLAUDE.md](sistemas/deteccion/CLAUDE.md) — distancias de vista, ruido y persecución, día y noche.
 - [sistemas/musica/CLAUDE.md](sistemas/musica/CLAUDE.md) — pistas de ambiente y gemidos.
+- [sistemas/misiones/CLAUDE.md](sistemas/misiones/CLAUDE.md) — misiones y actividades del juego original apagadas, blips y movimiento libre.
 - [sistemas/mundo/CLAUDE.md](sistemas/mundo/CLAUDE.md) — civiles, ambiente, barricadas y misiones.
+- [sistemas/vegetacion/CLAUDE.md](sistemas/vegetacion/CLAUDE.md) — vegetación por bioma: catálogo, zonas y topes.
 - [sistemas/personaje/CLAUDE.md](sistemas/personaje/CLAUDE.md) — creador, menú de ayuda y muerte con personaje propio.
 - [sistemas/personajes/CLAUDE.md](sistemas/personajes/CLAUDE.md) — personajes con nombre, diálogos y encargos.
 - [sistemas/persistencia/CLAUDE.md](sistemas/persistencia/CLAUDE.md) — qué se mantiene al cargar y zonas olvidadas.
@@ -17,4 +19,10 @@
 - [sistemas/noche/CLAUDE.md](sistemas/noche/CLAUDE.md) — noche oscura: mod de archivos, cargador y cómo quitarlo.
 - [sistemas/hospital/CLAUDE.md](sistemas/hospital/CLAUDE.md) — interior del hospital de la comunidad y cómo quitarlo.
 - [sistemas/ciudades/CLAUDE.md](sistemas/ciudades/CLAUDE.md) — mini ciudades de las fortalezas: puestos, mando y plano.
+- [sistemas/perro/CLAUDE.md](sistemas/perro/CLAUDE.md) — perro compañero: estados, prioridades y por qué nadie lo ataca.
 - [plan/auditoria/CLAUDE.md](plan/auditoria/CLAUDE.md) — auditoría del overhaul de supervivencia: qué existe, qué cambiar, orden.
+- [plan/objetivo/CLAUDE.md](plan/objetivo/CLAUDE.md) — requisitos del /goal y su estado.
+- [sistemas/objetos/CLAUDE.md](sistemas/objetos/CLAUDE.md) — objetos, rarezas, loot, armas y accesorios.
+- [sistemas/interfaz/CLAUDE.md](sistemas/interfaz/CLAUDE.md) — kit de interfaz, inventario con maniquí y menú de registro.
+- [sistemas/vehiculos/CLAUDE.md](sistemas/vehiculos/CLAUDE.md) — reparar motores, maleteros e interiores y coche personal.
+- [sistemas/mapas-externos/CLAUDE.md](sistemas/mapas-externos/CLAUDE.md) — mapas XML de Menyoo colocados solos por proximidad.

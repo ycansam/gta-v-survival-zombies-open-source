@@ -4,6 +4,8 @@ using GTA;
 using GTA.Math;
 using GTA.Native;
 using GTA.UI;
+using UltimoRefugio.Diagnostics;
+using UltimoRefugio.Events.Bandits;
 using UltimoRefugio.Infected;
 using UltimoRefugio.Spawning;
 using UltimoRefugio.Survivors;
@@ -15,7 +17,11 @@ namespace UltimoRefugio.Events
     /// <summary>Cada poco aparece alguien: supervivientes de paso o bandidos.</summary>
     internal sealed class Encounters
     {
-        private const int FirstMs = 40000, MinMs = 70000, MaxMs = 140000, MaxActive = 3;
+        private static bool Smart => Switches.On(BanditSettings.Switch);
+        private static int MaxActive => Smart ? BanditSettings.MaxActive : 3;
+        private static int MinMs => Smart ? BanditSettings.MinMs : 70000;
+        private static int MaxMs => Smart ? BanditSettings.MaxMs : 140000;
+        private const int FirstMs = 40000;
         private static readonly string[] Thugs =
             { "g_m_y_lost_01", "g_m_y_ballaeast_01", "g_m_y_famca_01", "g_m_y_mexgoon_01", "g_m_y_salvagoon_01" };
         private static readonly WeaponHash[] ThugGuns =
@@ -36,12 +42,19 @@ namespace UltimoRefugio.Events
         /// <summary>Para que los infectados también vayan a por ellos.</summary>
         public IEnumerable<Ped> People => _active.SelectMany(e => e.Alive);
 
-        public void Update(Ped player)
+        public void Update(Ped player, System.Func<List<Vector3>> infected = null)
         {
+            List<Vector3> cached = null;
+            System.Func<List<Vector3>> threats = () => cached ?? (cached = infected != null ? infected() : new List<Vector3>());
             foreach (var encounter in _active.ToList())
             {
                 if (!encounter.Hostile && encounter.Alive.Any(p => HurtByPlayer(p, player)))
                     encounter.Turn(_factions.Hostiles, player);
+                if (Smart && encounter.Hostile)
+                {
+                    if (encounter.Brain == null) encounter.Brain = new BanditBrain(encounter);
+                    encounter.Brain.Update(player, threats);
+                }
                 encounter.Update(player);
                 foreach (var shooter in encounter.Alive.Where(p => p.IsShooting))
                     _noise.Emit(shooter.Position, NoiseSettings.Gunfire);
@@ -65,6 +78,7 @@ namespace UltimoRefugio.Events
 
         private Encounter Create(Ped player)
         {
+            if (!Pools.PedRoom) return null;
             if (!Spawn.Road(Spawn.Around(player.Position, 160f, 240f), out var road, out float heading)) return null;
             if (!Spawn.Unseen(road, player.Position, 140f, 220f)) return null;
             switch (Spawn.Next(0, 4))
@@ -93,21 +107,46 @@ namespace UltimoRefugio.Events
             var models = new[] { VehicleHash.Rebel2, VehicleHash.GBurrito, VehicleHash.Dubsta3 };
             var car = Car(models[Spawn.Next(0, models.Length)], road, heading);
             if (car == null) return null;
-            var crew = Seated(car, Spawn.Next(2, 4), () => Bandit(road));
+            int size = Smart ? Spawn.Next(BanditSettings.RaidMin, BanditSettings.RaidMax + 1) : Spawn.Next(2, 4);
+            var crew = Seated(car, 1, () => Bandit(road));
             if (crew.Count == 0) return Discard(car);
             Function.Call(Hash.TASK_VEHICLE_CHASE, crew[0], player);
-            foreach (var passenger in crew.Skip(1)) passenger.Task.FightAgainst(player);
             Notification.Show("¡Bandidos! Vienen en coche a por ti.");
-            return new Encounter(true, crew, car, BlipColor.Red, "Bandidos");
+            var raid = new Encounter(true, crew, car, BlipColor.Red, "Bandidos");
+            for (int seat = 0; seat < size - 1; seat++)
+            {
+                int index = seat;
+                raid.Enqueue(() =>
+                {
+                    if (!car.Exists()) return null;
+                    var ped = Bandit(road);
+                    if (ped == null) return null;
+                    ped.SetIntoVehicle(car, (VehicleSeat)index);
+                    ped.Task.FightAgainst(player);
+                    return ped;
+                });
+            }
+            if (!Smart) raid.Flush();
+            return raid;
         }
 
         private Encounter Ambush(Ped player, Vector3 road)
         {
-            var crew = Group(road, Spawn.Next(3, 6), Bandit);
+            int size = Smart ? Spawn.Next(BanditSettings.AmbushMin, BanditSettings.AmbushMax + 1) + DangerBonus(road) : Spawn.Next(3, 6);
+            var crew = Group(road, 1, Bandit);
             if (crew.Count == 0) return null;
-            foreach (var ped in crew) ped.Task.FightAgainst(player);
+            crew[0].Task.FightAgainst(player);
             Notification.Show("Cuidado: bandidos armados cerca.");
-            return new Encounter(true, crew, null, BlipColor.Red, "Bandidos");
+            var ambush = new Encounter(true, crew, null, BlipColor.Red, "Bandidos");
+            for (int i = 1; i < size; i++)
+                ambush.Enqueue(() =>
+                {
+                    var ped = Group(road, 1, Bandit).FirstOrDefault();
+                    ped?.Task.FightAgainst(player);
+                    return ped;
+                });
+            if (!Smart) ambush.Flush();
+            return ambush;
         }
 
         private Encounter Cornered(Vector3 road)
@@ -118,6 +157,14 @@ namespace UltimoRefugio.Events
             _noise.Emit(road, NoiseSettings.Gunfire);
             Notification.Show("Disparos: unos supervivientes están acorralados.");
             return new Encounter(false, crew, null, BlipColor.Blue, "Supervivientes acorralados");
+        }
+
+        /// <summary>Más bandidos donde más peligro hay (cupo de infectados de la zona).</summary>
+        private static int DangerBonus(Vector3 at)
+        {
+            int quota = Scenario.Zones.Quota(at);
+            return quota >= BanditSettings.QuotaHigh ? BanditSettings.DangerBonusHigh
+                : quota >= BanditSettings.QuotaMid ? BanditSettings.DangerBonusMid : 0;
         }
 
         private Ped Survivor(Vector3 point)
@@ -132,6 +179,7 @@ namespace UltimoRefugio.Events
 
         private Ped Bandit(Vector3 point)
         {
+            if (!Pools.PedRoom) return null;
             var model = new Model(Thugs[Spawn.Next(0, Thugs.Length)]);
             if (!model.IsValid || !model.Request(500)) return null;
             var ped = World.CreatePed(model, point);

@@ -1,0 +1,274 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using GTA;
+using GTA.Math;
+using GTA.Native;
+using UltimoRefugio.Memory;
+using UltimoRefugio.Spawning;
+
+namespace UltimoRefugio.Scenario
+{
+    /// <summary>
+    /// Coches de escenario: sustituyen a las carcasas estáticas (prop_rub_carwreck_*, buswreck, trukwreck) por vehículos
+    /// reales y dinámicos. Los sistemas solo apuntan sitios (<see cref="Offer(Vector3, float, string, object)"/>); aquí se crean
+    /// a menos de 110 m, se descargan a más de 150 m y hay un tope propio. Sin hueco en la reserva de vehículos no se crea nada.
+    /// </summary>
+    internal static class ScenicCars
+    {
+        public const float Reach = 450f;
+        private const float Load = 110f, Unload = 150f, GridCell = 1.5f;
+        private const int MaxLive = 40, MaxEntries = 700, MaxTries = 5, TickMs = 400, MaxSpent = 3000;
+
+        private sealed class Entry
+        {
+            public long Key;
+            public Vector3 At;
+            public float Heading;
+            public int Kind, Seed, Tries, Preferred;
+            public object Tag;
+            public Vehicle Live;
+        }
+
+        // Cada hash de carcasa y su clase: 0 turismo, 1 autobús, 2 camión.
+        private static readonly Dictionary<int, int> Shells = BuildShells();
+        private static readonly Dictionary<long, Entry> Entries = new Dictionary<long, Entry>();
+        // Sitios cuyo coche se llevó el jugador (ya lo recuerda ParkedCars): no se vuelve a crear en el original.
+        private static readonly HashSet<long> Spent = new HashSet<long>();
+        private static int _next;
+
+        private static readonly string[] Cars =
+        {
+            "emperor2", "asterope", "premier", "ingot", "sentinel", "blista", "futo", "regina", "stratum", "intruder",
+            "fugitive", "primo", "asea", "minivan", "sadler", "bison", "rebel", "tailgater", "washington", "dilettante",
+        };
+        private static readonly string[] Vans = { "burrito", "speedo", "rumpo", "minivan", "bison" };
+        private static readonly string[] Trucks = { "mule", "benson", "pounder" };
+        // Motos abandonadas (clase 3): salen rotas. Los que no existan en esta versión del juego se descartan al elegir.
+        private static readonly string[] Bikes =
+        {
+            "sanchez", "bati", "faggio", "bagger", "daemon", "double", "nemesis", "hexer", "ruffian", "pcj", "vader", "akuma", "esskey",
+        };
+        // Monster trucks: muy poca probabilidad entre los sitios de turismo; salen sanos.
+        private static readonly string[] Monsters =
+        {
+            "monster", "monster3", "monster4", "monster5", "bruiser", "bruiser2", "bruiser3", "marshall", "rcbandito",
+        };
+        private static readonly HashSet<int> MonsterHashes = new HashSet<int>(Monsters.Select(Game.GenerateHash));
+
+        /// <summary>Clase de sitio: moto abandonada.</summary>
+        public const int BikeKind = 3;
+        /// <summary>Probabilidad (0 a 1) de que un sitio de turismo sea un monster truck.</summary>
+        public const double MonsterChance = 0.0075;
+        /// <summary>Porcentaje de motos que aparecen caídas de lado.</summary>
+        public const int FallenBikePercent = 30;
+        // Colores de pintura apagados u oscuros (índices del juego).
+        private static readonly int[] Paints = { 0, 1, 4, 5, 12, 27, 64, 88, 111 };
+
+        /// <summary>Zonas donde ahora no se puede aparecer; la rellena quien la conoce.</summary>
+        public static Func<Vector3, bool> Avoid { get; set; }
+
+        /// <summary>El jugador se ha llevado o movido el coche de una pieza: quien la guardó debe olvidarla.</summary>
+        public static event Action<object> Taken;
+
+        public static int Live => Entries.Values.Count(e => e.Live != null);
+
+        public static bool IsShell(string name) => name != null && Shells.ContainsKey(Game.GenerateHash(name));
+
+        public static bool IsShell(int hash) => Shells.ContainsKey(hash);
+
+        public static void Offer(Vector3 at, float heading, string shellName, object tag = null) =>
+            Offer(at, heading, Game.GenerateHash(shellName), tag);
+
+        /// <summary>Apunta un sitio con coche (idempotente: el mismo punto no se duplica).</summary>
+        public static void Offer(Vector3 at, float heading, int shellHash, object tag = null)
+        {
+            if (!Shells.TryGetValue(shellHash, out int kind)) return;
+            long key = KeyOf(at);
+            if (Entries.ContainsKey(key) || Spent.Contains(key)) return;
+            if (Entries.Count >= MaxEntries) Prune();
+            if (Entries.Count >= MaxEntries) return;
+            Entries[key] = new Entry
+            {
+                Key = key, At = at, Heading = heading, Kind = kind, Tag = tag,
+                Seed = (int)(key ^ (key >> 32)) * 31 + shellHash,
+            };
+        }
+
+        /// <summary>Apunta un sitio con un coche de la clase dada (0 turismo, 1 autobús, 2 camión); el modelo preferido se usa si existe y es un coche.</summary>
+        public static void OfferCar(Vector3 at, float heading, int kind, int preferredModel, object tag)
+        {
+            long key = KeyOf(at);
+            if (Entries.ContainsKey(key) || Spent.Contains(key)) return;
+            if (Entries.Count >= MaxEntries) Prune();
+            if (Entries.Count >= MaxEntries) return;
+            Entries[key] = new Entry
+            {
+                Key = key, At = at, Heading = heading, Kind = kind, Tag = tag, Preferred = preferredModel,
+                Seed = (int)(key ^ (key >> 32)) * 31 + kind,
+            };
+        }
+
+        public static void Update(Ped player)
+        {
+            if (Game.GameTime < _next) return;
+            BikeSettle.Update();
+            _next = Game.GameTime + TickMs;
+            var ride = player.CurrentVehicle;
+            int live = 0;
+            foreach (var entry in Entries.Values.ToList())
+            {
+                float distance = entry.At.DistanceTo2D(player.Position);
+                if (entry.Live != null)
+                {
+                    if (!entry.Live.Exists()) { entry.Live = null; Entries.Remove(entry.Key); continue; }
+                    // Lo que el jugador conduce o empuja pasa a ParkedCars y deja de ser de escenario.
+                    if (entry.Live == ride || MovedThings.Is(entry.Live)) { Release(entry); continue; }
+                    if (distance > Unload) { entry.Live.Delete(); entry.Live = null; }
+                    else live++;
+                }
+                else if (distance > Reach) Entries.Remove(entry.Key);
+            }
+            Create(player, live);
+        }
+
+        /// <summary>Cede un hueco de la reserva descartando el coche de escenario más lejano; falso si no hay ninguno.</summary>
+        public static bool Shed(Vector3 from)
+        {
+            var far = Entries.Values.Where(e => e.Live != null && e.Live.Exists() && !MovedThings.Is(e.Live) && e.Live != Game.Player.Character.CurrentVehicle)
+                .OrderByDescending(e => e.Live.Position.DistanceTo2D(from)).FirstOrDefault();
+            if (far == null) return false;
+            far.Live.Delete();
+            far.Live = null;
+            return true;
+        }
+
+        public static void Clear()
+        {
+            var ride = Game.Player.Character.CurrentVehicle;
+            foreach (var entry in Entries.Values)
+                if (entry.Live != null && entry.Live.Exists() && entry.Live != ride && !MovedThings.Is(entry.Live)) entry.Live.Delete();
+            Entries.Clear();
+            Spent.Clear();
+            BikeSettle.Clear();
+        }
+
+        private static void Release(Entry entry)
+        {
+            Entries.Remove(entry.Key);
+            if (Spent.Count < MaxSpent) Spent.Add(entry.Key);
+            Taken?.Invoke(entry.Tag);
+        }
+
+        private static void Create(Ped player, int live)
+        {
+            if (live >= MaxLive) return;
+            var wanted = Entries.Values.Where(e => e.Live == null && e.At.DistanceTo2D(player.Position) < Load)
+                .OrderBy(e => e.At.DistanceTo2D(player.Position)).Take(2).ToList();
+            foreach (var entry in wanted)
+            {
+                // Sin hueco no se crea nada: antes se descartan estos coches que los de plazas o los movidos.
+                if (live >= MaxLive || !Pools.VehicleRoom) return;
+                if (Build(entry, player)) live++;
+                else if (++entry.Tries >= MaxTries) Entries.Remove(entry.Key);
+            }
+        }
+
+        private static bool Build(Entry entry, Ped player)
+        {
+            float z = float.IsNaN(entry.At.Z) ? 30f : entry.At.Z;
+            bool known = !float.IsNaN(entry.At.Z);
+            if (!Spawn.Ground(new Vector3(entry.At.X, entry.At.Y, z), out var ground) && (known || !Spawn.Ground(new Vector3(entry.At.X, entry.At.Y, 100f), out ground))) return false;
+            if (known && Math.Abs(ground.Z - entry.At.Z) > 3f) { Entries.Remove(entry.Key); return true; }
+            if (Config.CampZones.Blocked(ground) || ground.DistanceTo(player.Position) < 8f || Avoid != null && Avoid(ground)
+                || Spawn.InFace(ground) || Function.Call<bool>(Hash.IS_ANY_VEHICLE_NEAR_POINT, ground.X, ground.Y, ground.Z, 2.5f)) return false;
+            if (Obstructed(ground, entry.Heading)) { Entries.Remove(entry.Key); return true; }
+            var random = new Random(entry.Seed);
+            var model = Pick(entry.Kind, random, entry.Preferred);
+            if (model == null || !model.Request(500)) return false;
+            UltimoRefugio.Diagnostics.Breadcrumb.Step("coche de escenario: crear " + model.Hash + " en " + ground);
+            var vehicle = World.CreateVehicle(model, ground + new Vector3(0f, 0f, 0.5f), entry.Heading);
+            model.MarkAsNoLongerNeeded();
+            if (vehicle == null) return false;
+            Pools.AddVehicle();
+            vehicle.IsPersistent = true;
+            if (entry.Kind == BikeKind && UltimoRefugio.Diagnostics.Switches.On("motos_sin_explotar")) BikeSettle.Begin(vehicle);
+            vehicle.PlaceOnGround();
+            bool monster = MonsterHashes.Contains(model.Hash);
+            if (monster) Wreck.Scuff(vehicle, random);
+            else if (entry.Kind == BikeKind) Wreck.BreakBike(vehicle, random, FallenBikePercent);
+            else Wreck.Break(vehicle, random);
+            int paint = Paints[random.Next(Paints.Length)];
+            if (!monster) Function.Call(Hash.SET_VEHICLE_COLOURS, vehicle, paint, paint);
+            Function.Call(Hash.SET_ENTITY_LOD_DIST, vehicle, 300);
+            if (!BikeSettle.IsHeld(vehicle)) vehicle.IsPositionFrozen = false;
+            entry.Live = vehicle;
+            return true;
+        }
+
+        private static Model Pick(int kind, Random random, int preferred)
+        {
+            if (preferred != 0)
+            {
+                var wanted = new Model(preferred);
+                if (wanted.IsValid && wanted.IsCar) return wanted;
+            }
+            if (kind == BikeKind) return PickFrom(Bikes, random);
+            if (kind == 0 && random.NextDouble() < MonsterChance && PickFrom(Monsters, random) is Model monster) return monster;
+            string[] list = kind == 1 ? null : kind == 2 ? Trucks : random.Next(100) < 20 ? Vans : Cars;
+            for (int tries = 0; tries < 4; tries++)
+            {
+                var model = kind == 1 ? new Model(VehicleHash.Bus) : new Model(list[random.Next(list.Length)]);
+                if (model.IsValid && model.IsVehicle) return model;
+            }
+            return null;
+        }
+
+        // Primer modelo válido de la lista a partir de un punto al azar; nulo si ninguno existe.
+        private static Model PickFrom(string[] names, Random random)
+        {
+            int start = random.Next(names.Length);
+            for (int i = 0; i < names.Length; i++)
+            {
+                var model = new Model(names[(start + i) % names.Length]);
+                if (model.IsValid && model.IsVehicle) return model;
+            }
+            return null;
+        }
+
+        // Cuatro rayos bajos contra el mapa: si una pared queda dentro de la huella del coche, la pieza se descarta.
+        private static bool Obstructed(Vector3 ground, float heading)
+        {
+            double angle = heading * Math.PI / 180.0;
+            var forward = new Vector3((float)-Math.Sin(angle), (float)Math.Cos(angle), 0f);
+            var side = new Vector3(forward.Y, -forward.X, 0f);
+            var centre = ground + new Vector3(0f, 0f, 0.9f);
+            foreach (var end in new[] { forward * 2.4f, forward * -2.4f, side * 1.2f, side * -1.2f })
+                if (World.Raycast(centre, centre + end, IntersectFlags.Map).DidHit) return true;
+            return false;
+        }
+
+        private static void Prune()
+        {
+            foreach (var entry in Entries.Values.Where(e => e.Live == null).OrderByDescending(e => e.At.DistanceTo2D(Game.Player.Character.Position)).Take(100).ToList())
+                Entries.Remove(entry.Key);
+        }
+
+        private static long KeyOf(Vector3 at) => ((long)(int)Math.Round(at.X / GridCell) << 32) ^ (uint)(int)Math.Round(at.Y / GridCell);
+
+        private static Dictionary<int, int> BuildShells()
+        {
+            var map = new Dictionary<int, int>();
+            for (int i = 1; i <= 20; i++)
+            {
+                foreach (string n in new[] { i.ToString(), "0" + i })
+                {
+                    map[Game.GenerateHash("prop_rub_carwreck_" + n)] = 0;
+                    map[Game.GenerateHash("prop_rub_buswreck_" + n)] = 1;
+                    map[Game.GenerateHash("prop_rub_trukwreck_" + n)] = 2;
+                }
+            }
+            return map;
+        }
+    }
+}

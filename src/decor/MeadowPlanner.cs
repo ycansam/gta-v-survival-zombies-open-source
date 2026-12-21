@@ -18,17 +18,21 @@ namespace UltimoRefugio.Decor
             var spots = new List<DecorSpot>();
             if (!budget.Meadow) return spots;
             if (!road.Ready) return null;
-            float threshold = budget.Park ? 0.34f : 0.44f, size = DecorSettings.Cell;
+            float size = DecorSettings.Cell;
             for (float gx = 0f; gx < size; gx += Step)
                 for (float gy = 0f; gy < size; gy += Step)
                 {
                     float x = cx * size + gx + (float)(r.NextDouble() * 2 - 1) * Jitter, y = cy * size + gy + (float)(r.NextDouble() * 2 - 1) * Jitter;
                     float n = Noise(x, y, seed);
+                    var biome = Biomes.At(x, y);
+                    float threshold = Biomes.MeadowThreshold(biome, budget.Park);
                     if (n <= threshold || r.NextDouble() > Smooth((n - threshold) / Fade)) continue;
                     if (!road.Measure(x, y, out float d, out float z, out bool highway, out bool track)) return null;
                     if ((highway || track) && d < 16f) continue;
-                    var spot = PlanHelp.Spot(r.Next(100) < 82 ? DecorKind.Grass : DecorKind.Weed, x, y, z, r, false);
+                    var kind = BiomeMix.Meadow(biome, r);
+                    var spot = PlanHelp.Spot(kind, x, y, z, r, false);
                     spot.AllowRoad = true;
+                    spot.LowOnly = kind == DecorKind.Bush;
                     spot.Meadow = true;
                     spot.Sparse = r.Next(2) == 0;
                     spots.Add(spot);

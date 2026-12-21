@@ -219,6 +219,8 @@ namespace UltimoRefugio.Convoys
             if (now - convoy.WatchSince < 30000) return;
             convoy.WatchSince = now;
             Diagnostics.StuckLog.Add(body.Position, "vigilante: inmóvil 30 s → " + body.Unstick());
+            // Conductor vivo y ruta pendiente: se repite la orden de conducción entera.
+            body.Drive(convoy.Aim);
         }
 
         // Entrega: frena hasta su punto de parada, sin maniobras ni saltos; ahí para, descarga y sale hacia delante.
@@ -259,9 +261,27 @@ namespace UltimoRefugio.Convoys
             convoy.Retire();
         }
 
+        private const int CheckMs = 3000;
+
         private void Run(Convoy convoy, Ped player, IReadOnlyList<Ped> threats)
         {
             var body = convoy.Body;
+            // Coherencia cada pocos segundos: sin camión no hay nada que mostrar (se limpia conductor, escolta y marcador).
+            if (body.TruckGone)
+            {
+                Diagnostics.StuckLog.Add(convoy.At, $"[{convoy.Tag}] camión desaparecido (lo borró el juego): se limpia el resto");
+                Diagnostics.Breadcrumb.Step("camión incoherente: limpieza");
+                if (!convoy.Wrecked) _replace.Add(Game.GameTime + ConvoySettings.ReplaceMs);
+                body.Delete();
+                convoy.Body = null;
+                _convoys.Remove(convoy);
+                return;
+            }
+            if (Game.GameTime >= convoy.CheckAt)
+            {
+                convoy.CheckAt = Game.GameTime + CheckMs;
+                body.Reseat();
+            }
             if (!body.Destroyed)
             {
                 convoy.Follow(body.Position);

@@ -13,7 +13,7 @@ namespace UltimoRefugio.Config
 
         public static bool Contains(Vector3 point, float margin = 0f) =>
             Home is Vector3 home && home.DistanceTo2D(point) < SurvivalSettings.RefugeRadius + margin
-            || StrongholdSettings.All.Any(s => s.Center.DistanceTo2D(point) < StrongholdSettings.Radius * 1.3f + margin)
+            || StrongholdSettings.All.Any(s => !s.Army && s.Center.DistanceTo2D(point) < StrongholdSettings.Radius * 1.3f + margin)
             || OutpostSettings.All.Any(o => o.Position.DistanceTo2D(point) < Radius(o) + margin
                 // Las bases tienen al lado su campamento de refugiados.
                 || o.Military && !o.Checkpoint
@@ -23,7 +23,7 @@ namespace UltimoRefugio.Config
         /// <summary>El centro del refugio en el que está ese punto, si está en alguno.</summary>
         public static Vector3? CenterOf(Vector3 point)
         {
-            var centers = StrongholdSettings.All.Select(s => s.Center)
+            var centers = StrongholdSettings.All.Where(s => !s.Army).Select(s => s.Center)
                 .Concat(OutpostSettings.All.Select(o => o.Position));
             if (Home is Vector3 home) centers = centers.Concat(new[] { home });
             return Contains(point)
@@ -31,7 +31,7 @@ namespace UltimoRefugio.Config
         }
 
         // Algo más ancho que su muro.
-        private static float Radius(Outpost o) =>
+        public static float Radius(Outpost o) =>
             !o.Military ? 52f : o.Tier == Tier.Aerodromo ? 65f : o.Tier == Tier.Fortaleza ? 45f : 35f;
     }
 }

@@ -29,6 +29,14 @@ namespace UltimoRefugio.Memory
             _grounding = grounding;
             _zones = zones;
             _path = path;
+            // Si el jugador se lleva el coche de una carcasa antigua, esa pieza deja de existir en el almacén.
+            Scenario.ScenicCars.Taken += tag => { if (tag is LayoutPiece piece) Release(piece); };
+        }
+
+        private void Release(LayoutPiece piece)
+        {
+            if (!_groups.TryGetValue(piece.grupo, out var list) || !list.Remove(piece)) return;
+            Write();
         }
 
         public void Load()
@@ -74,6 +82,9 @@ namespace UltimoRefugio.Memory
 
         /// <summary>Zonas donde ahora no se puede aparecer (bajo un camión y su escolta).</summary>
         public Func<Vector3, bool> Avoid { get; set; }
+
+        /// <summary>Recibe lo colocado que alguien ha movido; si lo acepta, deja de ser del almacén y se queda donde está.</summary>
+        public Func<Entity, bool> HandOff { get; set; }
 
         /// <summary>
         /// Quita de los grupos que empiezan así las piezas que caen sobre un carril, y lo escribe una sola vez.
@@ -152,9 +163,10 @@ namespace UltimoRefugio.Memory
         /// Apunta un grupo recién generado cuando lleva un rato asentado cerca del jugador. Desde
         /// entonces es del almacén: quien lo creó debe soltarlo.
         /// </summary>
-        public bool Settle(string group, Vector3 center, IReadOnlyCollection<Entity> entities)
+        public bool Settle(string group, Vector3 center, IReadOnlyCollection<Entity> entities,
+            IReadOnlyCollection<(Vector3 At, float Yaw, int Model)> scenic = null)
         {
-            if (entities.Count == 0 || Has(group) || center.DistanceTo2D(Game.Player.Character.Position) > Near) return false;
+            if (entities.Count + (scenic?.Count ?? 0) == 0 || Has(group) || center.DistanceTo2D(Game.Player.Character.Position) > Near) return false;
             if (!_seen.TryGetValue(group, out int since)) _seen[group] = since = Game.GameTime;
             if (Game.GameTime - since < SettleMs) return false;
             var pieces = new List<LayoutPiece>();
@@ -168,6 +180,10 @@ namespace UltimoRefugio.Memory
                 if (entity is Vehicle vehicle && vehicle.IsPositionFrozen) vehicle.PlaceOnGround();
                 pieces.Add(LayoutPiece.Of(group, pieces.Count, entity));
             }
+            // Sitios de coches de escenario (carcasas): se guardan con el modelo de carcasa y se crean como coches reales.
+            if (scenic != null)
+                foreach (var s in scenic)
+                    pieces.Add(new LayoutPiece { grupo = group, n = pieces.Count, modelo = s.Model, x = s.At.X, y = s.At.Y, z = s.At.Z, rz = s.Yaw });
             _groups[group] = pieces;
             _seen.Remove(group);
             Write();
@@ -180,9 +196,16 @@ namespace UltimoRefugio.Memory
             Claim(player);
             var focus = Outlook.Focus(player);
             var wanted = new List<(float Distance, LayoutPiece Piece)>();
+            List<LayoutPiece> handed = null;
             foreach (var piece in _groups.Values.SelectMany(g => g))
             {
                 float distance = Math.Min(piece.At.DistanceTo2D(player.Position), piece.At.DistanceTo2D(focus));
+                // Carcasas antiguas (props negros): ahora son sitios de coches reales de escenario.
+                if (!piece.vehiculo && Scenario.ScenicCars.IsShell(piece.modelo))
+                {
+                    if (distance < Scenario.ScenicCars.Reach) Scenario.ScenicCars.Offer(piece.At, piece.Turn.Z, piece.modelo, piece);
+                    continue;
+                }
                 float show = piece.vehiculo ? VehicleShow : PropShow;
                 if (piece.Live != null && (!piece.Live.Exists() || distance > show + Slack)) Remove(piece);
                 if (piece.Live == null)
@@ -197,6 +220,12 @@ namespace UltimoRefugio.Memory
                     piece.Moved = true;
                     ObjectCatalog.Pushed(piece.modelo);
                 }
+                // Lo movido por el jugador se queda donde lo dejó: el sitio original ya no lo vuelve a crear.
+                if (piece.Moved && HandOff != null && HandOff(piece.Live))
+                {
+                    (handed ?? (handed = new List<LayoutPiece>())).Add(piece);
+                    continue;
+                }
                 if (piece.Live is Prop solid && distance < Near) Lower(solid);
                 if (!(piece.Live is Vehicle car) || !car.IsPositionFrozen) continue;
                 if (distance < Unfreeze)
@@ -205,6 +234,15 @@ namespace UltimoRefugio.Memory
                     car.IsPositionFrozen = false;
                 }
                 else if (!car.IsVisible) _grounding.Settle(car, Key(piece));
+            }
+            if (handed != null)
+            {
+                foreach (var piece in handed)
+                {
+                    piece.Live = null;
+                    if (_groups.TryGetValue(piece.grupo, out var list)) list.Remove(piece);
+                }
+                Write();
             }
             int built = 0;
             foreach (var item in wanted.OrderBy(w => w.Distance))
@@ -247,6 +285,7 @@ namespace UltimoRefugio.Memory
                 || Function.Call<bool>(Hash.IS_ANY_VEHICLE_NEAR_POINT, at.X, at.Y, at.Z, piece.vehiculo ? 1.5f : 3f)) return false;
             var model = new Model(piece.modelo);
             if (!model.IsValid || !model.Request(500)) return false;
+            UltimoRefugio.Diagnostics.Breadcrumb.Step((piece.vehiculo ? "crear vehiculo " : "crear pieza ") + piece.modelo + " en " + at);
             Entity entity = piece.vehiculo ? (Entity)World.CreateVehicle(model, at) : World.CreatePropNoOffset(model, at, false);
             model.MarkAsNoLongerNeeded();
             if (entity == null) return false;
@@ -293,7 +332,7 @@ namespace UltimoRefugio.Memory
             if (piece.Live != null && piece.Live.Exists())
             {
                 if (Game.Player.Character.CurrentVehicle?.Handle == piece.Live.Handle) piece.Live.MarkAsNoLongerNeeded();
-                else piece.Live.Delete();
+                else if (!(piece.Live is Vehicle moved && MovedThings.Is(moved))) piece.Live.Delete();
             }
             piece.Live = null;
         }

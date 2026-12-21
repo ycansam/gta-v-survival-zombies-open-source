@@ -8,22 +8,30 @@ namespace UltimoRefugio.Infected
     /// <summary>Ir a mirar un punto donde ha sonado algo, rondar un poco y olvidarse.</summary>
     internal sealed class Curiosity
     {
-        private const int GiveUpMs = 30000, LookAroundMs = 8000;
-        private const float Scatter = 5f, Same = 8f, Arrived = 4f;
+        private const int GiveUpMs = 30000, LoudGiveUpMs = 45000, LookAroundMs = 8000;
+        private const float Scatter = 5f, LoudScatter = 1.5f, Same = 8f, LoudSame = 6f, Arrived = 4f;
         private Vector3 _heard, _spot;
         private int _until;
-        private bool _ordered, _looking;
+        private bool _ordered, _looking, _loud;
 
         public bool Active => Game.GameTime < _until;
         public bool Hurry { get; private set; }
 
-        public void Start(Vector3 at, bool hurry)
+        /// <param name="loud">Ruido fuerte del jugador: va con prisa, apenas se desvía y tarda más en rendirse.</param>
+        public void Start(Vector3 at, bool hurry, bool loud = false)
         {
-            if (Active && at.DistanceTo(_heard) < Same && (Hurry || !hurry)) return;
+            if (loud) hurry = true;
+            if (Active && at.DistanceTo(_heard) < (loud ? LoudSame : Same) && (Hurry || !hurry) && (_loud || !loud))
+            {
+                // Siguen llegando ruidos de ese origen: no se rinde mientras tanto.
+                if (loud && !_looking) _until = Game.GameTime + LoudGiveUpMs;
+                return;
+            }
             _heard = at;
-            _spot = Spawn.Around(at, 0f, Scatter);
-            _until = Game.GameTime + GiveUpMs;
+            _spot = Spawn.Around(at, 0f, loud ? LoudScatter : Scatter);
+            _until = Game.GameTime + (loud ? LoudGiveUpMs : GiveUpMs);
             _ordered = _looking = false;
+            _loud = loud;
             Hurry = hurry;
         }
 

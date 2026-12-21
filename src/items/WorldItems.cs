@@ -1,0 +1,161 @@
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using GTA;
+using GTA.Math;
+using GTA.Native;
+using UltimoRefugio.Resources;
+
+namespace UltimoRefugio.Items
+{
+    /// <summary>
+    /// Objetos tirados en el suelo. Los datos viven siempre y se guardan; el objeto físico solo existe
+    /// cerca del jugador. Recoger uno lo borra del mundo y del guardado, así no se duplica.
+    /// </summary>
+    internal sealed class WorldItems
+    {
+        private const float ShowRadius = 70f, Reach = 1.6f;
+        private const int MaxItems = 150;
+
+        private sealed class Lying
+        {
+            public ItemStack Stack;
+            public Vector3 Position;
+            public Prop Prop;
+            public bool Settled;
+        }
+
+        private readonly List<Lying> _items = new List<Lying>();
+        private Lying _near;
+
+        public int Count => _items.Count;
+        public int Live => _items.Count(i => i.Prop != null);
+
+        /// <summary>Para depuración: cuántos hay de cada rareza.</summary>
+        public string RarityCounts => string.Join(" ", _items.GroupBy(i => i.Stack.Def.Rarity).OrderBy(g => g.Key)
+            .Select(g => $"{RarityInfo.Name(g.Key)}:{g.Count()}"));
+
+        public string SaveLine => "items=" + string.Join(",", _items.Select(i => ItemSerializer.Write(i.Stack) + ":"
+            + string.Format(CultureInfo.InvariantCulture, "{0};{1};{2}", i.Position.X, i.Position.Y, i.Position.Z)));
+
+        public void Restore(IEnumerable<string> entries)
+        {
+            foreach (var entry in entries)
+            {
+                int cut = entry.LastIndexOf(':');
+                if (cut < 0) continue;
+                var stack = ItemSerializer.Read(entry.Substring(0, cut));
+                var at = entry.Substring(cut + 1).Split(';');
+                if (stack == null || at.Length != 3
+                    || !float.TryParse(at[0], NumberStyles.Float, CultureInfo.InvariantCulture, out float x)
+                    || !float.TryParse(at[1], NumberStyles.Float, CultureInfo.InvariantCulture, out float y)
+                    || !float.TryParse(at[2], NumberStyles.Float, CultureInfo.InvariantCulture, out float z)) continue;
+                _items.Add(new Lying { Stack = stack, Position = new Vector3(x, y, z) });
+            }
+        }
+
+        /// <summary>Deja el objeto en el suelo; si hay demasiados, se olvida el más antiguo.</summary>
+        public void Drop(ItemStack stack, Vector3 position)
+        {
+            if (stack == null || stack.Count <= 0) return;
+            if (_items.Count >= MaxItems) Forget(_items[0]);
+            _items.Add(new Lying { Stack = stack, Position = position });
+        }
+
+        public void Update(Ped player)
+        {
+            _near = null;
+            float best = Reach;
+            foreach (var item in _items.ToList())
+            {
+                float distance = item.Position.DistanceTo(player.Position);
+                if (distance < ShowRadius && (item.Prop == null || !item.Prop.Exists())) Create(item);
+                else if (distance >= ShowRadius + 15f && item.Prop != null) Hide(item);
+                else if (item.Prop != null) Follow(item);
+                if (distance < best) { best = distance; _near = item; }
+            }
+        }
+
+        public Vector3 PromptAt => _near == null ? Vector3.Zero : _near.Position + new Vector3(0f, 0f, 0.5f);
+
+        public string Prompt => _near == null ? null
+            : $"Pulsa ~INPUT_CONTEXT~ para coger {Label(_near.Stack)}";
+
+        /// <param name="special">Objetos que no van a la rejilla (prendas): devuelve verdadero si los ha recogido.</param>
+        public bool PickUp(Inventory inventory, System.Func<ItemStack, bool> special)
+        {
+            if (_near == null) return false;
+            var item = _near;
+            if (special(item.Stack)) { Forget(item); return true; }
+            if (!inventory.Slots.TryAdd(item.Stack))
+            {
+                GTA.UI.Notification.Show("No te cabe: tira algo o usa una mochila mayor.");
+                return true;
+            }
+            GTA.UI.Notification.Show($"Recoges {Label(item.Stack)}.");
+            Forget(item);
+            return true;
+        }
+
+        public void Clear()
+        {
+            foreach (var item in _items) Hide(item);
+        }
+
+        public static string Label(ItemStack stack) =>
+            (stack.Def.Id == "garment" ? UltimoRefugio.Bag.Clothing.GarmentNames.OfStack(stack.Attachments) : stack.Count > 1 ? $"{stack.Def.Name} x{stack.Count}" : stack.Def.Name) + $" [{RarityInfo.Name(stack.Def.Rarity)}]";
+
+        private void Forget(Lying item)
+        {
+            Hide(item);
+            _items.Remove(item);
+            if (_near == item) _near = null;
+        }
+
+        private static void Create(Lying item)
+        {
+            foreach (var name in ItemModels.For(item.Stack.Def))
+            {
+                var model = new Model(name);
+                if (!model.IsValid || !model.Request(300)) continue;
+                UltimoRefugio.Diagnostics.Breadcrumb.Step("crear objeto de suelo " + name + " en " + item.Position);
+                var prop = World.CreateProp(model, item.Position + new Vector3(0f, 0f, 0.15f), false, true);
+                model.MarkAsNoLongerNeeded();
+                if (prop == null) continue;
+                Function.Call(Hash.PLACE_OBJECT_ON_GROUND_PROPERLY, prop);
+                // Congelado solo hasta que cargue el suelo (no se hunde); luego pasa a ser dinámico (ver Follow).
+                prop.IsPositionFrozen = true;
+                item.Settled = false;
+                item.Prop = prop;
+                return;
+            }
+        }
+
+        /// <summary>Con el suelo cargado el objeto se suelta con física y colisión; si se mueve, el dato lo sigue.</summary>
+        private static void Follow(Lying item)
+        {
+            var prop = item.Prop;
+            if (!prop.Exists()) return;
+            if (!item.Settled)
+            {
+                Function.Call(Hash.REQUEST_COLLISION_AT_COORD, item.Position.X, item.Position.Y, item.Position.Z);
+                if (!Function.Call<bool>(Hash.HAS_COLLISION_LOADED_AROUND_ENTITY, prop)) return;
+                Function.Call(Hash.PLACE_OBJECT_ON_GROUND_PROPERLY, prop);
+                Function.Call(Hash.SET_ENTITY_COLLISION, prop, true, true);
+                Function.Call(Hash.SET_ENTITY_DYNAMIC, prop, true);
+                prop.IsPositionFrozen = false;
+                Function.Call(Hash.ACTIVATE_PHYSICS, prop);
+                item.Settled = true;
+                item.Position = prop.Position;
+                return;
+            }
+            if (prop.Position.DistanceTo(item.Position) > 0.05f) item.Position = prop.Position;
+        }
+
+        private static void Hide(Lying item)
+        {
+            if (item.Prop != null && item.Prop.Exists()) item.Prop.Delete();
+            item.Prop = null;
+        }
+    }
+}

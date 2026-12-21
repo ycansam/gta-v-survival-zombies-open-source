@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using GTA;
@@ -10,16 +10,22 @@ namespace UltimoRefugio.Bag
     /// <summary>Huecos limitados sobre lo que ya se tiene: armas, existencias y ropa.</summary>
     internal sealed class Backpack
     {
-        public const int Capacity = 20;
-
         private readonly Inventory _inventory;
         private readonly Closet _closet;
+        private readonly BackpackGear _gear;
 
-        public Backpack(Inventory inventory, Closet closet)
+        public Backpack(Inventory inventory, Closet closet, BackpackGear gear)
         {
+            _gear = gear;
             _inventory = inventory;
             _closet = closet;
         }
+
+        public int Capacity => _inventory.Slots.Size;
+
+        public UltimoRefugio.Items.SlotInventory Slots => _inventory.Slots;
+        public float Weight => _inventory.Slots.Weight;
+        public float MaxWeight => _inventory.Slots.MaxWeight;
 
         public int Free(Ped player) => Math.Max(0, Capacity - Items(player).Count);
 
@@ -32,15 +38,29 @@ namespace UltimoRefugio.Bag
                     || !Function.Call<bool>(Hash.HAS_PED_GOT_WEAPON, player, (uint)weapon, false)) continue;
                 int ammo = Function.Call<int>(Hash.GET_AMMO_IN_PED_WEAPON, player, (uint)weapon);
                 items.Add(new BagItem { Kind = BagKind.Weapon, Key = unchecked((int)weapon),
-                    Label = ammo > 1 ? $"{Name(weapon)}  ({ammo} balas)" : Name(weapon) });
+                    Label = ammo > 1 ? $"{Name(weapon)}  ({ammo} balas)" : Name(weapon),
+                    Category = UltimoRefugio.Items.ItemCategory.Weapon, Count = 1, Icon = UltimoRefugio.Weapons.WeaponNames.IconOf((uint)weapon),
+                    Rarity = UltimoRefugio.Weapons.WeaponNames.RarityOf((uint)weapon),
+                    Detail = $"{ammo} balas" });
             }
-            Stacks(items, BagKind.Food, "Comida", _inventory.Food, 5);
-            Stacks(items, BagKind.Water, "Agua", _inventory.Water, 5);
-            Stacks(items, BagKind.Medicine, "Vendas y medicinas", _inventory.Medicine, 5);
-            Stacks(items, BagKind.Materials, "Materiales", _inventory.Materials, 10);
-            Stacks(items, BagKind.Fuel, "Garrafa de gasolina", _inventory.Fuel, 1);
+            if (_gear.Worn != null)
+                items.Add(new BagItem { Kind = BagKind.Pack, Category = UltimoRefugio.Items.ItemCategory.Backpack, Count = 1, Icon = _gear.Worn.Id,
+                    Rarity = _gear.Worn.Rarity, UnitWeight = 0f, Detail = "Puesta: " + BackpackTypes.Describe(_gear.Worn.Id), Label = $"{_gear.Worn.Name} (puesta)  [{UltimoRefugio.Items.RarityInfo.Name(_gear.Worn.Rarity)}]" });
+            uint held = Function.Call<uint>(Hash.GET_SELECTED_PED_WEAPON, player);
+            foreach (var (itemId, component) in UltimoRefugio.Weapons.Attachments.Worn(player, held))
+                items.Add(new BagItem { Kind = BagKind.Accessory, Key = unchecked((int)component),
+                    Category = UltimoRefugio.Items.ItemCategory.Attachment, Count = 1, Icon = itemId,
+                    Rarity = UltimoRefugio.Items.ItemCatalog.Get(itemId).Rarity, Detail = "Montado en el arma",
+                    Label = $"Quitar: {UltimoRefugio.Items.ItemCatalog.Get(itemId).Name}" });
+            var slots = _inventory.Slots;
+            for (int i = 0; i < slots.Size; i++)
+                if (slots[i] != null)
+                    items.Add(new BagItem { Kind = BagKind.Stack, Key = i, Label = Describe(slots[i]),
+                        Icon = slots[i].Def.Id, Category = slots[i].Def.Category, Rarity = slots[i].Def.Rarity, Count = slots[i].Count,
+                        UnitWeight = slots[i].Def.Weight, Detail = slots[i].Def.Category == UltimoRefugio.Items.ItemCategory.Backpack ? BackpackTypes.Describe(slots[i].Def.Id) : $"Valor de trueque {slots[i].Def.Value}" });
             for (int i = 0; i < _closet.Stored.Count; i++)
-                items.Add(new BagItem { Kind = BagKind.Clothing, Key = i, Label = _closet.Stored[i].Label });
+                items.Add(new BagItem { Kind = BagKind.Clothing, Key = i, Label = _closet.Stored[i].Label,
+                    Category = UltimoRefugio.Items.ItemCategory.Clothing, Count = 1, Icon = "cat_Clothing", Detail = $"Protección +{Clothing.ClothingProtection.Of(_closet.Stored[i])}% · se pone encima del aspecto" });
             return items;
         }
 
@@ -52,10 +72,8 @@ namespace UltimoRefugio.Bag
             return string.IsNullOrEmpty(name) ? weapon.ToString() : name;
         }
 
-        private static void Stacks(List<BagItem> items, BagKind kind, string name, int count, int size)
-        {
-            for (; count > 0; count -= size)
-                items.Add(new BagItem { Kind = kind, Label = size > 1 ? $"{name}  x{Math.Min(size, count)}" : name });
-        }
+        private static string Describe(UltimoRefugio.Items.ItemStack stack) =>
+            (stack.Count > 1 ? $"{stack.Def.Name}  x{stack.Count}" : stack.Def.Name)
+            + $"  [{UltimoRefugio.Items.RarityInfo.Name(stack.Def.Rarity)}]";
     }
 }

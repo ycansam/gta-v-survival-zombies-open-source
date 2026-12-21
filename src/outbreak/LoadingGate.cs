@@ -17,6 +17,9 @@ namespace UltimoRefugio.Scenario
 
         public bool Loading => _started != 0;
 
+        /// <summary>GameTime en que acabó la última pantalla de carga (0 = ninguna).</summary>
+        public int EndedAt { get; private set; }
+
         /// <summary>Recién movido el jugador, el suelo aún no está: lo creado caería desde arriba.</summary>
         public bool GroundReady => !Loading || Game.GameTime - _started > GroundMs
             && Function.Call<bool>(Hash.HAS_COLLISION_LOADED_AROUND_ENTITY, Game.Player.Character);
@@ -60,6 +63,8 @@ namespace UltimoRefugio.Scenario
         {
             if (!Loading) return;
             _started = 0;
+            EndedAt = Game.GameTime;
+            UltimoRefugio.Diagnostics.Breadcrumb.Step("carga: fin de pantalla, fundido de entrada");
             LoadingOverlay.Hide();
             Function.Call(Hash.NEW_LOAD_SCENE_STOP);
             Screen.FadeIn(fadeMs);

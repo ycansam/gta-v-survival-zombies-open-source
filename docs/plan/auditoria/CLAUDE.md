@@ -33,3 +33,8 @@ Reescribir inventario toca guardado, tienda, saqueo, hambre y menú a la vez; fo
 
 ## Orden propuesto
 1 Modelo de objeto + rareza + tablas (`src/items/`). 2 Inventario por slots sobre eso, con migración del guardado. 3 Pickups físicos y arma única. 4 Mochilas y accesorios. 5 Gasolineras con existencias y reloj. 6 Descubrimiento de marcadores y depuración. 7 Economía y comerciantes. 8 Búnkeres y campamentos. 9 UI de conducción. 10 Mundo (vegetación, minimapa).
+
+## Decisiones (2026-12-20)
+- Base: Último Refugio (no simple-zombiesmod). Objetivo: completar las 12 fases del overhaul encadenadas, sin pedir «continua».
+- Fase 2 obj. 1 hecho: `src/items/` (rareza, definición, montón, catálogo, perfiles y sorteo de loot). Compila; aún no está conectado al juego.
+- Siguiente: inventario por slots sobre `ItemStack` y migración del guardado.

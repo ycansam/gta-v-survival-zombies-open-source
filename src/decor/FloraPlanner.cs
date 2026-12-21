@@ -22,6 +22,7 @@ namespace UltimoRefugio.Decor
                     if (!Inside(cx, cy, r, out x, out y)) continue;
                 }
                 else if (!PlanHelp.Strip(cx, cy, r, road, 1.5f, 6f, 8, out x, out y, out z, out _)) continue;
+                var biome = Biomes.At(x, y);
                 int pieces = budget.Park ? r.Next(8, 14) : r.Next(6, 11);
                 float radius = budget.Park ? 6f : 3f, margin = budget.Park ? 0.5f : 1.5f;
                 for (int i = 0; i < pieces && spots.Count < budget.Flora; i++)
@@ -29,7 +30,7 @@ namespace UltimoRefugio.Decor
                     PlanHelp.Around(r, x, y, radius, out float sx, out float sy);
                     if (!road.Measure(sx, sy, out float d, out float roadZ, out bool highway)) return null;
                     if (d < RoadClearance.Half(highway) + margin) continue;
-                    var kind = Roll(r);
+                    var kind = BiomeMix.Flora(biome, r);
                     spots.Add(PlanHelp.Spot(kind, sx, sy, roadZ, r, kind == DecorKind.Tree));
                 }
             }
@@ -45,12 +46,6 @@ namespace UltimoRefugio.Decor
             }
             x = y = 0f;
             return false;
-        }
-
-        private static DecorKind Roll(Random r)
-        {
-            int v = r.Next(100);
-            return v < 48 ? DecorKind.Grass : v < 70 ? DecorKind.Bush : v < 92 ? DecorKind.Tree : v < 97 ? DecorKind.Weed : DecorKind.Vine;
         }
     }
 }

@@ -18,7 +18,7 @@ namespace UltimoRefugio.Camps
 
         private readonly List<RefugeeCamp> _camps = CampZones.Homes
             // Las fortalezas tienen dentro su propio mercado.
-            .Concat(StrongholdSettings.All.Select(s => s.Center))
+            .Concat(StrongholdSettings.All.Where(s => !s.Army).Select(s => s.Center))
             .Select(at => new RefugeeCamp(at)).ToList();
         private readonly Dictionary<(RefugeeCamp, Service), int> _readyAt = new Dictionary<(RefugeeCamp, Service), int>();
         private readonly List<Blip> _blips = new List<Blip>();
@@ -80,6 +80,7 @@ namespace UltimoRefugio.Camps
             foreach (var camp in _camps)
             {
                 var blip = World.CreateBlip(camp.Center);
+                Diagnostics.Discovery.Track(blip, camp.Center);
                 blip.Sprite = BlipSprite.Safehouse;
                 blip.Color = BlipColor.Green;
                 blip.Name = "Campamento de refugiados";

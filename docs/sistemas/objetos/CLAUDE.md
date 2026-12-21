@@ -1,0 +1,16 @@
+# Objetos, loot y armas
+
+- Modelo (`src/items/`): `ItemDef` (id, categoría, rareza, peso, apilado, valor de trueque), `ItemStack` (cantidad, carga, accesorios), catálogo en `ItemCatalog.cs`. Rarezas gris, verde, azul, morado, dorado (`Rarity.cs`).
+- Inventario del jugador: rejilla con peso máximo (`SlotInventory`, `Resources/Inventory.cs`); base 12 huecos y 20 kg. Mochilas equipables suman huecos y kilos (`bag/BackpackGear.cs`: pequeña, de senderismo, táctica).
+- Loot: perfiles por tipo de lugar o vehículo (`LootProfile.cs`) y sorteo con calidad (`LootRoller.cs`); la calidad sube la parte de objetos raros.
+- Objetos en el suelo (`WorldItems.cs`): datos siempre, prop solo a menos de 70 m; recoger con E; máximo 150, el más antiguo se olvida.
+- Fuentes: cajas de zona (`Scavenging`), vehículos (maletero e interior, `vehicles/storage/`, por clase), cadáveres (`DeathDrops` calcula al verlos muertos qué llevan y lo guarda en el cuerpo, sin soltar nada al suelo: infectados y civiles objetos corrientes y ropa, soldados armas casi siempre descargadas, munición y accesorios; nunca dinero; `Searching` lo abre en `CorpseMenu` junto a sus armas de `Arsenal`; lo no cogido se queda en el cuerpo), y botín por proximidad en celdas de 50 m (`AreaLoot`, semilla de la partida, celda apuntada).
+- Una sola arma de fuego (`weapons/OneWeapon.cs`): al conseguir otra, la anterior se tira con su munición y accesorios (`WorldWeapons.cs`). Cuerpo a cuerpo y arrojadizas no cuentan.
+- Accesorios (`weapons/Attachments.cs`): objetos que se montan en el arma de la mano solo si el juego la admite; se quitan desde la mochila.
+- Silenciador: el arma silenciada no suena (0 m) ni delata al tirador; ver [deteccion](../deteccion/CLAUDE.md).
+- Marcadores: `diagnostics/Discovery.cs` los oculta hasta pasar a 140 m; depuración (U) los muestra todos.
+- Gasolineras: [comunidad](../comunidad/CLAUDE.md).
+- Piezas de taller (bujías, filtro, aceite, correa, batería, neumático, cables, cinta, tornillería, chapa): sirven para reparar motores y salen de maleteros (`LootPlace.CarTrunk`), talleres y gasolineras; ver [vehiculos](../vehiculos/CLAUDE.md).
+- Opciones del desplegable (`bag/ItemOptions`): comida/bebida Consumir·Dividir·Mover·Tirar (uno/todo)·Inspeccionar; medicinas Usar·igual; accesorio en mochila Montar·Mover·Tirar·Inspeccionar; accesorio montado Quitar; mochila (objeto) Equipar·Mover·Tirar; mochila puesta Quitar; resto de montones Dividir·Mover·Tirar·Inspeccionar; ropa guardada Ponerte·Tirar; arma Equipar·Guardar (desarmarse)·Soltar el arma; prenda puesta Quitar·Cambiar por otra. Atenuadas con motivo («No tienes hambre», «Mochila llena»…).
+- Desequipar (`bag/Unequip`, `NakedLook`): la prenda (`Garment.Current`, antes de limpiar) pasa al ropero y el hueco queda sin prenda; accesorios de ped con `CLEAR_PED_PROP`, componentes con la variante desnuda. Se apunta como «puesto» (`Closet.Unwear`) para que al cargar no vuelva la prenda base. Necesita hueco libre. Variantes ESTIMADAS (sin verificar en juego): personaje propio camiseta 11→15, pantalones 4→21 (hombre) / 15 (mujer), calzado 6→34 / 35; historia y demás huecos drawable 0.
+- Guardado: `slots`, `cap`, `pack`, `drops`, `items`, `cells`, `found`, `gas`.

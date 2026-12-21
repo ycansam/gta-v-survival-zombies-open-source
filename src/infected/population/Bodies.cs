@@ -48,6 +48,7 @@ namespace UltimoRefugio.Infected
             {
                 var model = new Model(InfectedSettings.ZombieModel);
                 // Sin esperar a que cargue: mientras tanto sale un peatón normal.
+                UltimoRefugio.Diagnostics.Breadcrumb.Step("crear infectado en " + sleeper.At);
                 if (model.IsValid && model.IsLoaded) return World.CreatePed(model, sleeper.At);
                 model.Request();
             }

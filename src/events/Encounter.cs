@@ -2,6 +2,9 @@ using System.Collections.Generic;
 using System.Linq;
 using GTA;
 using GTA.Native;
+using UltimoRefugio.Config;
+using UltimoRefugio.Events.Bandits;
+using UltimoRefugio.Spawning;
 
 namespace UltimoRefugio.Events
 {
@@ -11,6 +14,8 @@ namespace UltimoRefugio.Events
         private const float Forget = 380f, ChaseEnds = 30f;
         private readonly Blip _blip;
         private bool _onFoot;
+        private readonly Queue<System.Func<Ped>> _pending = new Queue<System.Func<Ped>>();
+        private int _nextFill;
 
         public Encounter(bool hostile, List<Ped> crew, Vehicle vehicle, BlipColor colour, string name)
         {
@@ -23,6 +28,8 @@ namespace UltimoRefugio.Events
         }
 
         public bool Hostile { get; private set; }
+        public BanditBrain Brain { get; set; }
+        public bool Fleeing => Brain != null && Brain.Fleeing;
         public List<Ped> Crew { get; }
         public Vehicle Vehicle { get; }
         public IEnumerable<Ped> Alive => Crew.Where(p => p.Exists() && !p.IsDead);
@@ -33,10 +40,35 @@ namespace UltimoRefugio.Events
         /// <summary>Los bandidos en coche se bajan a disparar cuando te alcanzan.</summary>
         public void Update(Ped player)
         {
-            if (!Hostile || _onFoot || Vehicle == null) return;
+            Fill();
+            if (!Hostile || _onFoot || Vehicle == null || Fleeing) return;
             if (!Alive.Any(p => p.Position.DistanceTo(player.Position) < ChaseEnds)) return;
             _onFoot = true;
             foreach (var ped in Alive) ped.Task.FightAgainst(player);
+        }
+
+        /// <summary>Bandidos que faltan por aparecer: uno cada pocos cientos de ms, y nunca por encima del tope de personajes.</summary>
+        public void Enqueue(System.Func<Ped> create) => _pending.Enqueue(create);
+
+        public void Flush()
+        {
+            while (_pending.Count > 0) AddNext();
+        }
+
+        private void Fill()
+        {
+            if (_pending.Count == 0 || Game.GameTime < _nextFill) return;
+            _nextFill = Game.GameTime + BanditSettings.SpawnStepMs;
+            if (!Pools.PedRoom) { _pending.Clear(); return; }
+            AddNext();
+        }
+
+        private void AddNext()
+        {
+            var ped = _pending.Dequeue()();
+            if (ped == null) return;
+            Crew.Add(ped);
+            Pools.AddPed();
         }
 
         public void Turn(RelationshipGroup group, Ped player)

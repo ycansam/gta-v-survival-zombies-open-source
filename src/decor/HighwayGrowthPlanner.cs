@@ -28,9 +28,11 @@ namespace UltimoRefugio.Decor
                     PlanHelp.Around(r, x, y, 1.5f, out float sx, out float sy);
                     if (!road.Measure(sx, sy, out float d, out float z, out bool highway, out bool track)) return null;
                     if (float.IsNaN(z) || !(highway || track) || d < 3f || d > 9f) continue;
-                    var spot = PlanHelp.Spot(r.Next(100) < 65 ? DecorKind.Grass : DecorKind.Weed, sx, sy, z, r, false);
+                    var kind = BiomeMix.Shoulder(Biomes.At(sx, sy), r);
+                    var spot = PlanHelp.Spot(kind, sx, sy, z, r, false);
                     spot.AllowRoad = true;
-                    spot.LowOnly = true;
+                    // En el arcén la hierba crece alta; solo las matas se acotan de tamaño.
+                    if (kind == DecorKind.Bush) spot.MaxSide = 2.5f;
                     spots.Add(spot);
                 }
             }

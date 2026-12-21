@@ -19,9 +19,16 @@ namespace UltimoRefugio.Events
         private readonly Vector3 _center;
         private readonly List<Ped> _bodies = new List<Ped>();
         private readonly List<int> _decals = new List<int>(), _effects = new List<int>();
+        private readonly int _bodyCount, _stainCount;
         private bool _dressed;
+        private int _stage;
 
-        public Gore(Vector3 center) => _center = center;
+        public Gore(Vector3 center, int bodies = Bodies, int stains = Stains)
+        {
+            _center = center;
+            _bodyCount = bodies;
+            _stainCount = stains;
+        }
 
         /// <summary>Se llama en cada fotograma: la luz dura uno solo.</summary>
         public void Draw(Ped player)
@@ -43,30 +50,47 @@ namespace UltimoRefugio.Events
             _decals.Clear();
             _effects.Clear();
             _dressed = false;
+            _stage = 0;
         }
 
+        /// <summary>Un paso por fotograma (una mancha, un cadáver o los efectos): nada se crea de golpe.</summary>
         private void Dress()
         {
-            Function.Call(Hash.REQUEST_NAMED_PTFX_ASSET, "core");
-            if (!Function.Call<bool>(Hash.HAS_NAMED_PTFX_ASSET_LOADED, "core")) return;
-            _dressed = true;
-            for (int i = 0; i < Stains; i++)
-                if (Spawn.Ground(Spawn.Around(_center, 0.2f, 9f), out var at)) Stain(at, Spawn.Range(1.2f, 3.5f));
-            for (int i = 0; i < Bodies && Pools.PedRoom; i++)
+            if (_stage == 0)
             {
-                if (!Spawn.Ground(Spawn.Around(_center, 2.5f, 7f), out var at)) continue;
-                var body = World.CreateRandomPed(at);
-                if (body == null) continue;
-                Pools.AddPed();
-                body.IsPersistent = true;
-                Function.Call(Hash.APPLY_PED_DAMAGE_PACK, body, Wounds[i % Wounds.Length], 0f, 1f);
-                body.Kill();
-                _bodies.Add(body);
-                Stain(at, 2.5f);
-                Effect("ent_amb_fly_swarm", at + new Vector3(0f, 0f, 0.4f), 1f);
+                Function.Call(Hash.REQUEST_NAMED_PTFX_ASSET, "core");
+                if (!Function.Call<bool>(Hash.HAS_NAMED_PTFX_ASSET_LOADED, "core")) return;
+                _stage = 1;
+                return;
             }
+            int step = _stage++ - 1;
+            if (step < _stainCount)
+            {
+                if (Spawn.Ground(Spawn.Around(_center, 0.2f, 9f), out var spot)) Stain(spot, Spawn.Range(1.2f, 3.5f));
+                return;
+            }
+            step -= _stainCount;
+            if (step < _bodyCount)
+            {
+                if (Pools.PedRoom && Spawn.Ground(Spawn.Around(_center, 2.5f, 7f), out var at)) Corpse(at, step);
+                return;
+            }
+            _dressed = true;
             Effect("ent_amb_fly_swarm", _center + new Vector3(0f, 0f, 1f), 2f);
             Effect("ent_amb_smoke_foundry", _center, 0.6f);
+        }
+
+        private void Corpse(Vector3 at, int index)
+        {
+            var body = World.CreateRandomPed(at);
+            if (body == null) return;
+            Pools.AddPed();
+            body.IsPersistent = true;
+            Function.Call(Hash.APPLY_PED_DAMAGE_PACK, body, Wounds[index % Wounds.Length], 0f, 1f);
+            body.Kill();
+            _bodies.Add(body);
+            Stain(at, 2.5f);
+            Effect("ent_amb_fly_swarm", at + new Vector3(0f, 0f, 0.4f), 1f);
         }
 
         private void Stain(Vector3 at, float size)

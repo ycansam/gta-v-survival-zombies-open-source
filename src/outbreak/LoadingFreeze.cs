@@ -57,6 +57,7 @@ namespace UltimoRefugio.Scenario
             }
             _held.Clear();
             if (_playerHeldByUs) player.IsPositionFrozen = false;
+            UltimoRefugio.Diagnostics.Breadcrumb.Step("reloj suelto");
             _playerHeld = _playerHeldByUs = false;
             if (_clock) Function.Call(Hash.PAUSE_CLOCK, false);
             _clock = false;

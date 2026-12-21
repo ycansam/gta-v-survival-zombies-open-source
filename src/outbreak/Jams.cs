@@ -18,7 +18,7 @@ namespace UltimoRefugio.Scenario
         private const int PiecesPerUpdate = 16;
         private static readonly float[] Lanes = { -5.2f, 5.2f };
 
-        // Carcasas del propio juego: no cuentan como vehículos y permiten colas muy largas.
+        // Sitios de carcasas: se cumplen con coches reales de escenario (ScenicCars), por proximidad y con tope propio.
         private static readonly string[] Shells =
         {
             "prop_rub_carwreck_2", "prop_rub_carwreck_3", "prop_rub_carwreck_5", "prop_rub_carwreck_7",
@@ -37,6 +37,8 @@ namespace UltimoRefugio.Scenario
         {
             public readonly Queue<Action> Pending = new Queue<Action>();
             public readonly List<Entity> Entities = new List<Entity>();
+            // Sitios de carcasas, que ahora son coches reales de escenario (ScenicCars) y se guardan con el grupo.
+            public readonly List<(Vector3 At, float Yaw, int Model)> Scenic = new List<(Vector3, float, int)>();
             public Vector3 Head;
         }
 
@@ -70,7 +72,7 @@ namespace UltimoRefugio.Scenario
                 else if (distance > Forget && _built.ContainsKey(i)) Demolish(i);
             }
             foreach (var pair in _built.Where(p => p.Value.Pending.Count == 0).ToList())
-                if (_layout.Settle("jam" + pair.Key, pair.Value.Head, pair.Value.Entities)) _built.Remove(pair.Key);
+                if (_layout.Settle("jam" + pair.Key, pair.Value.Head, pair.Value.Entities, pair.Value.Scenic)) _built.Remove(pair.Key);
             foreach (var jam in _built.Values)
             {
                 for (int n = 0; n < PiecesPerUpdate && jam.Pending.Count > 0; n++) jam.Pending.Dequeue()();
@@ -161,6 +163,12 @@ namespace UltimoRefugio.Scenario
         private void Prop(Jam jam, string name, Vector3 spot, float heading)
         {
             if (_corridors.Blocks(Game.GenerateHash(name), spot, new Vector3(0f, 0f, heading))) return;
+            if (ScenicCars.IsShell(name))
+            {
+                jam.Scenic.Add((spot, heading, Game.GenerateHash(name)));
+                ScenicCars.Offer(spot, heading, name);
+                return;
+            }
             var prop = Spawn.Prop(name, spot, heading);
             if (prop != null) jam.Entities.Add(prop);
         }
@@ -192,7 +200,7 @@ namespace UltimoRefugio.Scenario
             foreach (var entity in _built[index].Entities.Where(e => e.Exists()))
             {
                 if (current != null && entity.Handle == current.Handle) entity.MarkAsNoLongerNeeded();
-                else entity.Delete();
+                else if (!(entity is Vehicle moved && Memory.MovedThings.Is(moved))) entity.Delete();
             }
             _built.Remove(index);
         }
