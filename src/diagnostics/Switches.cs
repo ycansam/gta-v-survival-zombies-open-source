@@ -14,6 +14,9 @@ namespace UltimoRefugio.Diagnostics
         private static readonly Dictionary<string, bool> Values = new Dictionary<string, bool>();
         private static string _loaded;
 
+        /// <summary>Carpeta de datos del mod desde la que se cargaron los interruptores (null si aún no).</summary>
+        public static string Folder => _loaded;
+
         public static void Load(string folder)
         {
             if (_loaded == folder) return;

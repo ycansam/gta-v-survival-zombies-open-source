@@ -10,6 +10,44 @@ namespace UltimoRefugio.Decor
     internal static class DecorBan
     {
         public static bool Is(string name) =>
-            UltimoRefugio.Diagnostics.Switches.On("vetos") && !string.IsNullOrEmpty(name) && (name.StartsWith("proc_") || name.StartsWith("h4_") || name.StartsWith("mph4_") || name.Contains("_nxg"));
+            UltimoRefugio.Diagnostics.Switches.On("vetos") && !string.IsNullOrEmpty(name)
+            && (name.StartsWith("proc_") || name.StartsWith("h4_") || name.StartsWith("mph4_") || name.Contains("_nxg") || InFile(name));
+
+        // vetos.txt (carpeta de datos del mod): un nombre de modelo por línea; con * al final es un prefijo; # comenta.
+        // Sirve para bisecar el cierre del juego sin recompilar. Se lee una vez por carga del mod.
+        private static System.Collections.Generic.HashSet<string> _names;
+        private static System.Collections.Generic.List<string> _prefixes;
+        private static string _folder;
+
+        private static bool InFile(string name)
+        {
+            string folder = UltimoRefugio.Diagnostics.Switches.Folder;
+            if (folder == null) return false;
+            if (_folder != folder) Load(folder);
+            string key = name.ToLowerInvariant();
+            if (_names.Contains(key)) return true;
+            foreach (string prefix in _prefixes) if (key.StartsWith(prefix)) return true;
+            return false;
+        }
+
+        private static void Load(string folder)
+        {
+            _folder = folder;
+            _names = new System.Collections.Generic.HashSet<string>();
+            _prefixes = new System.Collections.Generic.List<string>();
+            try
+            {
+                string path = System.IO.Path.Combine(folder, "vetos.txt");
+                if (!System.IO.File.Exists(path)) return;
+                foreach (string raw in System.IO.File.ReadAllLines(path))
+                {
+                    string line = raw.Trim().ToLowerInvariant();
+                    if (line.Length == 0 || line.StartsWith("#")) continue;
+                    if (line.EndsWith("*")) _prefixes.Add(line.Substring(0, line.Length - 1));
+                    else _names.Add(line);
+                }
+            }
+            catch (System.Exception) { }
+        }
     }
 }
