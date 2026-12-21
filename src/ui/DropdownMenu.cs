@@ -27,6 +27,7 @@ namespace UltimoRefugio.Ui
         private string _title = "";
         private float _x, _y;
         private int _index;
+        private bool _occluding;
 
         public bool IsOpen { get; private set; }
 
@@ -43,10 +44,20 @@ namespace UltimoRefugio.Ui
             _x = Math.Max(10f, Math.Min(x, 1270f - Width));
             // Abajo queda libre la tira de controles (y 698) y la línea del motivo bajo la caja.
             _y = Math.Max(10f, Math.Min(cellY, 690f - 22f - height));
+            if (IsOpen) { _occluding = true; UiKit.Occluder = new RectangleF(_x - 8f, _y - 8f, Width + 16f, height + 40f); }
+            else ReleaseOccluder();
+        }
+
+        private void ReleaseOccluder()
+        {
+            if (!_occluding) return;
+            _occluding = false;
+            UiKit.Occluder = RectangleF.Empty;
         }
 
         public void Close()
         {
+            ReleaseOccluder();
             IsOpen = false;
             InputFocus.Pop(this);
         }

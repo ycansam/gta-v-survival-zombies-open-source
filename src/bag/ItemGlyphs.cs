@@ -21,7 +21,7 @@ namespace UltimoRefugio.Bag
             if (path != null)
             {
                 if (!Exists.TryGetValue(path, out bool found)) Exists[path] = found = System.IO.File.Exists(path);
-                if (found && UltimoRefugio.Diagnostics.Switches.On("hud_imagenes"))
+                if (found && UltimoRefugio.Diagnostics.Switches.On("hud_imagenes") && !UltimoRefugio.Ui.UiKit.IsOccluded(x, y, size, size))
                 {
                     var sprite = new GTA.UI.CustomSprite(path, new SizeF(size, size), new PointF(x, y));
                     if (alpha < 255) sprite.Color = Color.FromArgb(alpha, 255, 255, 255);
