@@ -558,6 +558,7 @@ namespace UltimoRefugio
                 _jams.Update(player);
                 if (UltimoRefugio.Diagnostics.Switches.On("coches_escenario")) Scenario.ScenicCars.Update(player);
                 if (UltimoRefugio.Diagnostics.Switches.On("bicis")) Scenario.AbandonedBikes.Update(player);
+                if (UltimoRefugio.Diagnostics.Switches.On("coches_escenario")) Scenario.RoadScenes.Update(player);
                 _layout.Update(player);
                 _cars.Update(player);
                 _moved.Update(player);
@@ -1022,6 +1023,7 @@ namespace UltimoRefugio
             _jams.Clear();
             Scenario.ScenicCars.Clear();
             Scenario.AbandonedBikes.Clear();
+            Scenario.RoadScenes.Clear();
             // Al recargar en caliente, los iconos y el decorado de muelles de esta instancia no pueden quedar huérfanos.
             _dockPosts.Clear();
             _dockBlips.Clear();
