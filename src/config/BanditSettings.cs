@@ -1,3 +1,5 @@
+using GTA;
+
 namespace UltimoRefugio.Config
 {
     /// <summary>Ajustes de los bandidos: cuántos hay, cómo piensan y cuándo huyen de los infectados. Interruptor: bandidos_listos.</summary>
@@ -6,14 +8,69 @@ namespace UltimoRefugio.Config
         public const string Switch = "bandidos_listos";
 
         // Cantidad (antes: 3 grupos, emboscada 3-5, coche 2-3, cada 70-140 s).
-        public const int MaxActive = 5;
-        public const int MinMs = 45000, MaxMs = 100000;
+        public const int MaxActive = 8;
+        public const int MinMs = 25000, MaxMs = 60000;
+        /// <summary>Probabilidad (%) de que un encuentro nuevo sea de bandidos y no de supervivientes.</summary>
+        public const int BanditShare = 75;
+        /// <summary>Tope de rendimiento: bandidos vivos y vehículos de bandidos a la vez.</summary>
+        public const int MaxBanditPeds = 40, MaxBanditVehicles = 8;
         public const int AmbushMin = 5, AmbushMax = 9;
         public const int RaidMin = 3, RaidMax = 4;     // el coche tiene 4 plazas
         public const int DangerBonusHigh = 2, DangerBonusMid = 1;
         public const int QuotaHigh = (int)(130 * DensitySettings.ZombieReduction), QuotaMid = (int)(70 * DensitySettings.ZombieReduction); // umbrales previos escalados con la reducción
         /// <summary>Un bandido nuevo cada tanto, para no crear el grupo en un solo fotograma.</summary>
         public const int SpawnStepMs = 400;
+
+
+        // Rarezas de grupo, de común (0) a especial (4).
+        public static readonly string[] RarityNames = { "común", "poco común", "raro", "élite", "especial" };
+        public static readonly int[] RarityWeight = { 50, 28, 14, 6, 2 };
+        public static readonly int[] SizeMin = { 2, 3, 4, 5, 6 };
+        public static readonly int[] SizeMax = { 3, 4, 5, 7, 8 };
+        public const int GroupMax = 8;
+        /// <summary>Probabilidad (%) de ir en vehículo y tope de vehículos por rareza.</summary>
+        public static readonly int[] VehicleChance = { 30, 45, 60, 75, 100 };
+        public static readonly int[] VehicleMax = { 1, 1, 2, 2, 3 };
+        /// <summary>Probabilidad (%) de que un grupo motorizado persiga al jugador en vez de patrullar.</summary>
+        public static readonly int[] ChaseChance = { 40, 50, 60, 70, 80 };
+        public static readonly int[] AccuracyBonus = { 0, 3, 6, 10, 14 };
+        public static readonly int[] HealthBonus = { 0, 0, 25, 50, 100 };
+        public static readonly int[] Armour = { 0, 0, 20, 50, 100 };
+        /// <summary>Vehículos por rareza: de transporte a protegidos/de combate.</summary>
+        public static readonly string[][] Vehicles =
+        {
+            new[] { "Rebel2", "GBurrito", "Bison", "Sandking" },
+            new[] { "Rebel2", "Dubsta3", "Sandking", "Mesa3" },
+            new[] { "Dubsta3", "Mesa3", "Technical", "Kuruma2" },
+            new[] { "Technical", "Kuruma2", "Insurgent", "Mesa3" },
+            new[] { "Insurgent", "Technical", "Kuruma2", "Mesa3" },
+        };
+        public static readonly string[][] Models =
+        {
+            new[] { "g_m_y_lost_01", "g_m_y_ballaeast_01", "g_m_y_famca_01", "g_m_y_mexgoon_01", "g_m_y_salvagoon_01" },
+            new[] { "g_m_y_lost_02", "g_m_y_mexgoon_02", "g_m_y_salvagoon_02", "g_m_y_armgoon_02", "g_m_y_korean_01" },
+            new[] { "g_m_m_chigoon_01", "g_m_m_armgoon_01", "g_m_y_korean_02", "g_m_y_pologoon_01" },
+            new[] { "g_m_m_chigoon_02", "g_m_m_armgoon_01", "s_m_m_armoured_01", "g_m_m_korboss_01" },
+            new[] { "s_m_m_armoured_02", "s_m_y_blackops_01", "s_m_y_blackops_02" },
+        };
+        /// <summary>Jefe del grupo (primer ocupante) por rareza; si el modelo no existe se usa uno normal.</summary>
+        public static readonly string[] LeaderModel = { null, "g_m_m_armboss_01", "g_m_m_mexboss_01", "g_m_m_chiboss_01", "s_m_y_blackops_03" };
+        public static readonly WeaponHash[][] Weapons =
+        {
+            new[] { WeaponHash.Pistol, WeaponHash.Bat, WeaponHash.Revolver, WeaponHash.MicroSMG },
+            new[] { WeaponHash.MicroSMG, WeaponHash.SawnOffShotgun, WeaponHash.Revolver, WeaponHash.PumpShotgun },
+            new[] { WeaponHash.AssaultRifle, WeaponHash.PumpShotgun, WeaponHash.SMG, WeaponHash.CarbineRifle },
+            new[] { WeaponHash.CarbineRifle, WeaponHash.AssaultRifle, WeaponHash.CombatMG, WeaponHash.SMG },
+            new[] { WeaponHash.SpecialCarbine, WeaponHash.CombatMG, WeaponHash.SniperRifle, WeaponHash.HeavyShotgun },
+        };
+        public static readonly WeaponHash[] LeaderWeapon =
+            { WeaponHash.Pistol, WeaponHash.PumpShotgun, WeaponHash.CarbineRifle, WeaponHash.CombatMG, WeaponHash.SpecialCarbine };
+
+        // Comportamiento de grupo: patrulla, líder y seguidores.
+        public const float DetectRadius = 55f;
+        public const int PatrolStepMs = 4000;
+        public const float PatrolMin = 25f, PatrolMax = 60f, FollowDistance = 2.5f, ConvoyGap = 12f;
+        public const float VehicleSpeed = 14f;
 
         // Puntería moderada, sin aimbot.
         public const int AccuracyMin = 14, AccuracyMax = 28, ShootRate = 70;
