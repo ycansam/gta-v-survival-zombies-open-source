@@ -146,6 +146,13 @@ namespace UltimoRefugio
             _survival.Update(Game.Player.Character);
             player = Game.Player.Character;
             if (_survival.Creating) return;
+            // Pantalla de carga del mod: sin interfaz y sin entrada.
+            if (_survival.UiBlocked)
+            {
+                _survival.CloseUi();
+                if (_menu.IsOpen) _menu.Toggle();
+                return;
+            }
             // La cruceta navega la mochila: ahí no puede abrir además el menú.
             UltimoRefugio.Ui.SaveIndicator.Draw();
             var choice = _survival.Talking || _survival.Bag.IsOpen || _survival.Loot.IsOpen || _survival.Corpse.IsOpen || _survival.Storage.IsOpen ? MenuChoice.None : _menu.Update();
@@ -216,7 +223,7 @@ namespace UltimoRefugio
                 }
                 return;
             }
-            if (_survival == null || _survival.Creating || _survival.Talking) return;
+            if (_survival == null || _survival.Creating || _survival.Talking || _survival.UiBlocked) return;
             if (e.KeyCode == Controls.Menu && !_survival.Bag.IsOpen && !_survival.Storage.IsOpen && !_survival.Talking) _menu.Toggle();
             if (e.KeyCode == Controls.NightFilter) _survival.NextNightLook();
             if (e.KeyCode == Controls.Immortal) _immortality.Toggle();

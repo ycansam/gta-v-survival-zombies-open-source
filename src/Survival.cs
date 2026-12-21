@@ -400,6 +400,18 @@ namespace UltimoRefugio
         /// <summary>La conversación ocupa los controles.</summary>
         public bool Talking => _talk.IsOpen || _refugees.Trade.IsOpen || _refugees.Rest.Busy;
 
+        /// <summary>Durante la pantalla de carga del mod no se muestra ni se acciona ninguna interfaz.</summary>
+        public bool UiBlocked => _loading.Loading;
+
+        /// <summary>Cierra los paneles abiertos (mochila, botín, cadáver, maletero) sin perder su contenido.</summary>
+        public void CloseUi()
+        {
+            if (Bag.IsOpen) Bag.Toggle();
+            if (Loot.IsOpen) Loot.Close();
+            if (Corpse.IsOpen) Corpse.Close();
+            if (Storage.IsOpen) Storage.Close();
+        }
+
         /// <summary>Lo de cada fotograma; lo llama <see cref="Menus.FrameOverlay"/> aunque el mod esté esperando.</summary>
         private void DrawFrame()
         {

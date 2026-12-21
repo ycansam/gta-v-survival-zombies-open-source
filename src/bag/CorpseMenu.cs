@@ -99,7 +99,7 @@ namespace UltimoRefugio.Bag
             }
         }
 
-        private void Close()
+        public void Close()
         {
             IsOpen = false;
             var rest = _entries.ToList();

@@ -81,7 +81,7 @@ namespace UltimoRefugio.Vehicles
             else if (Pressed(GTA.Control.FrontendLb)) { from.Sort(); _changed = true; }
         }
 
-        private void Close()
+        public void Close()
         {
             IsOpen = false;
             if (_vehicle != null && _vehicle.Exists())
