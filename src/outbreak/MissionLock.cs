@@ -30,6 +30,8 @@ namespace UltimoRefugio.Scenario
                 _nextSweep = now + SweepEveryMs;
                 if (!Enabled()) return;
                 TerminateScripts();
+                // Sin eventos aleatorios originales (atracos, persecuciones, rescates).
+                Function.Call(Hash.SET_RANDOM_EVENT_FLAG, false);
                 HideBlips();
             }
             if (now >= _nextMove && Enabled()) { _nextMove = now + MoveEveryMs; FreeMovement(player); }
@@ -53,6 +55,7 @@ namespace UltimoRefugio.Scenario
             var killed = new List<string>();
             foreach (var name in MissionScripts.Terminate)
             {
+                if (MissionScripts.IsProtected(name)) continue;
                 int hash = Game.GenerateHash(name);
                 if (Function.Call<int>(Hash.GET_NUMBER_OF_THREADS_RUNNING_THE_SCRIPT_WITH_THIS_HASH, hash) <= 0) continue;
                 Function.Call(Hash.TERMINATE_ALL_SCRIPTS_WITH_THIS_NAME, name);
