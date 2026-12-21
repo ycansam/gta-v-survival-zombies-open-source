@@ -169,19 +169,26 @@ namespace UltimoRefugio.Scenario
             {
                 // Sin hueco no se crea nada: antes se descartan estos coches que los de plazas o los movidos.
                 if (live >= MaxLive || !Pools.VehicleRoom) return;
-                if (Build(entry, player)) live++;
-                else if (++entry.Tries >= MaxTries) Entries.Remove(entry.Key);
+                if (Build(entry, player, out bool wait)) live++;
+                // Esperar a que el jugador mire a otro lado o se aparte no es un fallo: no gasta intentos.
+                else if (!wait && ++entry.Tries >= MaxTries) Entries.Remove(entry.Key);
             }
         }
 
-        private static bool Build(Entry entry, Ped player)
+        private static bool Build(Entry entry, Ped player, out bool wait)
         {
+            wait = false;
             float z = float.IsNaN(entry.At.Z) ? 30f : entry.At.Z;
             bool known = !float.IsNaN(entry.At.Z);
             if (!Spawn.Ground(new Vector3(entry.At.X, entry.At.Y, z), out var ground) && (known || !Spawn.Ground(new Vector3(entry.At.X, entry.At.Y, 100f), out ground))) return false;
             if (known && Math.Abs(ground.Z - entry.At.Z) > 3f) { Entries.Remove(entry.Key); return true; }
-            if (Config.CampZones.Blocked(ground) || ground.DistanceTo(player.Position) < 8f || Avoid != null && Avoid(ground)
-                || Spawn.InFace(ground) || Function.Call<bool>(Hash.IS_ANY_VEHICLE_NEAR_POINT, ground.X, ground.Y, ground.Z, 2.5f)) return false;
+            if (Config.CampZones.Blocked(ground)) return false;
+            if (ground.DistanceTo(player.Position) < 8f || Avoid != null && Avoid(ground) || Spawn.InFace(ground)
+                || Function.Call<bool>(Hash.IS_ANY_VEHICLE_NEAR_POINT, ground.X, ground.Y, ground.Z, 2.5f))
+            {
+                wait = true;
+                return false;
+            }
             if (Obstructed(ground, entry.Heading)) { Entries.Remove(entry.Key); return true; }
             var random = new Random(entry.Seed);
             var model = Pick(entry.Kind, random, entry.Preferred);

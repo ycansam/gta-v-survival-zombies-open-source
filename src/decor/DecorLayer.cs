@@ -91,8 +91,8 @@ namespace UltimoRefugio.Decor
                 var center = CellCenter(cx, cy);
                 return _models.Ready ? meadow.Plan(cx, cy, Seeded(zones, cx, cy, SaltMeadow), zones.Seed ^ SaltMeadow, rules.For(center), clearance, MeadowPer) : null;
             });
-            meadowSource.LiveCap = UltimoRefugio.Diagnostics.Switches.On("topes_nuevos") ? DecorSettings.MeadowCap : 1100;
-            meadowSource.Exempt = true;
+            // Sublímite dentro del tope global MaxProps: la pradera ya no queda fuera de la cuenta.
+            meadowSource.LiveCap = DecorSettings.MeadowCap;
             _streamer.Add(meadowSource);
             _streamer.Add(Grid('v', DecorSettings.MaxPerCell, DecorSettings.ShowRubble, () => DecorSettings.Vines, (cx, cy) =>
             {

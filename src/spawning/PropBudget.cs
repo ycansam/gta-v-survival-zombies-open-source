@@ -27,5 +27,8 @@ namespace UltimoRefugio.Spawning
         }
 
         public static bool HasRoom => Count < Limit;
+
+        /// <summary>Anota un objeto recién creado: la cuenta guardada sigue al día hasta el siguiente recuento real.</summary>
+        public static void Added() => _count++;
     }
 }

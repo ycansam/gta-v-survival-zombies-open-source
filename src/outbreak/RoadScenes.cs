@@ -29,15 +29,18 @@ namespace UltimoRefugio.Scenario
         {
             if (Game.GameTime < _next) return;
             _next = Game.GameTime + TickMs;
-            if (Done.Count > MaxDone) Done.Clear();
             int cx = (int)Math.Floor(player.Position.X / Cell), cy = (int)Math.Floor(player.Position.Y / Cell), added = 0;
+            // Las celdas que quedan atrás se olvidan (ScenicCars ya soltó sus sitios a 450 m): al volver se apuntan de nuevo, igual que antes.
+            Done.RemoveWhere(k => Math.Abs((int)(k >> 32) - cx) > Range + 1 || Math.Abs((int)(uint)k - cy) > Range + 1);
+            if (Done.Count > MaxDone) Done.Clear();
             for (int dx = -Range; dx <= Range && added < MaxNewPerTick; dx++)
                 for (int dy = -Range; dy <= Range && added < MaxNewPerTick; dy++)
                 {
                     long key = ((long)(cx + dx) << 32) ^ (uint)(cy + dy);
-                    if (!Done.Add(key)) continue;
+                    if (Done.Contains(key)) continue;
                     added++;
-                    Place(cx + dx, cy + dy, player.Position.Z);
+                    // Sin nodo de carretera cargado aún, la celda se reintenta en el siguiente paso.
+                    if (Place(cx + dx, cy + dy, player.Position.Z)) Done.Add(key);
                 }
         }
 
@@ -50,16 +53,17 @@ namespace UltimoRefugio.Scenario
             return 0.5 + new Random(rx * 73856093 ^ ry * 19349663 ^ 0x2f1d).NextDouble() * 1.2;
         }
 
-        private static void Place(int cellX, int cellY, float z)
+        /// <summary>Falso si aún no se puede decidir (nodo de carretera sin cargar).</summary>
+        private static bool Place(int cellX, int cellY, float z)
         {
             var random = new Random(cellX * 83492791 ^ cellY * 19349663 ^ 0x7a31);
             float x = (cellX + (float)random.NextDouble()) * Cell, y = (cellY + (float)random.NextDouble()) * Cell;
-            if (random.NextDouble() >= CellChance * Density(x, y)) return;
+            if (random.NextDouble() >= CellChance * Density(x, y)) return true;
             var position = new OutputArgument();
             var heading = new OutputArgument();
-            if (!Function.Call<bool>(Hash.GET_CLOSEST_VEHICLE_NODE_WITH_HEADING, x, y, z, position, heading, 1, 3.0f, 0f)) return;
+            if (!Function.Call<bool>(Hash.GET_CLOSEST_VEHICLE_NODE_WITH_HEADING, x, y, z, position, heading, 1, 3.0f, 0f)) return false;
             var node = position.GetResult<Vector3>();
-            if (Wrecks.OnHighway(node)) return;
+            if (Wrecks.OnHighway(node)) return true;
             float road = heading.GetResult<float>();
             var across = Roads.Across(road);
             var along = Roads.Along(road);
@@ -69,6 +73,7 @@ namespace UltimoRefugio.Scenario
             else if (scene < 60) Crossed(node, road, across, side, random);
             else if (scene < 85) Line(node, road, across, along, side, random);
             else Pileup(node, road, across, along, side, random);
+            return true;
         }
 
         // Dos coches que chocaron: uno medio sobre el carril y otro en el arcén, torcidos. Una sola mano, nunca toda la calzada.

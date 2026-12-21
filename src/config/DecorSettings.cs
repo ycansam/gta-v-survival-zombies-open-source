@@ -3,14 +3,34 @@ namespace UltimoRefugio.Config
     /// <summary>Ajustes del decorado post-apocalíptico (flora, escombros, edificios): se regenera, no se guarda.</summary>
     internal static class DecorSettings
     {
-        public const float Cell = 100f, Show = 380f, Forget = 480f, ShowGrass = 320f, ShowTree = 800f, ShowRubble = 340f;
+        public const float Cell = 100f, Show = 280f, Forget = 340f, ShowGrass = 210f, ShowTree = 300f, ShowRubble = 300f;
         /// <summary>Hasta dónde llegan las sombras en cascada (multiplicador sobre el valor del juego).</summary>
         public const float ShadowReach = 3.5f;
-        public const int MaxProps = 1150, MaxPerCell = 110, MaxPerBuilding = 14, CreatesPerFrame = 5, DeletesPerFrame = 30, WorldPropCeiling = UltimoRefugio.Spawning.PropBudget.Limit, MeadowPerCell = 170, MeadowCap = 1350, TreeCap = 170;
+        // MaxProps es el tope GLOBAL del decorado (praderas incluidas); MeadowCap y TreeCap son sublímites dentro de él.
+        // 1200 + el resto del mundo (~350-500) queda bajo DecorCeiling (1700) y este bajo PropBudget (1900); el juego cae con ~2300.
+        public const int MaxProps = 1200, MaxPerCell = 110, MaxPerBuilding = 14, CreatesPerFrame = 2, DeletesPerFrame = 30, MeadowPerCell = 170, MeadowCap = 550, TreeCap = 170;
+        /// <summary>El decorado deja de crear al llegar aquí (objetos del mundo): deja 200 de margen al resto de sistemas bajo PropBudget.</summary>
+        public const int DecorCeiling = UltimoRefugio.Spawning.PropBudget.Limit - 200;
+        /// <summary>Tiempo máximo del decorado por fotograma (crear incluido).</summary>
         public const double BudgetMs = 0.9;
 
-        // Distancia a la que el juego deja de dibujar cada tipo: el detalle baja con la lejanía (árboles hasta 800 m, escasos con la lejanía).
-        public const int LodGrass = 180, LodBush = 340, LodTree = 800, LodRubble = 250, LodGrime = 220;
+        // Distancia a la que el juego deja de dibujar cada tipo. Corta a propósito: con distancias largas, al girar la cámara
+        // entraban cientos de piezas a resolución completa a la vez y el juego se cerraba.
+        public const int LodGrass = 100, LodBush = 150, LodTree = 250, LodRubble = 250, LodGrime = 220;
+
+        /// <summary>Hasta dónde se dibuja cada tipo: más allá una pieza no se ve, así que no se crea ni gasta objetos.</summary>
+        public static int Lod(UltimoRefugio.Decor.DecorKind kind)
+        {
+            switch (kind)
+            {
+                case UltimoRefugio.Decor.DecorKind.Grass:
+                case UltimoRefugio.Decor.DecorKind.Weed: return LodGrass;
+                case UltimoRefugio.Decor.DecorKind.Bush:
+                case UltimoRefugio.Decor.DecorKind.Vine: return LodBush;
+                case UltimoRefugio.Decor.DecorKind.Tree: return LodTree;
+                default: return LodRubble;
+            }
+        }
 
         public static bool Flora = true, Rubble = true, Buildings = true, RoadGrowth = true, Trees = true, Vines = true, Meadows = true;
 

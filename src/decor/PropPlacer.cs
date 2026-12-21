@@ -19,10 +19,14 @@ namespace UltimoRefugio.Decor
             _layout = layout;
         }
 
-        /// <summary>Nulo sin reintento: descartado. Nulo con retry: probar más tarde (suelo sin cargar, modelo pendiente, jugador cerca).</summary>
-        public Prop TryCreate(DecorSpot spot, out bool retry, out bool mobile, out Settling settling)
+        /// <summary>
+        /// Nulo sin reintento: descartado. Nulo con retry: probar más tarde (suelo sin cargar, modelo pendiente, jugador cerca).
+        /// Con wait, la espera no es un fallo (a la vista, demasiado cerca o suelo lejano aún sin cargar): no gasta intentos.
+        /// </summary>
+        public Prop TryCreate(DecorSpot spot, out bool retry, out bool wait, out bool mobile, out Settling settling)
         {
             retry = false;
+            wait = false;
             mobile = false;
             settling = null;
             // Las carcasas del decorado son coches reales de escenario, no props (ScenicCars).
@@ -45,6 +49,7 @@ namespace UltimoRefugio.Decor
             if (!ok)
             {
                 retry = true;
+                wait = new Vector3(spot.X, spot.Y, 0f).DistanceTo2D(Game.Player.Character.Position) > GroundFrom;
                 return null;
             }
             if (known && System.Math.Abs(g.Z - spot.RoadZ) > (ParkZones.Contains(spot.X, spot.Y) ? 8f : 3f)) return Discard(spot);
@@ -54,6 +59,7 @@ namespace UltimoRefugio.Decor
             if (Spawn.InFace(g) || g.DistanceTo(Game.Player.Character.Position) < 8f || _layout.Avoid != null && _layout.Avoid(g))
             {
                 retry = true;
+                wait = true;
                 return null;
             }
             var model = new Model(name);
@@ -87,30 +93,18 @@ namespace UltimoRefugio.Decor
             prop.IsPositionFrozen = far || !mobile;
             if (far || soft) settling = new Settling { Mobile = mobile, Flat = flat, MinZ = minZ, Soft = soft, Radius = radius, Far = far, Heading = spot.Heading, Lo = lowCorner, Hi = highCorner };
             prop.IsPersistent = true;
-            if (UltimoRefugio.Diagnostics.Switches.On("lod_largo")) Function.Call(Hash.SET_ENTITY_LOD_DIST, prop, Lod(spot.Kind));
+            if (UltimoRefugio.Diagnostics.Switches.On("lod_largo")) Function.Call(Hash.SET_ENTITY_LOD_DIST, prop, DecorSettings.Lod(spot.Kind));
             Function.Call(Hash.SET_ENTITY_COLLISION, prop, spot.Collide, false);
             return prop;
         }
 
-        private const float FarFrom = 90f, EstimateFrom = 220f;
+        // Sin suelo a más de GroundFrom es que la colisión aún no ha cargado: se espera sin gastar intentos.
+        private const float FarFrom = 90f, EstimateFrom = 220f, GroundFrom = 120f;
 
         private static Prop Discard(DecorSpot spot)
         {
             if (spot.Meadow) MeadowStats.Discards++;
             return null;
-        }
-
-        private static int Lod(DecorKind kind)
-        {
-            switch (kind)
-            {
-                case DecorKind.Grass:
-                case DecorKind.Weed: return DecorSettings.LodGrass;
-                case DecorKind.Bush:
-                case DecorKind.Vine: return DecorSettings.LodBush;
-                case DecorKind.Tree: return DecorSettings.LodTree;
-                default: return DecorSettings.LodRubble;
-            }
         }
     }
 }
