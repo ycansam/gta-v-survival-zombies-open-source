@@ -24,6 +24,15 @@ namespace UltimoRefugio.Ui
         /// <summary>Capas de dibujo del script: lo normal en la base y los desplegables en la más alta, por encima de todo.</summary>
         public const int BaseLayer = 1, OverlayLayer = 7;
 
+        /// <summary>
+        /// Zona ocupada por un desplegable abierto. Las imágenes (CustomSprite) se pintan siempre por encima de los rectángulos
+        /// y el texto nativos, así que las que solapan esta zona no se dibujan (quien llama usa su alternativa de rectángulos).
+        /// </summary>
+        public static RectangleF Occluder { get; set; } = RectangleF.Empty;
+
+        public static bool IsOccluded(float x, float y, float w, float h) =>
+            !Occluder.IsEmpty && Occluder.IntersectsWith(new RectangleF(x, y, w, h));
+
         public static void Layer(int order)
         {
             if (UltimoRefugio.Diagnostics.Switches.On("desplegable_al_frente")) Function.Call(Hash.SET_SCRIPT_GFX_DRAW_ORDER, order);
@@ -36,6 +45,7 @@ namespace UltimoRefugio.Ui
         public static bool Sprite(string name, float x, float y, float w, float h, Color tint)
         {
             if (string.IsNullOrEmpty(Folder) || !UltimoRefugio.Diagnostics.Switches.On("hud_imagenes")) return false;
+            if (IsOccluded(x, y, w, h)) return false;
             if (!Sprites.TryGetValue(name, out var sprite))
             {
                 string path = System.IO.Path.Combine(Folder, name + ".png");
