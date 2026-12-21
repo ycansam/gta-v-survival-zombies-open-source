@@ -61,14 +61,19 @@ namespace UltimoRefugio.Events
 
         public void Mark()
         {
+            foreach (var old in _blips.Values.Where(b => b.Exists())) old.Delete();
+            _blips.Clear();
+            if (NestSites.All.Length != NestSites.Count)
+                Diagnostics.StuckLog.Trace($"[nidos] ERROR: hay {NestSites.All.Length} nidos y deben ser {NestSites.Count}");
+            else Diagnostics.StuckLog.Trace($"[nidos] OK: {NestSites.Count} nidos, quemados {Burned.Count(b => b >= 0 && b < NestSites.Count)}");
             foreach (int i in Enumerable.Range(0, NestSites.All.Length).Where(i => !Burned.Contains(i)))
             {
                 var blip = World.CreateBlip(NestSites.All[i]);
                 Diagnostics.Discovery.Track(blip, NestSites.All[i]);
-                blip.Color = BlipColor.Red;
+                blip.Sprite = BlipSprite.Dead;
+                blip.Color = BlipColor.Orange;
                 blip.Scale = 1f;
                 blip.Name = "Nido de infectados";
-                if (Modern) blip.Sprite = BlipSprite.Enemy;
                 blip.IsShortRange = false;
                 _blips[i] = blip;
             }
@@ -226,7 +231,7 @@ namespace UltimoRefugio.Events
             _blips[i].Position = point;
             if (!Modern) return;
             var area = World.CreateBlip(point, NestSettings.BlipRadius);
-            area.Color = BlipColor.Red;
+            area.Color = BlipColor.Orange;
             area.Alpha = 90;
             area.IsShortRange = true;
             _areas[i] = area;

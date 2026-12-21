@@ -2,9 +2,11 @@ using GTA.Math;
 
 namespace UltimoRefugio.Config
 {
-    /// <summary>Dónde anidan. Se añade solo al final: el guardado recuerda los quemados por su número.</summary>
+    /// <summary>Dónde anidan: exactamente <see cref="Count"/> sitios. El id es el índice y es estable: el guardado recuerda los quemados por su número, así que solo se añade al final. Los dos últimos antiguos (uno en el mar) se retiraron para dejar 22; coordenadas aproximadas.</summary>
     internal static class NestSites
     {
+        public const int Count = 22;
+
         public static readonly Vector3[] All =
         {
             new Vector3(120f, -760f, 45f), new Vector3(-550f, -900f, 24f), new Vector3(830f, -1290f, 26f),
@@ -14,7 +16,7 @@ namespace UltimoRefugio.Config
             new Vector3(-280f, -650f, 33f), new Vector3(350f, 120f, 103f), new Vector3(-900f, -1150f, 3f),
             new Vector3(1180f, -650f, 62f), new Vector3(790f, -2150f, 29f), new Vector3(-30f, -200f, 52f),
             new Vector3(-1500f, -200f, 53f), new Vector3(1700f, 4930f, 42f), new Vector3(-200f, 6300f, 31f),
-            new Vector3(580f, 2740f, 42f), new Vector3(1530f, 3590f, 35f), new Vector3(-3150f, 1100f, 21f),
+            new Vector3(580f, 2740f, 42f), new Vector3(1530f, 3590f, 35f),
         };
     }
 }
