@@ -104,7 +104,7 @@ namespace UltimoRefugio.Startup
         public static void DrawControls()
         {
             Backdrop();
-            GameMenuView.DrawHelp(ControlsHelp.Lines);
+            GameMenuView.DrawHelp();
         }
 
         private static void Hints(float x, float y, string accept, string cancel)

@@ -1,4 +1,5 @@
 using GTA;
+using UltimoRefugio.Config;
 
 namespace UltimoRefugio.Ui
 {
@@ -18,13 +19,13 @@ namespace UltimoRefugio.Ui
 
         private static readonly Entry[] KeyboardFoot =
         {
-            new Entry("E", "Actuar"), new Entry("I", "Mochila"), new Entry("H", "Menú"),
-            new Entry("B / N", "Refugio"), new Entry("F5", "Guardar"),
+            new Entry(Controls.Name(Controls.Interact), "Actuar"), new Entry(Controls.Name(Controls.Backpack), "Mochila"), new Entry(Controls.Name(Controls.Menu), "Menú"),
+            new Entry(Controls.Name(Controls.PlaceRefuge) + " / " + Controls.Name(Controls.UpgradeRefuge), "Refugio"), new Entry(Controls.Name(Controls.Save), "Guardar"),
         };
 
         private static readonly Entry[] KeyboardCar =
         {
-            new Entry("L", "Faros"), new Entry("Z", "Motor"), new Entry("I", "Mochila"), new Entry("H", "Menú"), new Entry("F5", "Guardar"),
+            new Entry(Controls.Name(Controls.Headlights), "Faros"), new Entry(Controls.Name(Controls.Engine), "Motor"), new Entry(Controls.Name(Controls.Backpack), "Mochila"), new Entry(Controls.Name(Controls.Menu), "Menú"), new Entry(Controls.Name(Controls.Save), "Guardar"),
         };
 
         private static readonly Entry[] PadFoot =

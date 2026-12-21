@@ -9,6 +9,21 @@ namespace UltimoRefugio.Config
     /// </summary>
     internal static class Controls
     {
+        /// <summary>Nombre corto de una tecla para mostrarla en la interfaz.</summary>
+        public static string Name(Keys key)
+        {
+            switch (key)
+            {
+                case Keys.PageUp: return "RePág";
+                case Keys.PageDown: return "AvPág";
+                case Keys.OemPeriod: return ".";
+                case Keys.Return: return "Intro";
+                case Keys.Back: return "Retroceso";
+                case Keys.Space: return "Espacio";
+                default: return key.ToString();
+            }
+        }
+
         // Teclado
         public const Keys Interact = Keys.E;
         public const Keys PlaceRefuge = Keys.B;

@@ -44,15 +44,7 @@ namespace UltimoRefugio.Menus
             UiKit.Hint(InputGlyphs.Cancel, "Cancelar", kx, y + h - 40f);
         }
 
-        public static void DrawHelp(string[] lines)
-        {
-            float h = 48f + 20f + lines.Length * 24f + 56f, x = (1280f - Width) / 2f, y = (720f - h) / 2f;
-            UiKit.Panel(x, y, Width, h, "Ayuda de controles", InputGlyphs.Pad ? "Mando" : "Teclado");
-            float ly = y + 64f;
-            for (int i = 0; i < lines.Length; i++, ly += 24f)
-                UiKit.Text(lines[i], x + 24f, ly, 0.32f, i == 0 ? UiTheme.Accent : UiTheme.Text);
-            UiKit.Hint(InputGlyphs.Cancel, "Volver", x + 20f, y + h - 36f);
-        }
+        public static void DrawHelp() => ControlsHelpView.Draw();
 
         private static void Hints(float x, float y, string accept, string cancel)
         {

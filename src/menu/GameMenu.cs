@@ -42,7 +42,7 @@ namespace UltimoRefugio.Menus
             {
                 case Screen.Confirm: return UpdateConfirm();
                 case Screen.Help:
-                    GameMenuView.DrawHelp(ControlsHelp.Lines);
+                    GameMenuView.DrawHelp();
                     if (Panel.Cancelled || Panel.Accepted) _screen = Screen.Main;
                     return MenuChoice.None;
                 default: return UpdateMain();
