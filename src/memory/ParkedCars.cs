@@ -119,7 +119,7 @@ namespace UltimoRefugio.Memory
                 string id = IdOf(ride);
                 if (id == null)
                 {
-                    id = $"u{Game.GameTime}-{_added++}";
+                    do id = $"u{Game.GameTime}-{_added++}"; while (_records.ContainsKey(id) || _live.ContainsKey(id));
                     _live[id] = ride;
                     ride.IsPersistent = true;
                 }
@@ -253,6 +253,18 @@ namespace UltimoRefugio.Memory
 
         private bool TryPark(string id, int hash, Vector3 at, float heading)
         {
+            // Tras recargar scripts o cargar partida el coche guardado puede seguir en el mundo sin registro: se vuelve a enlazar, no se duplica.
+            if (_records.ContainsKey(id))
+                foreach (var ghost in World.GetNearbyVehicles(at, 3f))
+                    if (ghost.Exists() && ghost.Model.Hash == hash && IdOf(ghost) == null && ghost != Game.Player.Character.CurrentVehicle
+                        && (ghost.Driver == null || !ghost.Driver.Exists()))
+                    {
+                        ghost.IsPersistent = true;
+                        _live[id] = ghost;
+                        _rest[id] = ghost.Position;
+                        Condition(id, ghost);
+                        return true;
+                    }
             var model = new Model(hash);
             // Barcos, aviones y remolques que el juego pone en algunas plazas se omiten.
             if (!model.IsValid || !(model.IsCar || model.IsBike || model.IsQuadBike)) return false;
