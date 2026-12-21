@@ -49,6 +49,7 @@ namespace UltimoRefugio
         private readonly MovedThings _moved;
         private readonly PersonalCar _personal;
         private readonly ClaimTarget _claimTarget;
+        private readonly FranklinCarRemover _franklinCar = new FranklinCarRemover();
         private readonly UltimoRefugio.Refuges.RefugeMaterials _refugeMaterials;
         private readonly UltimoRefugio.Refuges.RefugeRequirementsPanel _refugePanel = new UltimoRefugio.Refuges.RefugeRequirementsPanel();
         private readonly VehicleStorage _storage;
@@ -281,7 +282,7 @@ namespace UltimoRefugio
             _perf = new Diagnostics.PerfLog(System.IO.Path.Combine(world, "rendimiento.txt"),
                 () => "layout_vivos=" + _layout.LiveCount + " " + _decor.Report());
             _refuge = new Refuge(_inventory, _community);
-            _claimTarget = new ClaimTarget(_cars, () => _personal.Id);
+            _claimTarget = new ClaimTarget(_cars, () => _personal.Id, () => _personal.HasValid);
             _refugeMaterials = new UltimoRefugio.Refuges.RefugeMaterials(_inventory, PersonalCarBoxes);
             _externalMaps = new UltimoRefugio.ExternalMaps.MapStreamer(System.IO.Path.Combine(soundFolder, "mapas"))
             {
@@ -561,6 +562,7 @@ namespace UltimoRefugio
                 _cars.Update(player);
                 _moved.Update(player);
                 _personal.Update();
+                _franklinCar.Update(player);
                 _upgradeService.Update();
                 _madWorkshop.Update(player);
                 _outposts.Update(player, _walls.Enclosures);
@@ -799,6 +801,7 @@ namespace UltimoRefugio
         /// <summary>Hace propio el vehículo que el jugador tiene al lado.</summary>
         public void ClaimNearby(Vehicle vehicle)
         {
+            if (_personal.HasValid) { Notification.Show("Ya tienes un vehículo asignado."); return; }
             _personal.Claim(vehicle);
             Persist();
         }

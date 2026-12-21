@@ -20,7 +20,7 @@ namespace UltimoRefugio.Vehicles
         private Vehicle _pending;
         private Blip _blip;
         private bool _bike;
-        private int _next;
+        private int _next, _graceUntil;
 
         public PersonalCar(ParkedCars parked) => _parked = parked;
 
@@ -29,8 +29,37 @@ namespace UltimoRefugio.Vehicles
 
         public string SaveLine => "mycar=" + (Id ?? "");
 
-        public void Load(Dictionary<string, string> data) =>
+        public void Load(Dictionary<string, string> data)
+        {
             Id = data.TryGetValue("mycar", out var id) && !string.IsNullOrEmpty(id) ? id : null;
+            _pending = null;
+            // Margen para que ParkedCars cargue sus registros antes de dar el id por perdido.
+            _graceUntil = Game.GameTime + 15000;
+        }
+
+        /// <summary>Hay un coche asignado que sigue existiendo (registrado o vivo y no destruido): no se ofrece asignar otro.</summary>
+        public bool HasValid
+        {
+            get
+            {
+                if (_pending != null && _pending.Exists()) return true;
+                if (Id == null) return false;
+                if (Game.GameTime < _graceUntil) return true;
+                var live = _parked.Live(Id);
+                if (live != null) return !live.IsDead;
+                return _parked.Record(Id) != null;
+            }
+        }
+
+        // Libera el estado si el coche fue destruido o se perdió su registro.
+        private void ReleaseIfLost()
+        {
+            if (Id == null || Game.GameTime < _graceUntil) return;
+            if (HasValid) return;
+            UltimoRefugio.Diagnostics.Breadcrumb.Step("coche: liberar vehiculo personal perdido");
+            Notification.Show("Tu vehículo se ha perdido: puedes elegir otro.");
+            Id = null;
+        }
 
         /// <summary>Marca el vehículo en el que va el jugador, sustituyendo al anterior.</summary>
         public void Claim(Ped player)
@@ -41,6 +70,7 @@ namespace UltimoRefugio.Vehicles
                 Notification.Show("Tienes que ir subido a un vehículo.");
                 return;
             }
+            if (HasValid && _parked.IdOf(vehicle) != Id) { Notification.Show("Ya tienes un vehículo asignado."); return; }
             Claim(vehicle);
         }
 
@@ -78,6 +108,7 @@ namespace UltimoRefugio.Vehicles
                 if (!_pending.Exists()) _pending = null;
                 else if (_parked.IdOf(_pending) is string found) { Id = found; _pending = null; }
             }
+            ReleaseIfLost();
             if (Id == null) { Clear(); return; }
             var live = _parked.Live(Id);
             var at = live != null ? live.Position : _parked.Record(Id)?.Position;
