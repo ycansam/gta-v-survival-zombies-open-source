@@ -9,7 +9,7 @@ using UltimoRefugio.Infected;
 
 namespace UltimoRefugio.Diagnostics
 {
-    /// <summary>Los camiones en el mapa siempre; en modo depuración, además todo lo que mueve el mod.</summary>
+    /// <summary>Los camiones en el mapa solo cerca del jugador (ConvoySettings.MapRadius); en modo depuración, además todo lo que mueve el mod.</summary>
     internal sealed class DebugMap
     {
         private const float SleeperRange = 300f;
@@ -76,6 +76,8 @@ namespace UltimoRefugio.Diagnostics
                 var convoy = convoys[i];
                 // Sin marcador para un camión destruido o sin camión: solo existe mientras exista el vehículo o su punto virtual.
                 if (convoy.Wrecked || convoy.Body != null && (convoy.Body.Destroyed || convoy.Body.TruckGone)) continue;
+                // Fuera del radio el icono se retira (no el camión); la depuración los muestra todos.
+                if (!On && convoy.At.DistanceTo2D(player.Position) > Config.ConvoySettings.MapRadius) continue;
                 var blip = Mark("t" + convoy.Name, convoy.At, convoy.Cargo.Color, 1f, "Camión: " + convoy.Cargo.Name);
                 blip.Sprite = (BlipSprite)Truck;
                 blip.Color = convoy.Cargo.Color;

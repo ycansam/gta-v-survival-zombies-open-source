@@ -36,6 +36,8 @@ namespace UltimoRefugio.Config
         // Con cuerpo a menos de ShowAt; más allá de HideAt vuelven a ser un punto en la ruta.
         public const float ShowAt = 260f, HideAt = 300f, Speed = 16f, VirtualSpeed = 15f, ArriveRadius = 45f;
         public const float EscortRange = 175f;
+        /// <summary>Distancia al jugador dentro de la cual el camión aparece en el minimapa (en depuración, siempre).</summary>
+        public const float MapRadius = 400f;
         public const string Escort = "insurgent", Trucker = "s_m_m_trucker_01", Soldier = "s_m_y_swat_01",
             Refugee = "a_m_m_farmer_01";
 
