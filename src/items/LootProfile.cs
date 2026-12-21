@@ -7,6 +7,7 @@ namespace UltimoRefugio.Items
     {
         Home, Supermarket, Pharmacy, Hospital, Workshop, Garage, Shop, Office,
         Police, Military, Bunker, Station,
+        Warehouse, Other,
         CarCivil, CarAmbulance, CarPolice, CarMilitary, Truck, CarIndustrial,
         Infected, Soldier, CarTrunk,
     }
@@ -19,6 +20,8 @@ namespace UltimoRefugio.Items
             {
                 [LootPlace.Home] = new[] { (Food, 30f), (Drink, 20f), (Medicine, 10f), (Clothing, 15f), (Gear, 10f), (Scrap, 10f), (Backpack, 12f) },
                 [LootPlace.Supermarket] = new[] { (Food, 50f), (Drink, 40f), (Gear, 5f), (Scrap, 5f) },
+                [LootPlace.Warehouse] = new[] { (Building, 20f), (Tool, 20f), (Scrap, 20f), (Mechanical, 15f), (Food, 10f), (Drink, 5f), (Fuel, 5f), (Electronic, 5f) },
+                [LootPlace.Other] = new[] { (Food, 15f), (Drink, 10f), (Scrap, 20f), (Gear, 15f), (Tool, 10f), (Electronic, 10f), (Clothing, 10f), (Medicine, 5f), (Backpack, 5f) },
                 [LootPlace.Pharmacy] = new[] { (Medicine, 85f), (Food, 10f), (Drink, 5f) },
                 [LootPlace.Hospital] = new[] { (Medicine, 80f), (Electronic, 8f), (Clothing, 7f), (Drink, 5f) },
                 [LootPlace.Workshop] = new[] { (Tool, 25f), (Mechanical, 35f), (Scrap, 25f), (Building, 10f), (Fuel, 5f) },

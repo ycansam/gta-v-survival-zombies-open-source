@@ -26,6 +26,18 @@ namespace UltimoRefugio.Config
         public const int RefillMs = 1500000;
         public const float ShowRadius = 150f;
 
+        // Botín exterior por celdas de 50 m (AreaLoot). Subir AreaDensity reparte más objetos por todo el mapa.
+        /// <summary>Multiplicador global de densidad (1 = valor base, 2 = el doble de celdas con botín y de objetos).</summary>
+        public const float AreaDensity = 1.6f;
+        /// <summary>Probabilidad base de que una celda tenga botín (antes de aplicar el tipo de terreno y la densidad).</summary>
+        public const float AreaCellChance = 0.55f;
+        /// <summary>Tope de objetos por celda.</summary>
+        public const int AreaMaxPerCell = 5;
+        /// <summary>Celdas nuevas que se rellenan por pasada (tope de rendimiento).</summary>
+        public const int AreaCellsPerPass = 6;
+        /// <summary>Tope de objetos sueltos en el mundo; al pasarlo se olvida el más antiguo.</summary>
+        public const int MaxWorldItems = 400;
+
         public static readonly List<LootZone> Zones = new List<LootZone>
         {
             // Tiendas: comida y agua
