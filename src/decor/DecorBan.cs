@@ -10,6 +10,6 @@ namespace UltimoRefugio.Decor
     internal static class DecorBan
     {
         public static bool Is(string name) =>
-            UltimoRefugio.Diagnostics.Switches.Opt("vetos") && !string.IsNullOrEmpty(name) && (name.StartsWith("proc_") || name.StartsWith("h4_") || name.StartsWith("mph4_") || name.Contains("_nxg"));
+            UltimoRefugio.Diagnostics.Switches.On("vetos") && !string.IsNullOrEmpty(name) && (name.StartsWith("proc_") || name.StartsWith("h4_") || name.StartsWith("mph4_") || name.Contains("_nxg"));
     }
 }

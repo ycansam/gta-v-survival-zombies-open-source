@@ -37,4 +37,4 @@ Estado vigente del decorado vegetal (`src/decor/`). Nombres de modelo tomados de
 
 ## Diagnóstico
 `traza.txt` lista al cargar modelos: `decor: aceptados`, `decor: bioma X ...` y los nombres rechazados (no existe, no carga, medida).
-- Lista negra (`src/decor/DecorBan.cs`): nunca se colocan modelos `proc_*` (procedurales del juego) ni `h4_*`/`mph4_*` (DLC de Cayo Perico). Tras añadir la vegetación nueva el juego se cerró dos veces en el hilo de dibujado (`d3d11.dll` en la pila, 22:12 con 866 objetos y 22:33 con 1878): hipótesis, sin confirmar, de que uno de esos modelos rompe el dibujado.
+- Lista negra (`src/decor/DecorBan.cs`, activa por defecto; `vetos=0` la apaga): nunca se colocan modelos `proc_*` (procedurales del juego), `h4_*`/`mph4_*` (DLC de Cayo Perico) ni `*_nxg*` (parches de maleza). Estuvo apagada por defecto hasta el 2026-12-21 y los cierres en `d3d11` seguían. Tras añadir la vegetación nueva el juego se cerró dos veces en el hilo de dibujado (`d3d11.dll` en la pila, 22:12 con 866 objetos y 22:33 con 1878): hipótesis, sin confirmar, de que uno de esos modelos rompe el dibujado.
