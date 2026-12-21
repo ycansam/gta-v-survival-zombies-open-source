@@ -35,7 +35,7 @@ namespace UltimoRefugio.Enterables
             if (!PropBudget.HasRoom) return false;
             // En el campo la rareza baja: los mejores sitios están en la ciudad.
             float quality = site.Quality * (new Vector3(0f, -1000f, 0f).DistanceTo2D(site.Door) < 2500f ? 1f : 0.85f);
-            int count = 3 + (int)Math.Round(quality * 5f) + Spawn.Next(0, 3);
+            int count = 4 + (int)Math.Round(quality * 5f) + Spawn.Next(0, 3);
             for (int i = 0; i < count; i++)
             {
                 int index = i;
@@ -55,7 +55,10 @@ namespace UltimoRefugio.Enterables
 
         private void DropOne(LootPlace place, float quality, Vector3 inside, int index)
         {
-            var stack = _roller.Roll(place, quality);
+            // Ningún sitio se queda sin botín: si el sorteo no da nada se reintenta y, al final, se usa el perfil genérico.
+            ItemStack stack = null;
+            for (int attempt = 0; attempt < 3 && stack == null; attempt++) stack = _roller.Roll(place, quality);
+            if (stack == null) stack = _roller.Roll(LootPlace.Other, quality);
             if (stack == null) return;
             double angle = index * 2.4;
             var near = inside + new Vector3((float)Math.Cos(angle), (float)Math.Sin(angle), 0f) * (1.5f + 0.5f * index);

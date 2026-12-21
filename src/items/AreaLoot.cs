@@ -18,9 +18,10 @@ namespace UltimoRefugio.Items
     internal sealed class AreaLoot
     {
         private const float CellSize = 50f, LookAhead = 90f;
-        private const int EveryMs = 1500, MaxPerFrame = 6;
+        private const int EveryMs = 1500;
 
         private static readonly HashSet<string> Industrial = new HashSet<string> { "DOCKS", "TERMINA", "ELYSIAN", "ZP_ORT", "CYPRE", "LMESA", "HAWICK" };
+        private static readonly HashSet<string> Residential = new HashSet<string> { "VINE", "DAVIS", "CHAMH", "STAD", "RICHM", "VESP", "VCANA", "BEACH", "DELBE", "PBLUFF", "MIRR", "EAST_V", "BANNING", "STRAW", "RANCHO", "GOLF", "HAWICK", "KOREAT", "MOVIE", "CHIL", "PALHIGH", "SANDY", "PALETO", "GRAPES", "HARMO", "RGLEN", "GALLI", "DELSOL", "LAGO", "WVINE", "ROCKF" };
         private static readonly HashSet<string> Downtown = new HashSet<string> { "DOWNT", "DTVINE", "LEGSQU", "MORN", "WVINE", "ROCKF", "BURTON", "PBOX" };
 
         // Subterráneos y estaciones: coordenadas aproximadas (entradas de metro, desagües y túneles); lo suyo se deja fuera, en la boca.
@@ -60,7 +61,7 @@ namespace UltimoRefugio.Items
             _next = Game.GameTime + EveryMs;
             if (SafeZones.Contains(player.Position)) return;
             Special_(player.Position);
-            int budget = MaxPerFrame;
+            int budget = LootSettings.AreaCellsPerPass;
             int minX = (int)Math.Floor((player.Position.X - LookAhead) / CellSize), maxX = (int)Math.Floor((player.Position.X + LookAhead) / CellSize);
             int minY = (int)Math.Floor((player.Position.Y - LookAhead) / CellSize), maxY = (int)Math.Floor((player.Position.Y + LookAhead) / CellSize);
             for (int cx = minX; cx <= maxX && budget > 0; cx++)
@@ -99,14 +100,18 @@ namespace UltimoRefugio.Items
 
         private void Fill(int cx, int cy)
         {
+            // Semilla determinista por celda y partida: la misma celda da siempre lo mismo.
             var rng = new Random(unchecked(Seed * 73856093 ^ cx * 19349663 ^ cy * 83492791));
-            if (rng.NextDouble() > 0.45) return;
             var centre = new Vector3((cx + 0.5f) * CellSize, (cy + 0.5f) * CellSize, 0f);
             if (SafeZones.Contains(centre)) return;
-            var place = PlaceAt(centre, rng);
+            var terrain = TerrainAt(centre);
+            double chance = Math.Min(0.95, LootSettings.AreaCellChance * LootSettings.AreaDensity * Density(terrain));
+            if (rng.NextDouble() > chance) return;
+            var place = PlaceAt(terrain, rng);
             float quality = place == LootPlace.Military ? 0.9f : 0.2f;
             var local = new LootRoller(() => rng.NextDouble());
-            int count = 1 + (rng.NextDouble() < 0.3 ? 1 : 0);
+            int count = 1;
+            while (count < LootSettings.AreaMaxPerCell && rng.NextDouble() < 0.3 * LootSettings.AreaDensity * Density(terrain)) count++;
             for (int i = 0; i < count; i++)
             {
                 var stack = local.Roll(place, quality);
@@ -118,14 +123,45 @@ namespace UltimoRefugio.Items
             }
         }
 
-        private static LootPlace PlaceAt(Vector3 at, Random rng)
+        private enum Terrain { Military, Industrial, Commercial, Residential, Road, Rural }
+
+        private static float Density(Terrain t)
+        {
+            switch (t)
+            {
+                case Terrain.Commercial: return 1.3f;
+                case Terrain.Residential: return 1.1f;
+                case Terrain.Industrial: return 1.2f;
+                case Terrain.Road: return 1.0f;
+                case Terrain.Military: return 1.2f;
+                default: return 0.7f;
+            }
+        }
+
+        private static Terrain TerrainAt(Vector3 at)
         {
             string zone = Function.Call<string>(Hash.GET_NAME_OF_ZONE, at.X, at.Y, 50f) ?? "";
-            if (zone == "ARMYB") return LootPlace.Military;
+            if (zone == "ARMYB") return Terrain.Military;
+            if (Industrial.Contains(zone)) return Terrain.Industrial;
+            if (Downtown.Contains(zone)) return Terrain.Commercial;
+            bool city = Residential.Contains(zone);
+            bool road = Function.Call<bool>(Hash.IS_POINT_ON_ROAD, at.X, at.Y, 50f, 0);
+            if (road && !city) return Terrain.Road;
+            return city ? Terrain.Residential : Terrain.Rural;
+        }
+
+        private static LootPlace PlaceAt(Terrain terrain, Random rng)
+        {
             LootPlace[] pool;
-            if (Industrial.Contains(zone)) pool = new[] { LootPlace.Workshop, LootPlace.Garage, LootPlace.Truck, LootPlace.Workshop, LootPlace.Office };
-            else if (Downtown.Contains(zone)) pool = new[] { LootPlace.Office, LootPlace.Shop, LootPlace.Supermarket, LootPlace.Pharmacy, LootPlace.Home };
-            else pool = new[] { LootPlace.Home, LootPlace.Home, LootPlace.Home, LootPlace.Garage, LootPlace.Shop };
+            switch (terrain)
+            {
+                case Terrain.Military: return LootPlace.Military;
+                case Terrain.Industrial: pool = new[] { LootPlace.Workshop, LootPlace.Garage, LootPlace.Truck, LootPlace.Warehouse, LootPlace.Warehouse, LootPlace.CarIndustrial, LootPlace.Office }; break;
+                case Terrain.Commercial: pool = new[] { LootPlace.Office, LootPlace.Shop, LootPlace.Supermarket, LootPlace.Pharmacy, LootPlace.Station, LootPlace.CarCivil, LootPlace.Other }; break;
+                case Terrain.Residential: pool = new[] { LootPlace.Home, LootPlace.Home, LootPlace.Home, LootPlace.Garage, LootPlace.Shop, LootPlace.CarCivil, LootPlace.CarTrunk }; break;
+                case Terrain.Road: pool = new[] { LootPlace.CarCivil, LootPlace.CarTrunk, LootPlace.Truck, LootPlace.Station, LootPlace.CarCivil, LootPlace.Other }; break;
+                default: pool = new[] { LootPlace.Other, LootPlace.Home, LootPlace.CarTrunk, LootPlace.Workshop, LootPlace.Warehouse }; break;
+            }
             return pool[rng.Next(pool.Length)];
         }
     }

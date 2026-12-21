@@ -21,7 +21,7 @@ namespace UltimoRefugio.Items
             var candidates = ItemCatalog.Items.Where(d => d.Category == category).ToList();
             if (candidates.Count == 0) return null;
             float boost = Math.Max(0f, Math.Min(1f, quality));
-            var def = Pick(candidates, d => RarityInfo.Weight(d.Rarity) * (1f + boost * (int)d.Rarity));
+            var def = Pick(candidates, d => RarityInfo.Weight(d.Rarity) * (1f + boost * (int)d.Rarity) * RarityProfile.Factor(place, d.Rarity));
             return new ItemStack(def, Amount(def));
         }
 

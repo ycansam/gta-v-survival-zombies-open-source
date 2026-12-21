@@ -15,7 +15,7 @@ namespace UltimoRefugio.Items
     internal sealed class WorldItems
     {
         private const float ShowRadius = 70f, Reach = 1.6f;
-        private const int MaxItems = 150;
+        private const int MaxItems = UltimoRefugio.Config.LootSettings.MaxWorldItems;
 
         private sealed class Lying
         {

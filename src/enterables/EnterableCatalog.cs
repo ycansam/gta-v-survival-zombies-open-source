@@ -77,11 +77,16 @@ namespace UltimoRefugio.Enterables
                 case "oficina": return (LootPlace.Office, 0.5f, 2, "oficina");
                 case "garaje": return (LootPlace.Garage, 0.4f, 1, "garaje");
                 case "taller": return (LootPlace.Workshop, 0.35f, 1, "taller");
-                case "almacen": return (LootPlace.Workshop, 0.45f, 2, "almacén");
+                case "almacen": return (LootPlace.Warehouse, 0.45f, 2, "almacén");
                 case "club": return (LootPlace.Shop, 0.5f, 3, "club");
                 case "casino": return (LootPlace.Shop, 0.7f, 3, "casino");
                 case "banco": return (LootPlace.Office, 0.8f, 3, "banco");
-                default: return (LootPlace.Shop, 0.4f, 2, type);
+                case "tienda": return (LootPlace.Supermarket, 0.3f, 1, "tienda");
+                case "hospital": return (LootPlace.Hospital, 0.55f, 4, "hospital");
+                case "comisaria": return (LootPlace.Police, 0.7f, 3, "comisaría");
+                case "gasolinera": return (LootPlace.Station, 0.3f, 1, "gasolinera");
+                // Cualquier tipo nuevo o desconocido del CSV también da botín.
+                default: return (LootPlace.Other, 0.4f, 2, type);
             }
         }
     }
