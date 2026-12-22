@@ -219,7 +219,7 @@ namespace UltimoRefugio
             _enterables = new Enterables.EnterableSystem(System.IO.Path.Combine(soundFolder, "interiores.csv"), _worldItems, _indoorHorde, () => _atmosphere.Jump());
             _interiorWatch = new Interiors.Registry.InteriorWatch(new Interiors.Registry.InteriorProbe(),
                 new Interiors.Registry.MloRegistry(soundFolder), new Interiors.Registry.DiscoveredFile(soundFolder));
-            _ambientLighting = new Lighting.AmbientLighting(_interiorWatch);
+            _ambientLighting = new Lighting.AmbientLighting(_interiorWatch, soundFolder);
             _interiorLoot = new Interiors.Loot.InteriorLoot(_worldItems, _worldWeapons, _interiorWatch, _interiorLootState,
                 new Interiors.Loot.SpotFinder(new Interiors.Loot.MloLayout(soundFolder)),
                 new Interiors.Loot.InteriorLootPlan(() => _forgotten.Seed), () => _enterables.CurrentId, () => _enterables.InRefuge);

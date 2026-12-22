@@ -16,6 +16,19 @@ namespace UltimoRefugio.Lighting
             }
         }
 
+        /// <summary>Lámpara lejana: sin parpadeo fino, solo encendida o apagada (las averiadas alternan por ventanas).</summary>
+        public static float Far(AmbientLamp lamp, int now)
+        {
+            switch (lamp.State)
+            {
+                case LampState.Dead: return 0f;
+                case LampState.Good: return 1f;
+                default:
+                    int window = (now + lamp.Phase) / lamp.WindowMs;
+                    return LampHash.Mix(lamp.Id, 1000 + window) % 100 < LightingSettings.OutagePercent + LightingSettings.BurstPercent / 2 ? 0f : 1f;
+            }
+        }
+
         private static float Good(AmbientLamp l, int now)
         {
             float level = 1f + LightingSettings.Wobble * (float)Math.Sin((now + l.Phase) / 700.0);
