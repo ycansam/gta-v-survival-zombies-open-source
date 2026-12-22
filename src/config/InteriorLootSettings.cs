@@ -28,13 +28,13 @@ namespace UltimoRefugio.Config
         {
             ["hospital"] = Rule(LootPlace.Hospital, 5, 10, 0.6f, 0.05f, 2),
             ["comisaria"] = Rule(LootPlace.Police, 5, 9, 0.7f, 0.05f, 2),
-            ["bomberos"] = Rule(LootPlace.Workshop, 4, 8, 0.5f, 0.1f, 1),
+            ["bomberos"] = Rule(LootPlace.FireStation, 4, 8, 0.5f, 0.1f, 1),
             ["armeria"] = Rule(LootPlace.Police, 6, 10, 0.8f, 0.05f, 2),
             ["militar"] = Rule(LootPlace.Military, 6, 10, 0.8f, 0.05f, 3),
-            ["gobierno"] = Rule(LootPlace.Office, 4, 8, 0.5f, 0.1f, 1),
+            ["gobierno"] = Rule(LootPlace.Government, 4, 8, 0.5f, 0.1f, 1),
             ["supermercado"] = Rule(LootPlace.Supermarket, 6, 12, 0.4f, 0.05f, 2),
-            ["motel"] = Rule(LootPlace.Home, 3, 6, 0.3f, 0.15f, 1),
-            ["bar"] = Rule(LootPlace.Shop, 3, 6, 0.3f, 0.1f, 1),
+            ["motel"] = Rule(LootPlace.Motel, 3, 6, 0.3f, 0.15f, 1),
+            ["bar"] = Rule(LootPlace.Bar, 3, 6, 0.3f, 0.1f, 1),
             ["oficina"] = Rule(LootPlace.Office, 3, 6, 0.4f, 0.15f, 1),
             ["taller"] = Rule(LootPlace.Workshop, 4, 8, 0.4f, 0.1f, 1),
             ["garaje"] = Rule(LootPlace.Garage, 3, 7, 0.4f, 0.1f, 1),
@@ -44,6 +44,13 @@ namespace UltimoRefugio.Config
             ["transito"] = Rule(LootPlace.Other, 0, 3, 0.2f, 0.3f, 0),
             ["otro"] = Rule(LootPlace.Other, 3, 6, 0.3f, 0.15f, 1),
         };
+
+        /// <summary>Parte de los interiores de estos tipos que están abandonados (perfil pobre), y la probabilidad de una tirada buena dentro de ellos.</summary>
+        public const float AbandonedShare = 0.10f, AbandonedGoodRoll = 0.03f;
+        public static readonly string[] AbandonedTypes = { "vivienda", "almacen", "otro" };
+        public static readonly InteriorLootRule Abandoned = Rule(LootPlace.Abandoned, 1, 3, 0f, 0.2f, 1);
+
+        public static IEnumerable<string> Types => Rules.Keys;
 
         public static InteriorLootRule For(string type) =>
             type != null && Rules.TryGetValue(type, out InteriorLootRule rule) ? rule : Rules["otro"];

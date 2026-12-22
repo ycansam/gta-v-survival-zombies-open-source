@@ -220,9 +220,10 @@ namespace UltimoRefugio
             _interiorWatch = new Interiors.Registry.InteriorWatch(new Interiors.Registry.InteriorProbe(),
                 new Interiors.Registry.MloRegistry(soundFolder), new Interiors.Registry.DiscoveredFile(soundFolder));
             _ambientLighting = new Lighting.AmbientLighting(_interiorWatch);
-            _interiorLoot = new Interiors.Loot.InteriorLoot(_worldItems, _interiorWatch, _interiorLootState,
+            _interiorLoot = new Interiors.Loot.InteriorLoot(_worldItems, _worldWeapons, _interiorWatch, _interiorLootState,
                 new Interiors.Loot.SpotFinder(new Interiors.Loot.MloLayout(soundFolder)),
                 new Interiors.Loot.InteriorLootPlan(() => _forgotten.Seed), () => _enterables.CurrentId, () => _enterables.InRefuge);
+            Interiors.Loot.LootSelfTest.Run();
             _interiorWatch.Changed += w => Diagnostics.StuckLog.Trace($"[interior] {(w.Inside ? w.Name : "fuera")} tipo={w.Type} regla={w.Rule} hab={w.Room} handle={w.Handle}");
             _spawner = new HordeSpawner(_horde);
             _population = new Population(census, _horde, new Bodies(_models),
