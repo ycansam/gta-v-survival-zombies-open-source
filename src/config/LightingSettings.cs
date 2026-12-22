@@ -18,11 +18,11 @@ namespace UltimoRefugio.Config
     internal static class LightingSettings
     {
         // Búsqueda: rejilla de (2*GridHalf+1)^2 puntos separados GridSpacing; cada punto pide el objeto más cercano de cada modelo.
-        public const int GridHalf = 3, QueriesPerFrame = 18, RescanMs = 8000, SelectMs = 400, CacheCap = 800;
-        public const float GridSpacing = 36f, QueryRadius = 28f, RescanMoved = 35f, Forget = 230f;
+        public const int GridHalf = 4, QueriesPerFrame = 24, RescanMs = 8000, SelectMs = 400, CacheCap = 1200;
+        public const float GridSpacing = 44f, QueryRadius = 32f, RescanMoved = 40f, Forget = 300f;
         /// <summary>Tope de luces dibujadas por fotograma (cada una es un DRAW_LIGHT_WITH_RANGE) y distancia máxima.</summary>
-        public const int MaxLights = 32;
-        public const float DrawOutdoor = 150f, DrawIndoor = 30f;
+        public const int MaxLights = 40;
+        public const float DrawOutdoor = 230f, DrawIndoor = 30f;
         /// <summary>Zonas oscuras: celdas de ZoneCell metros donde ninguna lámpara funciona.</summary>
         public const float ZoneCell = 45f;
         public const int DarkZonePercent = 14;
