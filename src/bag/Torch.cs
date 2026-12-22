@@ -40,12 +40,25 @@ namespace UltimoRefugio.Bag
             // Solo en el inventario: se da el arma (sin equipar) para que exista la luz original.
             if (!weapon) player.Weapons.Give(WeaponHash.Flashlight, 1, false, false);
             if (player.IsInVehicle()) return;
-            if (!_wanted) { Function.Call(Hash.SET_FLASH_LIGHT_ACTIVE_HISTORY, player, false); return; }
+            if (!_wanted) { Sync(player, false); return; }
             var current = player.Weapons.Current.Hash;
             // Manos vacías: la linterna en la mano. Con otra arma: se le monta el accesorio de linterna del propio juego (una vez por arma).
             if (current == WeaponHash.Unarmed) player.Weapons.Select(WeaponHash.Flashlight);
             else if (current != WeaponHash.Flashlight && current != _fitted) { Fit(player, current); _fitted = current; }
-            Function.Call(Hash.SET_FLASH_LIGHT_ACTIVE_HISTORY, player, true);
+            Sync(player, true);
+        }
+
+        private static int _pulseAt;
+
+        // SET_FLASH_LIGHT_ACTIVE_HISTORY solo anota el estado y no enciende la luz. La luz se conmuta con el mismo control que usa el
+        // jugador (H a pie, INPUT_VEH_HEADLIGHT): se lee IS_FLASH_LIGHT_ON y, si no coincide con lo deseado, se pulsa un fotograma.
+        private static void Sync(Ped player, bool want)
+        {
+            bool on = Function.Call<bool>(Hash.IS_FLASH_LIGHT_ON, player);
+            if (on == want) { _pulseAt = 0; return; }
+            if (Game.GameTime < _pulseAt) return;
+            _pulseAt = Game.GameTime + 700;
+            Function.Call(Hash.SET_CONTROL_VALUE_NEXT_FRAME, 0, (int)Control.VehicleHeadlight, 1f);
         }
 
         private static readonly WeaponComponentHash[] FlashParts =
