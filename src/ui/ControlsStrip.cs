@@ -44,6 +44,7 @@ namespace UltimoRefugio.Ui
             var entries = InputGlyphs.Pad ? (car ? PadCar : PadFoot) : (car ? KeyboardCar : KeyboardFoot);
             float x = X;
             foreach (var e in entries) x += UiKit.Hint(e.Key, e.Action, x, Y, e.Icon);
+            if (!car && !InputGlyphs.Pad && UltimoRefugio.Bag.Torch.Available) UiKit.Hint(Controls.Name(Controls.Flashlight), "Linterna", x, Y);
         }
     }
 }

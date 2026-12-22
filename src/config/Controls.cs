@@ -36,6 +36,8 @@ namespace UltimoRefugio.Config
         public const Keys RaiseTents = Keys.PageUp;
         public const Keys LowerTents = Keys.PageDown;
         public const Keys Headlights = Keys.L;
+        /// <summary>Encender o apagar la linterna (solo si se tiene).</summary>
+        public const Keys Flashlight = Keys.T;
         public const Keys NightFilter = Keys.J;
         public const Keys Immortal = Keys.K;
         public const Keys Debug = Keys.U;

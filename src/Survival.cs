@@ -450,7 +450,7 @@ namespace UltimoRefugio
             }
             Headlights.Update(player, ToggleEngine, !UltimoRefugio.Ui.UiModal.Active);
             Engine.Update(player);
-            Torch.Draw(player);
+            Torch.Update(player, _inventory.Slots);
             if (_loading.Loading || Screen.IsFadedOut || Screen.IsFadingOut) return;
             var ride = player.CurrentVehicle;
             _hud.Draw(_fuel.Current(player), ride == null ? (float?)null : _damage.Life(ride), _alarm.Banner);

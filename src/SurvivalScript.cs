@@ -252,6 +252,7 @@ namespace UltimoRefugio
             if (e.KeyCode == Controls.Repair) _survival.RepairVehicle(Game.Player.Character);
             if (e.KeyCode == Controls.Engine && Game.Player.Character.IsInVehicle()) _survival.ToggleEngine(Game.Player.Character);
             if (e.KeyCode == Controls.Headlights) _survival.Headlights.Toggle(Game.Player.Character);
+            if (e.KeyCode == Controls.Flashlight) UltimoRefugio.Bag.Torch.Toggle();
             if (e.KeyCode == Controls.TestGate) _survival.TestGate(Game.Player.Character, e.Shift);
             if (e.KeyCode == Controls.RaiseTents || e.KeyCode == Controls.LowerTents)
                 GTA.UI.Screen.ShowSubtitle(PropKeeper.Nudge(Game.Player.Character.Position, e.KeyCode == Controls.RaiseTents ? 0.1f : -0.1f));
