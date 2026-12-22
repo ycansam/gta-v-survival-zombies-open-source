@@ -13,6 +13,7 @@ namespace MapPack
   xml2ymap <xml> <salida.ymap>                   convierte los Prop de un XML de Map Editor en un ymap (sin celdas)
   pack <carpeta GTA V> <carpeta con grupos> <dlc.rpf> <nombre>
   verify <carpeta GTA V> <carpeta ymap> [rpf a cotejar...]
+  shaders <carpeta GTA V> <modelos.txt> <salida.txt>   shaders por modelo; SOSPECHOSO si usa .fxc con Buffer/UAVBuffer
   list <carpeta GTA V> <rpf> [volcar xml]   |   info <carpeta ymap> [muestra]";
 
         private static int Main(string[] a)
@@ -25,6 +26,7 @@ namespace MapPack
                     case "xml2ymap" when a.Length == 3: return Xml2Ymap(a[1], a[2]);
                     case "pack" when a.Length == 5: Packer.Pack(a[1], a[2], a[3], a[4]); return 0;
                     case "verify" when a.Length >= 3: return Verify.Run(a[1], a[2], a.Length > 3 ? a.Skip(3).ToArray() : new string[0]);
+                    case "shaders" when a.Length == 4: return Shaders.Run(a[1], a[2], a[3]);
                     case "list" when a.Length >= 3: return Inspect.Run(a[1], a[2], a.Length > 3);
                     case "info" when a.Length >= 2: return YmapInfo.Run(a[1], a.Length > 2 ? int.Parse(a[2]) : 0);
                 }

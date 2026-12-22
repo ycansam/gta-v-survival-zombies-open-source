@@ -23,7 +23,7 @@ namespace MapPack
                 var d = y.CMapData;
                 var ents = y.AllEntities ?? new YmapEntityDef[0];
                 Console.WriteLine($"{Path.GetFileName(f)}: name={JenkIndex.TryGetString(d.name)}({d.name}) parent={d.parent} flags={d.flags} content={d.contentFlags} " +
-                    $"ents={ents.Length} maxLod={(ents.Length == 0 ? 0 : ents.Max(e => e._CEntityDef.lodDist)):F0} " +
+                    $"ents={ents.Length} grass={y.GrassInstanceBatches?.Length ?? 0} maxLod={(ents.Length == 0 ? 0 : ents.Max(e => e._CEntityDef.lodDist)):F0} " +
                     $"ext={d.entitiesExtentsMin}..{d.entitiesExtentsMax} stream={d.streamingExtentsMin}..{d.streamingExtentsMax}");
                 foreach (var e in ents.Take(sample))
                 {

@@ -1,0 +1,1728 @@
+# 1446 fxc revisados; con Buffer/UAVBuffer: 9
+# FXC-BUFFER adaptivedof.fxc [UAVBuffer:AdaptiveDOFOutputBuffer, UAVBuffer:AdaptiveDOFOutputBuffer]
+# FXC-BUFFER dofcompute.fxc [Buffer:GaussianWeights, Buffer:GaussianWeights]
+# FXC-BUFFER grass_batch.fxc [Buffer:InstanceBuffer, Buffer:RawInstanceBuffer, UAVBuffer:VisibleInstanceBuffer0, UAVBuffer:VisibleInstanceBuffer1, UAVBuffer:VisibleInstanceBuffer2, UAVBuffer:VisibleInstanceBuffer3, Buffer:InstanceBuffer, Buffer:RawInstanceBuffer, UAVBuffer:VisibleInstanceBuffer0, UAVBuffer:VisibleInstanceBuffer1, UAVBuffer:VisibleInstanceBuffer2, UAVBuffer:VisibleInstanceBuffer3]
+# FXC-BUFFER grass_batch_camera_aligned.fxc [Buffer:InstanceBuffer, Buffer:RawInstanceBuffer, UAVBuffer:VisibleInstanceBuffer0, UAVBuffer:VisibleInstanceBuffer1, UAVBuffer:VisibleInstanceBuffer2, UAVBuffer:VisibleInstanceBuffer3, Buffer:InstanceBuffer, Buffer:RawInstanceBuffer, UAVBuffer:VisibleInstanceBuffer0, UAVBuffer:VisibleInstanceBuffer1, UAVBuffer:VisibleInstanceBuffer2, UAVBuffer:VisibleInstanceBuffer3]
+# FXC-BUFFER grass_batch_camera_facing.fxc [Buffer:InstanceBuffer, Buffer:RawInstanceBuffer, UAVBuffer:VisibleInstanceBuffer0, UAVBuffer:VisibleInstanceBuffer1, UAVBuffer:VisibleInstanceBuffer2, UAVBuffer:VisibleInstanceBuffer3, Buffer:InstanceBuffer, Buffer:RawInstanceBuffer, UAVBuffer:VisibleInstanceBuffer0, UAVBuffer:VisibleInstanceBuffer1, UAVBuffer:VisibleInstanceBuffer2, UAVBuffer:VisibleInstanceBuffer3]
+# FXC-BUFFER normal_spec_batch.fxc [Buffer:InstanceBuffer, Buffer:RawInstanceBuffer, UAVBuffer:VisibleInstanceBuffer0, UAVBuffer:VisibleInstanceBuffer1, UAVBuffer:VisibleInstanceBuffer2, UAVBuffer:VisibleInstanceBuffer3, Buffer:InstanceBuffer, Buffer:RawInstanceBuffer, UAVBuffer:VisibleInstanceBuffer0, UAVBuffer:VisibleInstanceBuffer1, UAVBuffer:VisibleInstanceBuffer2, UAVBuffer:VisibleInstanceBuffer3]
+# FXC-BUFFER postfx.fxc [UAVBuffer:BokehPointBuffer, UAVBuffer:BokehSortedListBuffer, UAVBuffer:BokehNumAddedToBuckets, Buffer:BokehSpritePointBuffer, Buffer:BokehSortedIndexBuffer, Buffer:AdaptiveDOFParamsBuffer, UAVBuffer:BokehPointBuffer, UAVBuffer:BokehSortedListBuffer, UAVBuffer:BokehNumAddedToBuckets, Buffer:BokehSpritePointBuffer, Buffer:BokehSortedIndexBuffer, Buffer:AdaptiveDOFParamsBuffer]
+# FXC-BUFFER postfxms.fxc [UAVBuffer:BokehPointBuffer, UAVBuffer:BokehSortedListBuffer, UAVBuffer:BokehNumAddedToBuckets, Buffer:BokehSpritePointBuffer, Buffer:BokehSortedIndexBuffer, Buffer:AdaptiveDOFParamsBuffer, UAVBuffer:BokehPointBuffer, UAVBuffer:BokehSortedListBuffer, UAVBuffer:BokehNumAddedToBuckets, Buffer:BokehSpritePointBuffer, Buffer:BokehSortedIndexBuffer, Buffer:AdaptiveDOFParamsBuffer]
+# FXC-BUFFER postfxms0.fxc [UAVBuffer:BokehPointBuffer, UAVBuffer:BokehSortedListBuffer, UAVBuffer:BokehNumAddedToBuckets, Buffer:BokehSpritePointBuffer, Buffer:BokehSortedIndexBuffer, Buffer:AdaptiveDOFParamsBuffer, UAVBuffer:BokehPointBuffer, UAVBuffer:BokehSortedListBuffer, UAVBuffer:BokehNumAddedToBuckets, Buffer:BokehSpritePointBuffer, Buffer:BokehSortedIndexBuffer, Buffer:AdaptiveDOFParamsBuffer]
+prop_veg_grass_01_a: ydr lods H=1 M=1 L=0 VL=0 dist=20/9998/9998/9998
+    trees_normal_spec / trees_normal_spec.sps
+prop_veg_grass_01_b: ydr lods H=1 M=1 L=0 VL=0 dist=20/9998/9998/9998
+    trees_normal_spec / trees_normal_spec.sps
+prop_veg_grass_01_c: ydr lods H=1 M=1 L=0 VL=0 dist=50/9998/9998/9998
+    trees_normal_spec / trees_normal_spec.sps
+prop_veg_grass_01_d: ydr lods H=1 M=1 L=0 VL=0 dist=20/9998/9998/9998
+    trees_normal_spec / trees_normal_spec.sps
+prop_veg_grass_02_a: ydr lods H=1 M=1 L=0 VL=0 dist=20/9998/9998/9998
+    trees_tnt / trees_tnt.sps
+    trees_lod_tnt / trees_lod_tnt.sps
+prop_grass_dry_02: ydr lods H=1 M=0 L=0 VL=0 dist=9998/9998/9998/9998
+    trees_normal / trees_normal.sps
+prop_grass_dry_03: ydr lods H=1 M=1 L=0 VL=0 dist=40/9998/9998/9998
+    trees_normal / trees_normal.sps
+prop_grass_001_a: ydr lods H=1 M=1 L=0 VL=0 dist=20/9998/9998/9998 SOSPECHOSO
+    grass_batch / grass_batch.sps  <- grass_batch.fxc [Buffer:InstanceBuffer, Buffer:RawInstanceBuffer, UAVBuffer:VisibleInstanceBuffer0, UAVBuffer:VisibleInstanceBuffer1, UAVBuffer:VisibleInstanceBuffer2, UAVBuffer:VisibleInstanceBuffer3, Buffer:InstanceBuffer, Buffer:RawInstanceBuffer, UAVBuffer:VisibleInstanceBuffer0, UAVBuffer:VisibleInstanceBuffer1, UAVBuffer:VisibleInstanceBuffer2, UAVBuffer:VisibleInstanceBuffer3]
+prop_grass_ca: ydr lods H=1 M=1 L=0 VL=0 dist=22/9998/9998/9998 SOSPECHOSO
+    grass_batch / grass_batch.sps  <- grass_batch.fxc [Buffer:InstanceBuffer, Buffer:RawInstanceBuffer, UAVBuffer:VisibleInstanceBuffer0, UAVBuffer:VisibleInstanceBuffer1, UAVBuffer:VisibleInstanceBuffer2, UAVBuffer:VisibleInstanceBuffer3, Buffer:InstanceBuffer, Buffer:RawInstanceBuffer, UAVBuffer:VisibleInstanceBuffer0, UAVBuffer:VisibleInstanceBuffer1, UAVBuffer:VisibleInstanceBuffer2, UAVBuffer:VisibleInstanceBuffer3]
+prop_grass_da: ydr lods H=1 M=1 L=0 VL=0 dist=22/9998/9998/9998 SOSPECHOSO
+    grass_batch / grass_batch.sps  <- grass_batch.fxc [Buffer:InstanceBuffer, Buffer:RawInstanceBuffer, UAVBuffer:VisibleInstanceBuffer0, UAVBuffer:VisibleInstanceBuffer1, UAVBuffer:VisibleInstanceBuffer2, UAVBuffer:VisibleInstanceBuffer3, Buffer:InstanceBuffer, Buffer:RawInstanceBuffer, UAVBuffer:VisibleInstanceBuffer0, UAVBuffer:VisibleInstanceBuffer1, UAVBuffer:VisibleInstanceBuffer2, UAVBuffer:VisibleInstanceBuffer3]
+prop_dryweed_001_a: ydr lods H=1 M=1 L=0 VL=0 dist=20/9998/9998/9998 SOSPECHOSO
+    grass_batch / grass_batch.sps  <- grass_batch.fxc [Buffer:InstanceBuffer, Buffer:RawInstanceBuffer, UAVBuffer:VisibleInstanceBuffer0, UAVBuffer:VisibleInstanceBuffer1, UAVBuffer:VisibleInstanceBuffer2, UAVBuffer:VisibleInstanceBuffer3, Buffer:InstanceBuffer, Buffer:RawInstanceBuffer, UAVBuffer:VisibleInstanceBuffer0, UAVBuffer:VisibleInstanceBuffer1, UAVBuffer:VisibleInstanceBuffer2, UAVBuffer:VisibleInstanceBuffer3]
+prop_dryweed_002_a: ydr lods H=1 M=1 L=0 VL=0 dist=20/9998/9998/9998 SOSPECHOSO
+    grass_batch / grass_batch.sps  <- grass_batch.fxc [Buffer:InstanceBuffer, Buffer:RawInstanceBuffer, UAVBuffer:VisibleInstanceBuffer0, UAVBuffer:VisibleInstanceBuffer1, UAVBuffer:VisibleInstanceBuffer2, UAVBuffer:VisibleInstanceBuffer3, Buffer:InstanceBuffer, Buffer:RawInstanceBuffer, UAVBuffer:VisibleInstanceBuffer0, UAVBuffer:VisibleInstanceBuffer1, UAVBuffer:VisibleInstanceBuffer2, UAVBuffer:VisibleInstanceBuffer3]
+prop_weed_001_aa: ydr lods H=1 M=1 L=0 VL=0 dist=22/9998/9998/9998 SOSPECHOSO
+    grass_batch / grass_batch.sps  <- grass_batch.fxc [Buffer:InstanceBuffer, Buffer:RawInstanceBuffer, UAVBuffer:VisibleInstanceBuffer0, UAVBuffer:VisibleInstanceBuffer1, UAVBuffer:VisibleInstanceBuffer2, UAVBuffer:VisibleInstanceBuffer3, Buffer:InstanceBuffer, Buffer:RawInstanceBuffer, UAVBuffer:VisibleInstanceBuffer0, UAVBuffer:VisibleInstanceBuffer1, UAVBuffer:VisibleInstanceBuffer2, UAVBuffer:VisibleInstanceBuffer3]
+prop_weed_002_ba: ydr lods H=1 M=1 L=0 VL=0 dist=22/9998/9998/9998 SOSPECHOSO
+    grass_batch / grass_batch.sps  <- grass_batch.fxc [Buffer:InstanceBuffer, Buffer:RawInstanceBuffer, UAVBuffer:VisibleInstanceBuffer0, UAVBuffer:VisibleInstanceBuffer1, UAVBuffer:VisibleInstanceBuffer2, UAVBuffer:VisibleInstanceBuffer3, Buffer:InstanceBuffer, Buffer:RawInstanceBuffer, UAVBuffer:VisibleInstanceBuffer0, UAVBuffer:VisibleInstanceBuffer1, UAVBuffer:VisibleInstanceBuffer2, UAVBuffer:VisibleInstanceBuffer3]
+prop_weeds_nxg01: ydr lods H=1 M=1 L=1 VL=0 dist=20/50/9998/9998
+    trees_normal_spec / trees_normal_spec.sps
+    trees_normal_spec / trees_normal_spec.sps
+prop_weeds_nxg02: ydr lods H=1 M=1 L=1 VL=0 dist=20/40/9998/9998
+    trees_normal_spec / trees_normal_spec.sps
+    trees_normal_spec / trees_normal_spec.sps
+prop_weeds_nxg03: ydr lods H=1 M=1 L=1 VL=0 dist=55/110/9998/9998
+    trees_normal_spec / trees_normal_spec.sps
+    trees_normal_spec / trees_normal_spec.sps
+prop_weeds_nxg04: ydr lods H=1 M=1 L=1 VL=0 dist=20/50/9998/9998
+    trees_normal_spec / trees_normal_spec.sps
+    trees_normal_spec / trees_normal_spec.sps
+prop_weeds_nxg05: ydr lods H=1 M=1 L=1 VL=0 dist=20/50/9998/9998
+    trees_normal_spec / trees_normal_spec.sps
+    trees_normal_spec / trees_normal_spec.sps
+prop_weeds_nxg06: ydr lods H=1 M=0 L=0 VL=0 dist=9998/9998/9998/9998
+    trees_normal_spec / trees_normal_spec.sps
+    trees_normal_spec / trees_normal_spec.sps
+prop_weeds_nxg07: NO ENCONTRADO
+prop_weeds_nxg08: ydr lods H=1 M=0 L=0 VL=0 dist=9998/9998/9998/9998
+    trees_normal_spec / trees_normal_spec.sps
+    trees_normal_spec / trees_normal_spec.sps
+prop_weeds_nxg09: ydr lods H=1 M=0 L=0 VL=0 dist=9998/9998/9998/9998
+    trees_normal_spec / trees_normal_spec.sps
+prop_weeds_nxg01b: ydr lods H=1 M=1 L=1 VL=0 dist=15/50/9998/9998
+    trees_normal_spec / trees_normal_spec.sps
+    normal_spec_um / normal_spec_um.sps
+    trees_normal_spec / trees_normal_spec.sps
+prop_weeds_nxg02b: ydr lods H=1 M=1 L=1 VL=0 dist=20/40/9998/9998
+    trees_normal_spec / trees_normal_spec.sps
+    trees_normal_spec / trees_normal_spec.sps
+    normal_spec_um / normal_spec_um.sps
+prop_weeds_nxg03b: ydr lods H=1 M=1 L=1 VL=0 dist=20/40/9998/9998
+    trees_normal_spec / trees_normal_spec.sps
+    trees_normal_spec / trees_normal_spec.sps
+    normal_spec_um / normal_spec_um.sps
+prop_weeds_nxg04b: ydr lods H=1 M=1 L=1 VL=0 dist=20/50/9998/9998
+    trees_normal_spec / trees_normal_spec.sps
+    normal_spec_um / normal_spec_um.sps
+    trees_normal_spec / trees_normal_spec.sps
+prop_weeds_nxg05b: ydr lods H=1 M=1 L=1 VL=0 dist=20/50/9998/9998
+    trees_normal_spec / trees_normal_spec.sps
+    normal_spec_um / normal_spec_um.sps
+    trees_normal_spec / trees_normal_spec.sps
+prop_weeds_nxg06b: ydr lods H=1 M=0 L=0 VL=0 dist=9998/9998/9998/9998
+    trees_normal_spec / trees_normal_spec.sps
+    trees_normal_spec / trees_normal_spec.sps
+    normal_spec_um / normal_spec_um.sps
+prop_weeds_nxg08b: ydr lods H=1 M=0 L=0 VL=0 dist=9998/9998/9998/9998
+    trees_normal_spec / trees_normal_spec.sps
+    trees_normal_spec / trees_normal_spec.sps
+    normal_spec_um / normal_spec_um.sps
+prop_weeddry_nxg01: ydr lods H=1 M=1 L=1 VL=0 dist=20/50/9998/9998
+    trees_normal_spec / trees_normal_spec.sps
+    trees_normal_spec / trees_normal_spec.sps
+    trees_normal / trees_normal.sps
+prop_weeddry_nxg02: ydr lods H=1 M=1 L=1 VL=0 dist=30/55/9998/9998
+    trees_normal / trees_normal.sps
+    trees_normal_spec / trees_normal_spec.sps
+prop_weeddry_nxg03: ydr lods H=1 M=1 L=1 VL=0 dist=30/55/9998/9998
+    trees_normal_spec / trees_normal_spec.sps
+    trees_normal / trees_normal.sps
+prop_weeddry_nxg04: ydr lods H=1 M=0 L=0 VL=0 dist=9998/9998/9998/9998
+    trees_normal / trees_normal.sps
+prop_weeddry_nxg05: ydr lods H=1 M=1 L=1 VL=0 dist=20/50/9998/9998
+    trees_normal_spec / trees_normal_spec.sps
+    trees_normal_spec / trees_normal_spec.sps
+    trees_normal / trees_normal.sps
+prop_weeddry_nxg01b: ydr lods H=1 M=1 L=1 VL=0 dist=20/50/9998/9998
+    normal_spec_um / normal_spec_um.sps
+    trees_normal / trees_normal.sps
+    trees_normal_spec / trees_normal_spec.sps
+    trees_normal_spec / trees_normal_spec.sps
+prop_weeddry_nxg02b: ydr lods H=1 M=1 L=1 VL=0 dist=30/55/9998/9998
+    trees_normal / trees_normal.sps
+    trees_normal_spec / trees_normal_spec.sps
+    normal_spec_um / normal_spec_um.sps
+prop_weeddry_nxg03b: ydr lods H=1 M=1 L=1 VL=0 dist=20/50/9998/9998
+    trees_normal_spec / trees_normal_spec.sps
+    normal_spec_um / normal_spec_um.sps
+    trees_normal / trees_normal.sps
+prop_weeddead_nxg01: ydr lods H=1 M=1 L=1 VL=0 dist=20/50/9998/9998
+    trees_normal / trees_normal.sps
+    trees_normal_spec / trees_normal_spec.sps
+prop_weeddead_nxg02: ydr lods H=1 M=1 L=1 VL=0 dist=20/50/9998/9998
+    trees_normal / trees_normal.sps
+    trees_normal_spec / trees_normal_spec.sps
+prop_plant_clover_01: ydr lods H=1 M=1 L=0 VL=0 dist=20/9998/9998/9998
+    trees_normal_spec / trees_normal_spec.sps
+prop_plant_clover_02: ydr lods H=1 M=1 L=0 VL=0 dist=20/9998/9998/9998
+    trees_normal_spec / trees_normal_spec.sps
+prop_flowerweed_005_a: ydr lods H=1 M=1 L=0 VL=0 dist=25/9998/9998/9998 SOSPECHOSO
+    grass_batch / grass_batch.sps  <- grass_batch.fxc [Buffer:InstanceBuffer, Buffer:RawInstanceBuffer, UAVBuffer:VisibleInstanceBuffer0, UAVBuffer:VisibleInstanceBuffer1, UAVBuffer:VisibleInstanceBuffer2, UAVBuffer:VisibleInstanceBuffer3, Buffer:InstanceBuffer, Buffer:RawInstanceBuffer, UAVBuffer:VisibleInstanceBuffer0, UAVBuffer:VisibleInstanceBuffer1, UAVBuffer:VisibleInstanceBuffer2, UAVBuffer:VisibleInstanceBuffer3]
+proc_sml_reeds_01: ydr lods H=1 M=1 L=0 VL=0 dist=35/9998/9998/9998 SOSPECHOSO
+    grass_batch / grass_batch.sps  <- grass_batch.fxc [Buffer:InstanceBuffer, Buffer:RawInstanceBuffer, UAVBuffer:VisibleInstanceBuffer0, UAVBuffer:VisibleInstanceBuffer1, UAVBuffer:VisibleInstanceBuffer2, UAVBuffer:VisibleInstanceBuffer3, Buffer:InstanceBuffer, Buffer:RawInstanceBuffer, UAVBuffer:VisibleInstanceBuffer0, UAVBuffer:VisibleInstanceBuffer1, UAVBuffer:VisibleInstanceBuffer2, UAVBuffer:VisibleInstanceBuffer3]
+proc_sml_reeds_01b: ydr lods H=1 M=1 L=0 VL=0 dist=35/9998/9998/9998 SOSPECHOSO
+    grass_batch / grass_batch.sps  <- grass_batch.fxc [Buffer:InstanceBuffer, Buffer:RawInstanceBuffer, UAVBuffer:VisibleInstanceBuffer0, UAVBuffer:VisibleInstanceBuffer1, UAVBuffer:VisibleInstanceBuffer2, UAVBuffer:VisibleInstanceBuffer3, Buffer:InstanceBuffer, Buffer:RawInstanceBuffer, UAVBuffer:VisibleInstanceBuffer0, UAVBuffer:VisibleInstanceBuffer1, UAVBuffer:VisibleInstanceBuffer2, UAVBuffer:VisibleInstanceBuffer3]
+proc_sml_reeds_01c: ydr lods H=1 M=1 L=0 VL=0 dist=35/9998/9998/9998 SOSPECHOSO
+    grass_batch / grass_batch.sps  <- grass_batch.fxc [Buffer:InstanceBuffer, Buffer:RawInstanceBuffer, UAVBuffer:VisibleInstanceBuffer0, UAVBuffer:VisibleInstanceBuffer1, UAVBuffer:VisibleInstanceBuffer2, UAVBuffer:VisibleInstanceBuffer3, Buffer:InstanceBuffer, Buffer:RawInstanceBuffer, UAVBuffer:VisibleInstanceBuffer0, UAVBuffer:VisibleInstanceBuffer1, UAVBuffer:VisibleInstanceBuffer2, UAVBuffer:VisibleInstanceBuffer3]
+prop_weed_01: ydr lods H=1 M=1 L=0 VL=0 dist=16/9998/9998/9998
+    trees / trees.sps
+prop_weed_02: ydr lods H=1 M=0 L=0 VL=0 dist=9998/9998/9998/9998
+    trees / trees.sps
+prop_fernba: ydr lods H=1 M=1 L=0 VL=0 dist=30/9998/9998/9998 SOSPECHOSO
+    grass_batch / grass_batch.sps  <- grass_batch.fxc [Buffer:InstanceBuffer, Buffer:RawInstanceBuffer, UAVBuffer:VisibleInstanceBuffer0, UAVBuffer:VisibleInstanceBuffer1, UAVBuffer:VisibleInstanceBuffer2, UAVBuffer:VisibleInstanceBuffer3, Buffer:InstanceBuffer, Buffer:RawInstanceBuffer, UAVBuffer:VisibleInstanceBuffer0, UAVBuffer:VisibleInstanceBuffer1, UAVBuffer:VisibleInstanceBuffer2, UAVBuffer:VisibleInstanceBuffer3]
+prop_fernbb: ydr lods H=1 M=1 L=0 VL=0 dist=30/9998/9998/9998 SOSPECHOSO
+    grass_batch / grass_batch.sps  <- grass_batch.fxc [Buffer:InstanceBuffer, Buffer:RawInstanceBuffer, UAVBuffer:VisibleInstanceBuffer0, UAVBuffer:VisibleInstanceBuffer1, UAVBuffer:VisibleInstanceBuffer2, UAVBuffer:VisibleInstanceBuffer3, Buffer:InstanceBuffer, Buffer:RawInstanceBuffer, UAVBuffer:VisibleInstanceBuffer0, UAVBuffer:VisibleInstanceBuffer1, UAVBuffer:VisibleInstanceBuffer2, UAVBuffer:VisibleInstanceBuffer3]
+prop_plant_fern_01a: ydr lods H=1 M=0 L=0 VL=0 dist=9998/9998/9998/9998
+    trees_normal / trees_normal.sps
+prop_plant_fern_01b: ydr lods H=1 M=0 L=0 VL=0 dist=9998/9998/9998/9998
+    trees_normal / trees_normal.sps
+prop_plant_fern_02a: ydr lods H=1 M=1 L=0 VL=0 dist=25/9998/9998/9998
+    trees_normal_spec / trees_normal_spec.sps
+prop_plant_fern_02b: ydr lods H=1 M=1 L=1 VL=0 dist=35/60/9998/9998
+    trees_normal_spec / trees_normal_spec.sps
+prop_plant_fern_02c: ydr lods H=1 M=1 L=0 VL=0 dist=30/9998/9998/9998
+    trees_normal_spec / trees_normal_spec.sps
+    trees_normal_spec / trees_normal_spec.sps
+prop_plant_group_01: ydr lods H=2 M=1 L=0 VL=0 dist=60/9998/9998/9998
+    trees_normal_spec / trees_normal_spec.sps
+    default / cutout.sps
+prop_plant_group_02: ydr lods H=2 M=1 L=0 VL=0 dist=90/9998/9998/9998
+    trees_normal_spec / trees_normal_spec.sps
+    trees_normal_spec / trees_normal_spec.sps
+    default / cutout.sps
+prop_plant_group_03: ydr lods H=1 M=1 L=0 VL=0 dist=90/9998/9998/9998
+    trees_tnt / trees_tnt.sps
+    trees_lod_tnt / trees_lod_tnt.sps
+prop_plant_group_04: ydr lods H=2 M=1 L=0 VL=0 dist=80/9998/9998/9998
+    trees_normal_spec / trees_normal_spec.sps
+    trees_normal_spec / trees_normal_spec.sps
+    default / cutout.sps
+    default / cutout.sps
+prop_plant_group_05: ydr lods H=1 M=1 L=1 VL=0 dist=45/100/9998/9998
+    trees_normal / trees_normal.sps
+    trees_normal_spec / trees_normal_spec.sps
+    trees_lod / trees_lod.sps
+    trees_normal / trees_normal.sps
+    trees_normal_spec / trees_normal_spec.sps
+prop_plant_group_06a: ydr lods H=1 M=1 L=1 VL=0 dist=60/120/9998/9998
+    trees_normal_spec / trees_normal_spec.sps
+prop_plant_group_06b: ydr lods H=1 M=1 L=1 VL=0 dist=60/120/9998/9998
+    trees_normal_spec / trees_normal_spec.sps
+    trees_normal_spec / trees_normal_spec.sps
+    trees_normal_spec / trees_normal_spec.sps
+    trees_normal_spec / trees_normal_spec.sps
+    trees_lod / trees_lod.sps
+    trees_lod / trees_lod.sps
+prop_plant_group_06c: ydr lods H=1 M=1 L=1 VL=0 dist=60/120/9998/9998
+    trees_lod_tnt / trees_lod_tnt.sps
+    trees_lod_tnt / trees_lod_tnt.sps
+    trees_lod_tnt / trees_lod_tnt.sps
+    trees_tnt / trees_tnt.sps
+    trees_tnt / trees_tnt.sps
+    trees_tnt / trees_tnt.sps
+    trees_lod_tnt / trees_lod_tnt.sps
+    trees_lod_tnt / trees_lod_tnt.sps
+    trees_lod_tnt / trees_lod_tnt.sps
+prop_plant_flower_01: ydr lods H=1 M=1 L=1 VL=0 dist=30/100/9998/9998
+    trees / trees.sps
+    trees_lod / trees_lod.sps
+    trees_lod / trees_lod.sps
+prop_plant_flower_02: ydr lods H=1 M=1 L=1 VL=0 dist=30/100/9998/9998
+    trees_lod / trees_lod.sps
+    trees / trees.sps
+    trees_lod / trees_lod.sps
+prop_plant_flower_03: ydr lods H=1 M=1 L=1 VL=0 dist=30/100/9998/9998
+    trees / trees.sps
+    trees_lod / trees_lod.sps
+    trees_lod / trees_lod.sps
+prop_plant_flower_04: ydr lods H=1 M=1 L=0 VL=0 dist=100/9998/9998/9998
+    trees_lod / trees_lod.sps
+    trees_normal_spec / trees_normal_spec.sps
+prop_plant_paradise: ydr lods H=1 M=0 L=0 VL=0 dist=9998/9998/9998/9998
+    trees_normal_spec / trees_normal_spec.sps
+prop_plant_paradise_b: ydr lods H=1 M=0 L=0 VL=0 dist=9998/9998/9998/9998
+    trees_normal_spec / trees_normal_spec.sps
+prop_veg_crop_01: ydr lods H=1 M=1 L=0 VL=0 dist=80/9998/9998/9998
+    trees_normal / trees_normal.sps
+    normal_detail / normal_detail.sps
+    trees_lod / trees_lod.sps
+prop_veg_crop_02: ydr lods H=1 M=0 L=0 VL=0 dist=9998/9998/9998/9998
+    trees_normal / trees_normal.sps
+prop_veg_crop_03_cab: yft lods H=1 M=1 L=0 VL=0 dist=30/9998/9998/9998
+    normal / normal.sps
+prop_veg_crop_03_pump: yft lods H=1 M=1 L=0 VL=0 dist=20/9998/9998/9998
+    normal_detail / normal_detail.sps
+    normal / normal.sps
+prop_veg_crop_04: ydr lods H=1 M=1 L=0 VL=0 dist=40/9998/9998/9998
+    trees_normal_spec / trees_normal_spec.sps
+    trees / trees.sps
+prop_veg_crop_04_leaf: ydr lods H=1 M=0 L=0 VL=0 dist=9998/9998/9998/9998
+    trees_normal / trees_normal.sps
+prop_veg_crop_05: ydr lods H=1 M=1 L=0 VL=0 dist=40/9998/9998/9998
+    trees_normal_spec / trees_normal_spec.sps
+    trees / trees.sps
+prop_veg_crop_06: ydr lods H=1 M=0 L=0 VL=0 dist=9998/9998/9998/9998
+    trees_normal_spec / trees_normal_spec.sps
+prop_veg_crop_tr_01: ydr lods H=1 M=1 L=0 VL=0 dist=40/9998/9998/9998
+    normal_spec_detail / normal_spec_detail.sps
+    trees_normal_spec / trees_normal_spec.sps
+prop_veg_crop_tr_02: ydr lods H=1 M=1 L=0 VL=0 dist=40/9998/9998/9998
+    normal_spec_detail / normal_spec_detail.sps
+    trees_normal_spec / trees_normal_spec.sps
+    trees_normal_spec / trees_normal_spec.sps
+    trees_normal_spec / trees_normal_spec.sps
+prop_bush_lrg_01: ydr lods H=2 M=1 L=0 VL=0 dist=90/9998/9998/9998
+    default / default.sps
+    trees_normal_spec / trees_normal_spec.sps
+    trees_shadow_proxy / trees_shadow_proxy.sps
+    cpv_only / cpv_only.sps
+prop_bush_lrg_01b: ydr lods H=2 M=1 L=0 VL=0 dist=60/9998/9998/9998
+    trees / trees.sps
+    trees_normal_spec / trees_normal_spec.sps
+    trees_shadow_proxy / trees_shadow_proxy.sps
+    cpv_only / cpv_only.sps
+prop_bush_lrg_01c: ydr lods H=2 M=1 L=0 VL=0 dist=65/9998/9998/9998
+    default / default.sps
+    trees_normal_spec / trees_normal_spec.sps
+    trees_shadow_proxy / trees_shadow_proxy.sps
+    cpv_only / cpv_only.sps
+prop_bush_lrg_01c_cr: ydr lods H=1 M=1 L=0 VL=0 dist=100/9998/9998/9998
+    default / default.sps
+    trees_normal_spec / trees_normal_spec.sps
+prop_bush_lrg_01d: ydr lods H=2 M=1 L=0 VL=0 dist=65/9998/9998/9998
+    trees_normal_spec_tnt / trees_normal_spec_tnt.sps
+    default / default.sps
+    trees_normal_spec_tnt / trees_normal_spec_tnt.sps
+    trees_shadow_proxy / trees_shadow_proxy.sps
+    cpv_only / cpv_only.sps
+prop_bush_lrg_01e: ydr lods H=2 M=1 L=0 VL=0 dist=65/9998/9998/9998
+    trees_normal_spec_tnt / trees_normal_spec_tnt.sps
+    default / default.sps
+    trees_normal_spec_tnt / trees_normal_spec_tnt.sps
+    trees_shadow_proxy / trees_shadow_proxy.sps
+    cpv_only / cpv_only.sps
+prop_bush_lrg_01e_cr: ydr lods H=1 M=1 L=0 VL=0 dist=100/9998/9998/9998
+    trees_normal_spec_tnt / trees_normal_spec_tnt.sps
+    trees_normal_spec_tnt / trees_normal_spec_tnt.sps
+    default / default.sps
+prop_bush_lrg_01e_cr2: ydr lods H=1 M=1 L=0 VL=0 dist=100/9998/9998/9998
+    trees_normal_spec_tnt / trees_normal_spec_tnt.sps
+    trees_normal_spec_tnt / trees_normal_spec_tnt.sps
+    default / default.sps
+prop_bush_lrg_02: ydr lods H=1 M=1 L=0 VL=0 dist=60/9998/9998/9998
+    normal / normal.sps
+    trees_normal_spec / trees_normal_spec.sps
+    trees_normal_spec / trees_normal_spec.sps
+prop_bush_lrg_02b: ydr lods H=2 M=1 L=0 VL=0 dist=100/9998/9998/9998
+    normal / normal.sps
+    trees_normal_spec / trees_normal_spec.sps
+    trees_shadow_proxy / trees_shadow_proxy.sps
+    cpv_only / cpv_only.sps
+prop_bush_lrg_03: ydr lods H=2 M=1 L=0 VL=0 dist=60/9998/9998/9998
+    default / default.sps
+    trees_normal_diffspec_tnt / trees_normal_diffspec_tnt.sps
+    default / default.sps
+    trees_normal_diffspec_tnt / trees_normal_diffspec_tnt.sps
+    trees_shadow_proxy / trees_shadow_proxy.sps
+    cpv_only / cpv_only.sps
+prop_bush_lrg_04b: ydr lods H=2 M=1 L=0 VL=0 dist=90/9998/9998/9998
+    normal_diffspec_detail_dpm / normal_diffspec_detail_dpm.sps
+    normal / normal_cutout.sps
+    trees_normal_spec / trees_normal_spec.sps
+    default / default.sps
+    cpv_only / cpv_only.sps
+    default / cutout.sps
+    trees_shadow_proxy / trees_shadow_proxy.sps
+prop_bush_lrg_04c: ydr lods H=2 M=1 L=0 VL=0 dist=55/9998/9998/9998
+    normal_diffspec_detail_dpm_tnt / normal_diffspec_detail_dpm_tnt.sps
+    normal / normal_cutout.sps
+    trees_normal_spec / trees_normal_spec.sps
+    default_tnt / default_tnt.sps
+    cpv_only / cpv_only.sps
+    default / cutout.sps
+    trees_shadow_proxy / trees_shadow_proxy.sps
+prop_bush_lrg_04d: ydr lods H=2 M=1 L=0 VL=0 dist=85/9998/9998/9998
+    normal / normal_cutout.sps
+    trees_normal_spec / trees_normal_spec.sps
+    default_tnt / default_tnt.sps
+    normal_spec / normal_spec.sps
+    normal_diffspec_detail_dpm_tnt / normal_diffspec_detail_dpm_tnt.sps
+    default / cutout.sps
+    cpv_only / cpv_only.sps
+    trees_shadow_proxy / trees_shadow_proxy.sps
+prop_bush_med_01: ydr lods H=1 M=1 L=0 VL=0 dist=60/9998/9998/9998
+    trees_normal_spec_tnt / trees_normal_spec_tnt.sps
+    trees_lod_tnt / trees_lod_tnt.sps
+prop_bush_med_02: ydr lods H=1 M=1 L=0 VL=0 dist=60/9998/9998/9998
+    trees_normal_spec / trees_normal_spec.sps
+    trees / trees.sps
+prop_bush_med_03: ydr lods H=2 M=1 L=0 VL=0 dist=100/9998/9998/9998
+    trees_normal_spec_tnt / trees_normal_spec_tnt.sps
+    trees_lod / trees_lod.sps
+    trees_shadow_proxy / trees_shadow_proxy.sps
+    cpv_only / cpv_only.sps
+prop_bush_med_03_cr: ydr lods H=1 M=1 L=0 VL=0 dist=100/9998/9998/9998
+    trees_lod / trees_lod.sps
+    trees_normal_spec_tnt / trees_normal_spec_tnt.sps
+prop_bush_med_03_cr2: ydr lods H=1 M=1 L=0 VL=0 dist=100/9998/9998/9998
+    trees_lod / trees_lod.sps
+    trees_normal_spec_tnt / trees_normal_spec_tnt.sps
+prop_bush_med_05: ydr lods H=1 M=1 L=0 VL=0 dist=60/9998/9998/9998
+    trees_normal_spec_tnt / trees_normal_spec_tnt.sps
+    trees_tnt / trees_tnt.sps
+prop_bush_med_06: ydr lods H=1 M=1 L=0 VL=0 dist=80/9998/9998/9998
+    trees_tnt / trees_tnt.sps
+    trees_tnt / trees_tnt.sps
+prop_bush_med_07: ydr lods H=2 M=0 L=0 VL=0 dist=9998/9998/9998/9998
+    trees_tnt / trees_tnt.sps
+    trees_shadow_proxy / trees_shadow_proxy.sps
+    cpv_only / cpv_only.sps
+prop_bush_neat_01: ydr lods H=2 M=1 L=0 VL=0 dist=80/9998/9998/9998
+    default / default.sps
+    trees / trees.sps
+    normal_diffspec / normal_diffspec.sps
+    default / default.sps
+    trees_normal_spec / trees_normal_spec.sps
+    cpv_only / cpv_only.sps
+    default / cutout.sps
+prop_bush_neat_02: ydr lods H=1 M=1 L=0 VL=0 dist=60/9998/9998/9998
+    normal_diffspec / normal_diffspec.sps
+    default / default.sps
+    trees_normal_spec / trees_normal_spec.sps
+    default / default.sps
+prop_bush_neat_03: ydr lods H=1 M=1 L=0 VL=0 dist=60/9998/9998/9998
+    normal / normal_cutout.sps
+    normal / normal.sps
+    default / default.sps
+prop_bush_neat_04: ydr lods H=1 M=1 L=0 VL=0 dist=60/9998/9998/9998
+    normal / normal_cutout.sps
+    normal / normal.sps
+    default / default.sps
+prop_bush_neat_05: ydr lods H=1 M=1 L=0 VL=0 dist=60/9998/9998/9998
+    trees / trees.sps
+    trees_normal_spec / trees_normal_spec.sps
+    default / default.sps
+prop_bush_neat_06: ydr lods H=2 M=1 L=0 VL=0 dist=60/9998/9998/9998
+    trees_normal_spec / trees_normal_spec.sps
+    default / cutout.sps
+    cpv_only / cpv_only.sps
+prop_bush_neat_07: ydr lods H=2 M=1 L=0 VL=0 dist=60/9998/9998/9998
+    trees_normal_spec / trees_normal_spec.sps
+    trees / trees.sps
+    trees_shadow_proxy / trees_shadow_proxy.sps
+    cpv_only / cpv_only.sps
+prop_bush_neat_08: ydr lods H=2 M=1 L=0 VL=0 dist=90/9998/9998/9998
+    default / default.sps
+    trees_normal_spec_tnt / trees_normal_spec_tnt.sps
+    trees / trees.sps
+    cpv_only / cpv_only.sps
+prop_bush_ornament_01: ydr lods H=1 M=1 L=1 VL=0 dist=15/60/9998/9998
+    default / default.sps
+    normal / normal.sps
+    normal / normal_cutout.sps
+    default / default.sps
+prop_bush_ornament_02: ydr lods H=1 M=1 L=1 VL=0 dist=15/60/9998/9998
+    normal / normal.sps
+    normal / normal_cutout.sps
+    default / default.sps
+    default / default.sps
+prop_bush_ornament_03: ydr lods H=1 M=1 L=1 VL=0 dist=15/60/9998/9998
+    normal / normal.sps
+    normal / normal_cutout.sps
+    default / default.sps
+    default / default.sps
+prop_bush_ornament_04: ydr lods H=1 M=1 L=1 VL=0 dist=15/60/9998/9998
+    normal / normal.sps
+    normal / normal_cutout.sps
+    default / default.sps
+    default / default.sps
+prop_bush_dead_02: ydr lods H=1 M=1 L=0 VL=0 dist=60/9998/9998/9998
+    default / default.sps
+    trees_normal / trees_normal.sps
+    trees_lod_tnt / trees_lod_tnt.sps
+prop_bush_grape_01: ydr lods H=1 M=1 L=0 VL=0 dist=80/9998/9998/9998
+    trees_normal / trees_normal.sps
+    normal_detail / normal_detail.sps
+    trees_lod / trees_lod.sps
+prop_agave_01: ydr lods H=1 M=1 L=0 VL=0 dist=50/9998/9998/9998
+    trees_normal_spec / trees_normal_spec.sps
+    trees_lod / trees_lod.sps
+prop_agave_02: ydr lods H=1 M=1 L=0 VL=0 dist=50/9998/9998/9998
+    trees_normal_spec / trees_normal_spec.sps
+    trees_lod / trees_lod.sps
+prop_aloevera_01: ydr lods H=1 M=1 L=0 VL=0 dist=30/9998/9998/9998
+    trees_normal_diffspec / trees_normal_diffspec.sps
+prop_skunk_bush_01: ydr lods H=2 M=1 L=0 VL=0 dist=60/9998/9998/9998
+    trees_normal_spec / trees_normal_spec.sps
+    trees_lod / trees_lod.sps
+    trees_shadow_proxy / trees_shadow_proxy.sps
+    cpv_only / cpv_only.sps
+prop_small_bushyba: ydr lods H=1 M=1 L=0 VL=0 dist=20/9998/9998/9998 SOSPECHOSO
+    grass_batch / grass_batch.sps  <- grass_batch.fxc [Buffer:InstanceBuffer, Buffer:RawInstanceBuffer, UAVBuffer:VisibleInstanceBuffer0, UAVBuffer:VisibleInstanceBuffer1, UAVBuffer:VisibleInstanceBuffer2, UAVBuffer:VisibleInstanceBuffer3, Buffer:InstanceBuffer, Buffer:RawInstanceBuffer, UAVBuffer:VisibleInstanceBuffer0, UAVBuffer:VisibleInstanceBuffer1, UAVBuffer:VisibleInstanceBuffer2, UAVBuffer:VisibleInstanceBuffer3]
+prop_veg_corn_01: ydr lods H=1 M=1 L=0 VL=0 dist=60/9998/9998/9998
+    trees_normal / trees_normal.sps
+    trees_lod / trees_lod.sps
+prop_plant_01a: ydr lods H=1 M=1 L=0 VL=0 dist=40/9998/9998/9998
+    trees_normal_spec / trees_normal_spec.sps
+    default / default.sps
+    trees_lod / trees_lod.sps
+prop_plant_01b: ydr lods H=1 M=0 L=0 VL=0 dist=9998/9998/9998/9998
+    trees_normal / trees_normal.sps
+prop_cactus_01a: yft lods H=9 M=1 L=1 VL=0 dist=40/180/9998/9998
+    normal_spec_pxm / normal_spec_pxm.sps
+    normal_spec_pxm / normal_spec_pxm.sps
+    normal_spec_decal_pxm / normal_spec_decal_pxm.sps
+    trees_normal_diffspec / trees_normal_diffspec.sps
+    normal_spec / normal_spec.sps
+    default / cutout.sps
+prop_cactus_01b: yft lods H=15 M=1 L=1 VL=0 dist=40/80/9998/9998
+    normal_spec_pxm / normal_spec_pxm.sps
+    normal_spec_pxm / normal_spec_pxm.sps
+    normal_spec_decal_pxm / normal_spec_decal_pxm.sps
+    trees_normal_diffspec / trees_normal_diffspec.sps
+    normal_spec / normal_spec.sps
+    default / cutout.sps
+prop_cactus_01c: yft lods H=6 M=1 L=1 VL=0 dist=40/80/9998/9998
+    normal_spec_pxm / normal_spec_pxm.sps
+    normal_spec_pxm / normal_spec_pxm.sps
+    normal_spec_decal_pxm / normal_spec_decal_pxm.sps
+    trees_normal_diffspec / trees_normal_diffspec.sps
+    normal_spec / normal_spec.sps
+    default / cutout.sps
+prop_cactus_01d: yft lods H=10 M=1 L=1 VL=0 dist=40/80/9998/9998
+    normal_spec_pxm / normal_spec_pxm.sps
+    normal_spec_pxm / normal_spec_pxm.sps
+    normal_spec_decal_pxm / normal_spec_decal_pxm.sps
+    trees_normal_diffspec / trees_normal_diffspec.sps
+    normal_spec / normal_spec.sps
+    default / cutout.sps
+prop_cactus_01e: yft lods H=8 M=1 L=1 VL=0 dist=40/80/9998/9998
+    normal_spec_pxm / normal_spec_pxm.sps
+    normal_spec_pxm / normal_spec_pxm.sps
+    normal_spec_decal_pxm / normal_spec_decal_pxm.sps
+    trees_normal_diffspec / trees_normal_diffspec.sps
+    normal_spec / normal_spec.sps
+    default / cutout.sps
+prop_cactus_02: yft lods H=4 M=1 L=0 VL=0 dist=30/9998/9998/9998
+    normal_spec / normal_spec.sps
+prop_cactus_03: yft lods H=4 M=1 L=0 VL=0 dist=30/9998/9998/9998
+    normal_spec / normal_spec.sps
+prop_plant_cane_01a: ydr lods H=1 M=0 L=0 VL=0 dist=9998/9998/9998/9998
+    trees_normal_spec / trees_normal_spec.sps
+prop_plant_cane_01b: ydr lods H=1 M=1 L=0 VL=0 dist=35/9998/9998/9998
+    trees_normal_spec / trees_normal_spec.sps
+prop_plant_cane_02a: ydr lods H=2 M=2 L=0 VL=0 dist=40/9998/9998/9998
+    trees_normal_spec / trees_normal_spec.sps
+    trees_normal_spec / trees_normal_spec.sps
+    trees_shadow_proxy / trees_shadow_proxy.sps
+prop_plant_cane_02b: ydr lods H=1 M=1 L=1 VL=0 dist=35/60/9998/9998
+    trees_normal_spec / trees_normal_spec.sps
+prop_plant_palm_01a: yft lods H=2 M=1 L=0 VL=0 dist=30/9998/9998/9998
+    normal / normal.sps
+    trees_normal_spec / trees_normal_spec.sps
+    default / default.sps
+prop_plant_palm_01b: yft lods H=2 M=1 L=0 VL=0 dist=30/9998/9998/9998
+    normal / normal.sps
+    trees_normal_spec / trees_normal_spec.sps
+    default / default.sps
+prop_plant_palm_01c: yft lods H=4 M=1 L=0 VL=0 dist=30/9998/9998/9998
+    normal / normal.sps
+    normal / normal.sps
+    trees_normal_spec / trees_normal_spec.sps
+    default / default.sps
+proc_brittlebush_01: ydr lods H=1 M=1 L=0 VL=0 dist=35/9998/9998/9998 SOSPECHOSO
+    grass_batch / grass_batch.sps  <- grass_batch.fxc [Buffer:InstanceBuffer, Buffer:RawInstanceBuffer, UAVBuffer:VisibleInstanceBuffer0, UAVBuffer:VisibleInstanceBuffer1, UAVBuffer:VisibleInstanceBuffer2, UAVBuffer:VisibleInstanceBuffer3, Buffer:InstanceBuffer, Buffer:RawInstanceBuffer, UAVBuffer:VisibleInstanceBuffer0, UAVBuffer:VisibleInstanceBuffer1, UAVBuffer:VisibleInstanceBuffer2, UAVBuffer:VisibleInstanceBuffer3]
+proc_leafybush_01: ydr lods H=1 M=1 L=0 VL=0 dist=35/9998/9998/9998 SOSPECHOSO
+    grass_batch / grass_batch.sps  <- grass_batch.fxc [Buffer:InstanceBuffer, Buffer:RawInstanceBuffer, UAVBuffer:VisibleInstanceBuffer0, UAVBuffer:VisibleInstanceBuffer1, UAVBuffer:VisibleInstanceBuffer2, UAVBuffer:VisibleInstanceBuffer3, Buffer:InstanceBuffer, Buffer:RawInstanceBuffer, UAVBuffer:VisibleInstanceBuffer0, UAVBuffer:VisibleInstanceBuffer1, UAVBuffer:VisibleInstanceBuffer2, UAVBuffer:VisibleInstanceBuffer3]
+proc_scrub_bush01: ydr lods H=1 M=1 L=0 VL=0 dist=35/9998/9998/9998 SOSPECHOSO
+    grass_batch / grass_batch.sps  <- grass_batch.fxc [Buffer:InstanceBuffer, Buffer:RawInstanceBuffer, UAVBuffer:VisibleInstanceBuffer0, UAVBuffer:VisibleInstanceBuffer1, UAVBuffer:VisibleInstanceBuffer2, UAVBuffer:VisibleInstanceBuffer3, Buffer:InstanceBuffer, Buffer:RawInstanceBuffer, UAVBuffer:VisibleInstanceBuffer0, UAVBuffer:VisibleInstanceBuffer1, UAVBuffer:VisibleInstanceBuffer2, UAVBuffer:VisibleInstanceBuffer3]
+prop_pot_plant_02a: ydr lods H=1 M=1 L=0 VL=0 dist=80/9998/9998/9998
+    default / default.sps
+    normal_detail / normal_detail.sps
+    trees / trees.sps
+    default / default.sps
+prop_pot_plant_02b: ydr lods H=1 M=1 L=0 VL=0 dist=50/9998/9998/9998
+    default / default.sps
+    normal_detail / normal_detail.sps
+    trees / trees.sps
+    default / default.sps
+prop_pot_plant_02c: ydr lods H=1 M=1 L=0 VL=0 dist=70/9998/9998/9998
+    default / default.sps
+    normal_detail / normal_detail.sps
+    trees / trees.sps
+    default / default.sps
+prop_pot_plant_02d: ydr lods H=1 M=1 L=0 VL=0 dist=50/9998/9998/9998
+    default / default.sps
+    trees / trees.sps
+    normal / normal.sps
+    trees / trees.sps
+prop_pot_plant_03a: ydr lods H=1 M=1 L=0 VL=0 dist=30/9998/9998/9998
+    default / default.sps
+    trees_normal_diffspec_tnt / trees_normal_diffspec_tnt.sps
+    default / default.sps
+    normal / normal.sps
+    trees_normal_diffspec_tnt / trees_normal_diffspec_tnt.sps
+prop_pot_plant_03b: yft lods H=1 M=1 L=0 VL=0 dist=50/9998/9998/9998
+    default / default.sps
+    normal_spec / normal_spec.sps
+    trees / trees.sps
+prop_pot_plant_03c: yft lods H=1 M=1 L=0 VL=0 dist=30/9998/9998/9998
+    default / default.sps
+    normal_detail / normal_detail.sps
+    trees / trees.sps
+    default / default.sps
+prop_pot_plant_04a: ydr lods H=1 M=1 L=0 VL=0 dist=50/9998/9998/9998
+    default / default.sps
+    normal / normal_cutout.sps
+    normal / normal.sps
+prop_pot_plant_04b: yft lods H=2 M=1 L=0 VL=0 dist=30/9998/9998/9998
+    normal / normal.sps
+    default / default.sps
+    trees / trees.sps
+    default / default.sps
+prop_pot_plant_04c: yft lods H=9 M=1 L=1 VL=0 dist=30/60/9998/9998
+    default / default.sps
+    normal / normal.sps
+    trees / trees.sps
+    normal / normal.sps
+    trees_normal_spec / trees_normal_spec.sps
+prop_pot_plant_05a: yft lods H=2 M=1 L=0 VL=0 dist=30/9998/9998/9998
+    default / default.sps
+    normal / normal.sps
+    normal_spec / normal_spec_cutout.sps
+    default / default.sps
+prop_pot_plant_05b: yft lods H=2 M=1 L=0 VL=0 dist=20/9998/9998/9998
+    default / default.sps
+    normal / normal.sps
+    normal / normal.sps
+    trees_normal_diffspec / trees_normal_diffspec.sps
+    default_spec / default_spec.sps
+prop_pot_plant_05c: yft lods H=2 M=1 L=0 VL=0 dist=30/9998/9998/9998
+    normal / normal.sps
+    default / default.sps
+    default / default.sps
+    default_spec / default_spec.sps
+prop_pot_plant_05d: yft lods H=2 M=0 L=0 VL=0 dist=9998/9998/9998/9998
+    default_spec / default_spec.sps
+    default / default.sps
+    trees / trees.sps
+    default_spec / default_spec.sps
+    normal / normal.sps
+prop_pot_plant_bh1: ydr lods H=1 M=1 L=0 VL=0 dist=60/9998/9998/9998
+    default / default.sps
+    spec / spec.sps
+    trees_normal_spec / trees_normal_spec.sps
+    default / default.sps
+h4_prop_bush_fern_low_01: ydr lods H=1 M=1 L=0 VL=0 dist=22/9998/9998/9998 SOSPECHOSO
+    grass_batch / grass_batch.sps  <- grass_batch.fxc [Buffer:InstanceBuffer, Buffer:RawInstanceBuffer, UAVBuffer:VisibleInstanceBuffer0, UAVBuffer:VisibleInstanceBuffer1, UAVBuffer:VisibleInstanceBuffer2, UAVBuffer:VisibleInstanceBuffer3, Buffer:InstanceBuffer, Buffer:RawInstanceBuffer, UAVBuffer:VisibleInstanceBuffer0, UAVBuffer:VisibleInstanceBuffer1, UAVBuffer:VisibleInstanceBuffer2, UAVBuffer:VisibleInstanceBuffer3]
+h4_prop_bush_fern_tall_cc: ydr lods H=1 M=1 L=0 VL=0 dist=20/9998/9998/9998 SOSPECHOSO
+    grass_batch / grass_batch.sps  <- grass_batch.fxc [Buffer:InstanceBuffer, Buffer:RawInstanceBuffer, UAVBuffer:VisibleInstanceBuffer0, UAVBuffer:VisibleInstanceBuffer1, UAVBuffer:VisibleInstanceBuffer2, UAVBuffer:VisibleInstanceBuffer3, Buffer:InstanceBuffer, Buffer:RawInstanceBuffer, UAVBuffer:VisibleInstanceBuffer0, UAVBuffer:VisibleInstanceBuffer1, UAVBuffer:VisibleInstanceBuffer2, UAVBuffer:VisibleInstanceBuffer3]
+h4_prop_bush_mang_low_aa: ydr lods H=1 M=1 L=0 VL=0 dist=22/9998/9998/9998 SOSPECHOSO
+    grass_batch / grass_batch.sps  <- grass_batch.fxc [Buffer:InstanceBuffer, Buffer:RawInstanceBuffer, UAVBuffer:VisibleInstanceBuffer0, UAVBuffer:VisibleInstanceBuffer1, UAVBuffer:VisibleInstanceBuffer2, UAVBuffer:VisibleInstanceBuffer3, Buffer:InstanceBuffer, Buffer:RawInstanceBuffer, UAVBuffer:VisibleInstanceBuffer0, UAVBuffer:VisibleInstanceBuffer1, UAVBuffer:VisibleInstanceBuffer2, UAVBuffer:VisibleInstanceBuffer3]
+h4_prop_bush_mang_low_ab: ydr lods H=1 M=1 L=0 VL=0 dist=22/9998/9998/9998 SOSPECHOSO
+    grass_batch / grass_batch.sps  <- grass_batch.fxc [Buffer:InstanceBuffer, Buffer:RawInstanceBuffer, UAVBuffer:VisibleInstanceBuffer0, UAVBuffer:VisibleInstanceBuffer1, UAVBuffer:VisibleInstanceBuffer2, UAVBuffer:VisibleInstanceBuffer3, Buffer:InstanceBuffer, Buffer:RawInstanceBuffer, UAVBuffer:VisibleInstanceBuffer0, UAVBuffer:VisibleInstanceBuffer1, UAVBuffer:VisibleInstanceBuffer2, UAVBuffer:VisibleInstanceBuffer3]
+h4_prop_bush_seagrape_low_01: ydr lods H=1 M=1 L=0 VL=0 dist=25/9998/9998/9998 SOSPECHOSO
+    grass_batch / grass_batch.sps  <- grass_batch.fxc [Buffer:InstanceBuffer, Buffer:RawInstanceBuffer, UAVBuffer:VisibleInstanceBuffer0, UAVBuffer:VisibleInstanceBuffer1, UAVBuffer:VisibleInstanceBuffer2, UAVBuffer:VisibleInstanceBuffer3, Buffer:InstanceBuffer, Buffer:RawInstanceBuffer, UAVBuffer:VisibleInstanceBuffer0, UAVBuffer:VisibleInstanceBuffer1, UAVBuffer:VisibleInstanceBuffer2, UAVBuffer:VisibleInstanceBuffer3]
+h4_prop_bush_buddleia_low_01: ydr lods H=1 M=1 L=0 VL=0 dist=25/9998/9998/9998 SOSPECHOSO
+    grass_batch / grass_batch.sps  <- grass_batch.fxc [Buffer:InstanceBuffer, Buffer:RawInstanceBuffer, UAVBuffer:VisibleInstanceBuffer0, UAVBuffer:VisibleInstanceBuffer1, UAVBuffer:VisibleInstanceBuffer2, UAVBuffer:VisibleInstanceBuffer3, Buffer:InstanceBuffer, Buffer:RawInstanceBuffer, UAVBuffer:VisibleInstanceBuffer0, UAVBuffer:VisibleInstanceBuffer1, UAVBuffer:VisibleInstanceBuffer2, UAVBuffer:VisibleInstanceBuffer3]
+h4_prop_bush_boxwood_med_01: ydr lods H=2 M=1 L=0 VL=0 dist=40/9998/9998/9998
+    normal_spec_detail / normal_spec_detail.sps
+    trees_normal_spec / trees_normal_spec.sps
+    cpv_only / cpv_only.sps
+    trees_shadow_proxy / trees_shadow_proxy.sps
+h4_prop_bush_rosemary_lrg_01: ydr lods H=2 M=1 L=0 VL=0 dist=65/9998/9998/9998
+    trees_normal_spec / trees_normal_spec.sps
+    normal_spec_detail / normal_spec_detail.sps
+    trees_shadow_proxy / trees_shadow_proxy.sps
+    cpv_only / cpv_only.sps
+h4_prop_bush_bgnvla_sml_01: ydr lods H=1 M=1 L=1 VL=0 dist=40/80/9998/9998
+    trees_normal_spec / trees_normal_spec.sps
+h4_prop_bush_bgnvla_med_01: ydr lods H=1 M=1 L=1 VL=0 dist=40/80/9998/9998
+    trees_normal_spec / trees_normal_spec.sps
+    normal_spec_detail / normal_spec_detail.sps
+h4_prop_bush_monstera_med_01: ydr lods H=2 M=1 L=0 VL=0 dist=40/9998/9998/9998
+    trees_normal_spec / trees_normal_spec.sps
+    trees_shadow_proxy / trees_shadow_proxy.sps
+prop_tree_birch_01: ydr lods H=2 M=1 L=0 VL=0 dist=50/9998/9998/9998
+    default / default.sps
+    trees_normal_spec / trees_normal_spec.sps
+    trees_normal_spec / trees_normal_spec.sps
+    normal_diffspec_detail_dpm / normal_diffspec_detail_dpm.sps
+    normal_diffspec / normal_diffspec.sps
+    trees_normal_diffspec / trees_normal_diffspec.sps
+    cpv_only / cpv_only.sps
+    trees_shadow_proxy / trees_shadow_proxy.sps
+    default / cutout.sps
+prop_tree_birch_02: ydr lods H=2 M=1 L=0 VL=0 dist=50/9998/9998/9998
+    default / default.sps
+    trees_normal_spec / trees_normal_spec.sps
+    trees_normal_spec / trees_normal_spec.sps
+    normal_diffspec_detail_dpm / normal_diffspec_detail_dpm.sps
+    normal_spec / normal_spec.sps
+    cpv_only / cpv_only.sps
+    trees_shadow_proxy / trees_shadow_proxy.sps
+    default / cutout.sps
+prop_tree_birch_03: ydr lods H=2 M=1 L=0 VL=0 dist=40/9998/9998/9998
+    default / default.sps
+    normal_spec / normal_spec.sps
+    normal / normal_cutout.sps
+    trees_normal_spec / trees_normal_spec.sps
+    normal_diffspec_detail / normal_diffspec_detail.sps
+    normal_diffspec / normal_diffspec.sps
+    trees_normal_diffspec / trees_normal_diffspec.sps
+    cpv_only / cpv_only.sps
+    trees_shadow_proxy / trees_shadow_proxy.sps
+    default / cutout.sps
+prop_tree_birch_04: ydr lods H=2 M=1 L=0 VL=0 dist=70/9998/9998/9998
+    normal_diffspec_detail / normal_diffspec_detail.sps
+    normal_diffspec / normal_diffspec.sps
+    normal / normal_cutout.sps
+    trees_normal_spec / trees_normal_spec.sps
+    cpv_only / cpv_only.sps
+    trees_shadow_proxy / trees_shadow_proxy.sps
+    default / cutout.sps
+    default / default.sps
+    normal_spec / normal_spec.sps
+    trees_normal_spec / trees_normal_spec.sps
+prop_tree_birch_05: ydr lods H=2 M=1 L=1 VL=0 dist=50/160/9998/9998
+    default / default.sps
+    trees_normal_spec / trees_normal_spec.sps
+    normal_diffspec_detail_dpm_tnt / normal_diffspec_detail_dpm_tnt.sps
+    trees_normal_spec / trees_normal_spec.sps
+    normal_spec_um / normal_spec_um.sps
+    cpv_only / cpv_only.sps
+    trees_shadow_proxy / trees_shadow_proxy.sps
+prop_tree_birch_03b: ydr lods H=2 M=1 L=0 VL=0 dist=95/9998/9998/9998
+    normal_spec_detail_tnt / normal_spec_detail_tnt.sps
+    normal / normal_cutout.sps
+    trees_normal_spec / trees_normal_spec.sps
+    normal_spec_detail_tnt / normal_spec_detail_tnt.sps
+    trees_normal_spec / trees_normal_spec.sps
+    normal_spec_detail_tnt / normal_spec_detail_tnt.sps
+    cpv_only / cpv_only.sps
+    trees_shadow_proxy / trees_shadow_proxy.sps
+    default / cutout.sps
+prop_tree_cedar_02: ydr lods H=2 M=1 L=0 VL=0 dist=60/9998/9998/9998
+    default / default.sps
+    normal_spec / normal_spec_cutout.sps
+    trees_normal_spec / trees_normal_spec.sps
+    normal_diffspec_detail_dpm / normal_diffspec_detail_dpm.sps
+    normal_diffspec_detail / normal_diffspec_detail.sps
+    cpv_only / cpv_only.sps
+    trees_shadow_proxy / trees_shadow_proxy.sps
+prop_tree_cedar_03: ydr lods H=2 M=1 L=0 VL=0 dist=60/9998/9998/9998
+    normal_diffspec_detail_dpm / normal_diffspec_detail_dpm.sps
+    normal_spec / normal_spec_cutout.sps
+    normal_diffspec_detail / normal_diffspec_detail.sps
+    trees_normal_spec / trees_normal_spec.sps
+    cpv_only / cpv_only.sps
+    trees_shadow_proxy / trees_shadow_proxy.sps
+    default / default.sps
+    trees_normal_diffspec / trees_normal_diffspec.sps
+prop_tree_cedar_04: ydr lods H=2 M=1 L=0 VL=0 dist=60/9998/9998/9998
+    default / default.sps
+    normal_spec / normal_spec_cutout.sps
+    trees_normal_spec / trees_normal_spec.sps
+    normal_diffspec_detail_dpm / normal_diffspec_detail_dpm.sps
+    normal_diffspec_detail / normal_diffspec_detail.sps
+    cpv_only / cpv_only.sps
+    trees_shadow_proxy / trees_shadow_proxy.sps
+prop_tree_cedar_s_01: ydr lods H=2 M=1 L=0 VL=0 dist=60/9998/9998/9998
+    default / default.sps
+    trees_normal_spec / trees_normal_spec.sps
+    normal_diffspec_detail_dpm / normal_diffspec_detail_dpm.sps
+    normal_diffspec_detail / normal_diffspec_detail.sps
+    trees_normal_spec / trees_normal_spec.sps
+    cpv_only / cpv_only.sps
+    trees_shadow_proxy / trees_shadow_proxy.sps
+prop_tree_cedar_s_02: ydr lods H=2 M=1 L=0 VL=0 dist=60/9998/9998/9998
+    default / default.sps
+    trees_normal_spec / trees_normal_spec.sps
+    trees_normal_diffspec / trees_normal_diffspec.sps
+    normal_diffspec_detail_dpm / normal_diffspec_detail_dpm.sps
+    normal_diffspec_detail / normal_diffspec_detail.sps
+    trees_normal_spec / trees_normal_spec.sps
+    cpv_only / cpv_only.sps
+    trees_shadow_proxy / trees_shadow_proxy.sps
+prop_tree_cedar_s_04: ydr lods H=1 M=0 L=0 VL=0 dist=9998/9998/9998/9998
+    normal / normal.sps
+    trees_normal_diffspec_tnt / trees_normal_diffspec_tnt.sps
+prop_tree_cedar_s_05: ydr lods H=1 M=0 L=0 VL=0 dist=9998/9998/9998/9998
+    normal / normal.sps
+    trees_normal_diffspec_tnt / trees_normal_diffspec_tnt.sps
+prop_tree_cedar_s_06: ydr lods H=1 M=0 L=0 VL=0 dist=9998/9998/9998/9998
+    normal / normal.sps
+    trees_normal_diffspec_tnt / trees_normal_diffspec_tnt.sps
+prop_tree_cypress_01: ydr lods H=1 M=1 L=0 VL=0 dist=80/9998/9998/9998
+    default / default.sps
+    default / default.sps
+    trees_normal_diffspec_tnt / trees_normal_diffspec_tnt.sps
+    normal_diffspec_detail_dpm / normal_diffspec_detail_dpm.sps
+    trees_normal_diffspec_tnt / trees_normal_diffspec_tnt.sps
+prop_tree_pine_01: ydr lods H=2 M=1 L=0 VL=0 dist=70/9998/9998/9998
+    normal_diffspec_detail / normal_diffspec_detail.sps
+    normal_diffspec_detail_dpm / normal_diffspec_detail_dpm.sps
+    normal_decal / normal_decal.sps
+    trees_normal_spec_tnt / trees_normal_spec_tnt.sps
+    cpv_only / cpv_only.sps
+    trees_shadow_proxy / trees_shadow_proxy.sps
+    normal_spec_detail / normal_spec_detail.sps
+    default / default.sps
+    trees_normal_spec_tnt / trees_normal_spec_tnt.sps
+prop_tree_pine_02: ydr lods H=2 M=1 L=0 VL=0 dist=70/9998/9998/9998
+    normal_diffspec_detail / normal_diffspec_detail.sps
+    normal_diffspec_detail_dpm / normal_diffspec_detail_dpm.sps
+    normal_decal / normal_decal.sps
+    trees_normal_spec_tnt / trees_normal_spec_tnt.sps
+    cpv_only / cpv_only.sps
+    trees_shadow_proxy / trees_shadow_proxy.sps
+    default / default.sps
+    trees_normal_spec_tnt / trees_normal_spec_tnt.sps
+prop_tree_jacada_01: ydr lods H=2 M=1 L=0 VL=0 dist=60/9998/9998/9998
+    trees_normal_spec / trees_normal_spec.sps
+    normal / normal_cutout.sps
+    normal_spec_detail_tnt / normal_spec_detail_tnt.sps
+    cpv_only / cpv_only.sps
+    trees_shadow_proxy / trees_shadow_proxy.sps
+    default / cutout.sps
+    trees_normal_diffspec / trees_normal_diffspec.sps
+    normal_diffspec_detail_dpm_tnt / normal_diffspec_detail_dpm_tnt.sps
+prop_tree_jacada_02: ydr lods H=2 M=1 L=0 VL=0 dist=60/9998/9998/9998
+    trees_normal_spec / trees_normal_spec.sps
+    normal / normal_cutout.sps
+    normal_spec_detail_tnt / normal_spec_detail_tnt.sps
+    trees_normal_diffspec / trees_normal_diffspec.sps
+    normal_diffspec_detail / normal_diffspec_detail.sps
+    cpv_only / cpv_only.sps
+    trees_shadow_proxy / trees_shadow_proxy.sps
+    default / cutout.sps
+prop_tree_lficus_02: ydr lods H=2 M=1 L=0 VL=0 dist=60/9998/9998/9998
+    normal_tnt / normal_cutout_tnt.sps
+    trees_normal_spec_tnt / trees_normal_spec_tnt.sps
+    default_tnt / default_tnt.sps
+    normal_spec_detail_tnt / normal_spec_detail_tnt.sps
+    normal_spec_tnt / normal_spec_cutout_tnt.sps
+    trees_normal_spec_tnt / trees_normal_spec_tnt.sps
+    cpv_only / cpv_only.sps
+    trees_shadow_proxy / trees_shadow_proxy.sps
+    default / cutout.sps
+prop_tree_lficus_03: ydr lods H=2 M=1 L=0 VL=0 dist=50/9998/9998/9998
+    normal_diffspec_detail / normal_diffspec_detail.sps
+    trees_normal_spec / trees_normal_spec.sps
+    normal / normal_cutout.sps
+    cpv_only / cpv_only.sps
+    trees_shadow_proxy / trees_shadow_proxy.sps
+    default / cutout.sps
+    default / default.sps
+    trees_normal_spec / trees_normal_spec.sps
+prop_tree_lficus_05: ydr lods H=2 M=1 L=0 VL=0 dist=60/9998/9998/9998
+    default / default.sps
+    trees_normal_spec / trees_normal_spec.sps
+    normal_diffspec_detail / normal_diffspec_detail.sps
+    normal / normal_cutout.sps
+    trees_normal_spec / trees_normal_spec.sps
+    cpv_only / cpv_only.sps
+    trees_shadow_proxy / trees_shadow_proxy.sps
+prop_tree_lficus_06: ydr lods H=2 M=1 L=0 VL=0 dist=60/9998/9998/9998
+    default / default.sps
+    normal_tnt / normal_cutout_tnt.sps
+    trees_normal_spec / trees_normal_spec.sps
+    normal_spec_detail / normal_spec_detail.sps
+    normal / normal_cutout.sps
+    cpv_only / cpv_only.sps
+    trees_shadow_proxy / trees_shadow_proxy.sps
+    default / cutout.sps
+prop_tree_maple_02: ydr lods H=2 M=1 L=0 VL=0 dist=60/9998/9998/9998
+    normal / normal_cutout.sps
+    trees_normal_spec / trees_normal_spec.sps
+    default / default.sps
+    normal_diffspec_detail_dpm_tnt / normal_diffspec_detail_dpm_tnt.sps
+    trees_shadow_proxy / trees_shadow_proxy.sps
+    default / cutout.sps
+    cpv_only / cpv_only.sps
+prop_tree_maple_03: ydr lods H=2 M=1 L=0 VL=0 dist=60/9998/9998/9998
+    trees_normal_spec / trees_normal_spec.sps
+    default / default.sps
+    normal_diffspec_detail_dpm / normal_diffspec_detail_dpm.sps
+    cpv_only / cpv_only.sps
+    trees_shadow_proxy / trees_shadow_proxy.sps
+prop_tree_olive_01: ydr lods H=2 M=1 L=0 VL=0 dist=50/9998/9998/9998
+    normal_spec_detail_tnt / normal_spec_detail_tnt.sps
+    normal / normal_cutout.sps
+    trees_normal_spec / trees_normal_spec.sps
+    normal_diffspec_detail_dpm_tnt / normal_diffspec_detail_dpm_tnt.sps
+    trees_normal_spec / trees_normal_spec.sps
+    cpv_only / cpv_only.sps
+    trees_shadow_proxy / trees_shadow_proxy.sps
+    default / cutout.sps
+prop_tree_olive_cr2: ydr lods H=2 M=1 L=0 VL=0 dist=100/9998/9998/9998
+    normal_diffspec_detail_dpm_tnt / normal_diffspec_detail_dpm_tnt.sps
+    normal / normal_cutout.sps
+    trees_normal_spec / trees_normal_spec.sps
+    normal_spec_detail_tnt / normal_spec_detail_tnt.sps
+    trees_normal_spec / trees_normal_spec.sps
+    cpv_only / cpv_only.sps
+    trees_shadow_proxy / trees_shadow_proxy.sps
+    default / cutout.sps
+prop_tree_oak_01: ydr lods H=2 M=1 L=1 VL=0 dist=65/100/9998/9998
+    trees_normal_spec / trees_normal_spec.sps
+    default / default.sps
+    normal / normal_cutout.sps
+    trees_normal_spec / trees_normal_spec.sps
+    normal_diffspec_detail_dpm / normal_diffspec_detail_dpm.sps
+    trees_shadow_proxy / trees_shadow_proxy.sps
+    default / cutout.sps
+    cpv_only / cpv_only.sps
+prop_tree_eng_oak_01: ydr lods H=2 M=1 L=1 VL=0 dist=60/190/9998/9998
+    normal / normal_cutout.sps
+    default_tnt / default_tnt.sps
+    trees_normal_spec / trees_normal_spec.sps
+    default_tnt / default_tnt.sps
+    trees_normal_spec / trees_normal_spec.sps
+    cpv_only / cpv_only.sps
+    trees_shadow_proxy / trees_shadow_proxy.sps
+    default / cutout.sps
+    normal_diffspec_detail_dpm_tnt / normal_diffspec_detail_dpm_tnt.sps
+    normal_spec / normal_spec_cutout.sps
+    trees_normal_spec / trees_normal_spec.sps
+prop_tree_eng_oak_cr2: ydr lods H=2 M=1 L=1 VL=0 dist=100/250/9998/9998
+    normal_diffspec_detail_dpm_tnt / normal_diffspec_detail_dpm_tnt.sps
+    normal_spec / normal_spec_cutout.sps
+    trees_normal_spec / trees_normal_spec.sps
+    normal_diffspec_detail_dpm_tnt / normal_diffspec_detail_dpm_tnt.sps
+    trees_normal_spec / trees_normal_spec.sps
+    normal_diffspec_detail_dpm_tnt / normal_diffspec_detail_dpm_tnt.sps
+    cpv_only / cpv_only.sps
+    trees_shadow_proxy / trees_shadow_proxy.sps
+    default / cutout.sps
+prop_tree_eucalip_01: ydr lods H=2 M=1 L=0 VL=0 dist=70/9998/9998/9998
+    trees_normal_spec / trees_normal_spec.sps
+    normal / normal_cutout.sps
+    default / default.sps
+    normal_diffspec_detail_tnt / normal_diffspec_detail_tnt.sps
+    default / default.sps
+    cpv_only / cpv_only.sps
+    trees_shadow_proxy / trees_shadow_proxy.sps
+    default / cutout.sps
+prop_tree_mquite_01: ydr lods H=2 M=1 L=0 VL=0 dist=75/9998/9998/9998
+    trees_normal_diffspec / trees_normal_diffspec.sps
+    default / default.sps
+    trees_normal_diffspec / trees_normal_diffspec.sps
+    normal_diffspec_tnt / normal_diffspec_tnt.sps
+    normal_diffspec_detail_dpm_tnt / normal_diffspec_detail_dpm_tnt.sps
+    cpv_only / cpv_only.sps
+    trees_shadow_proxy / trees_shadow_proxy.sps
+prop_tree_fallen_01: ydr lods H=2 M=1 L=0 VL=0 dist=40/9998/9998/9998
+    normal_diffspec_detail_dpm / normal_diffspec_detail_dpm.sps
+    normal_diffspec_detail_dpm / normal_diffspec_detail_dpm.sps
+    default / cutout.sps
+    trees_normal_diffspec / trees_normal_diffspec.sps
+    cpv_only / cpv_only.sps
+    trees / trees.sps
+    default / default.sps
+    default / default.sps
+prop_tree_fallen_02: ydr lods H=2 M=1 L=0 VL=0 dist=40/9998/9998/9998
+    default / default.sps
+    default / cutout.sps
+    trees_normal_spec / trees_normal_spec.sps
+    normal_diffspec_detail_dpm / normal_diffspec_detail_dpm.sps
+    normal_diffspec_detail / normal_diffspec_detail.sps
+    trees_normal_diffspec / trees_normal_diffspec.sps
+    cpv_only / cpv_only.sps
+    trees / trees.sps
+prop_tree_fallen_pine_01: ydr lods H=2 M=1 L=0 VL=0 dist=30/9998/9998/9998
+    default / default.sps
+    default / cutout.sps
+    trees_normal_spec / trees_normal_spec.sps
+    normal_diffspec_detail_dpm / normal_diffspec_detail_dpm.sps
+    normal_diffspec_detail / normal_diffspec_detail.sps
+    trees_normal_diffspec / trees_normal_diffspec.sps
+    cpv_only / cpv_only.sps
+    trees / trees.sps
+prop_tree_stump_01: ydr lods H=2 M=1 L=0 VL=0 dist=40/9998/9998/9998
+    default / default.sps
+    normal_diffspec_detail_dpm / normal_diffspec_detail_dpm.sps
+    cpv_only / cpv_only.sps
+prop_tree_log_01: ydr lods H=2 M=1 L=0 VL=0 dist=30/9998/9998/9998
+    default / default.sps
+    normal_diffspec_detail_dpm / normal_diffspec_detail_dpm.sps
+    cpv_only / cpv_only.sps
+prop_tree_log_02: ydr lods H=2 M=1 L=0 VL=0 dist=30/9998/9998/9998
+    default / default.sps
+    normal_diffspec_detail_dpm / normal_diffspec_detail_dpm.sps
+    cpv_only / cpv_only.sps
+prop_s_pine_dead_01: ydr lods H=2 M=1 L=1 VL=1 dist=50/100/140/9998
+    default / default.sps
+    trees_normal_diffspec / trees_normal_diffspec.sps
+    default / default.sps
+    normal_diffspec_detail_dpm / normal_diffspec_detail_dpm.sps
+    normal_detail / normal_detail.sps
+    normal / normal_alpha.sps
+    cpv_only / cpv_only.sps
+    trees / trees.sps
+prop_prop_tree_01: ydr lods H=2 M=1 L=0 VL=0 dist=80/9998/9998/9998
+    normal_spec_detail_tnt / normal_spec_detail_tnt.sps
+    normal / normal_cutout.sps
+    trees_normal_spec / trees_normal_spec.sps
+    normal_spec_detail / normal_spec_detail.sps
+    normal / normal.sps
+    normal / normal.sps
+    normal / normal.sps
+    trees / trees.sps
+    cpv_only / cpv_only.sps
+    default / cutout.sps
+    default / cutout.sps
+prop_prop_tree_02: ydr lods H=2 M=1 L=0 VL=0 dist=70/9998/9998/9998
+    normal / normal_cutout.sps
+    trees_normal_spec / trees_normal_spec.sps
+    normal_spec_detail / normal_spec_detail.sps
+    normal / normal.sps
+    normal / normal.sps
+    normal_diffspec_detail / normal_diffspec_detail.sps
+    default / default.sps
+    normal_spec / normal_spec.sps
+    trees_normal_spec / trees_normal_spec.sps
+    cpv_only / cpv_only.sps
+    trees / trees.sps
+prop_fan_palm_01a: ydr lods H=2 M=1 L=1 VL=0 dist=40/160/9998/9998
+    normal_spec_detail_dpm_tnt / normal_spec_detail_dpm_tnt.sps
+    trees_normal_diffspec / trees_normal_diffspec.sps
+    trees_normal_spec / trees_normal_spec.sps
+    trees_normal_spec / trees_normal_spec.sps
+    default_tnt / default_tnt.sps
+    default_tnt / default_tnt.sps
+    cpv_only / cpv_only.sps
+    trees_shadow_proxy / trees_shadow_proxy.sps
+    default / cutout.sps
+prop_joshua_tree_01a: yft lods H=7 M=1 L=0 VL=0 dist=40/9998/9998/9998
+    normal_spec / normal_spec.sps
+    trees / trees.sps
+    trees_normal_diffspec / trees_normal_diffspec.sps
+    trees_normal_diffspec / trees_normal_diffspec.sps
+prop_joshua_tree_01b: yft lods H=7 M=1 L=0 VL=0 dist=40/9998/9998/9998
+    normal_spec / normal_spec.sps
+    trees_normal_diffspec / trees_normal_diffspec.sps
+    trees_normal_diffspec / trees_normal_diffspec.sps
+prop_joshua_tree_01c: yft lods H=5 M=1 L=0 VL=0 dist=40/9998/9998/9998
+    normal_spec / normal_spec.sps
+    trees_normal_diffspec / trees_normal_diffspec.sps
+    trees_normal_diffspec / trees_normal_diffspec.sps
+prop_joshua_tree_01d: yft lods H=8 M=1 L=0 VL=0 dist=40/9998/9998/9998
+    normal_detail / normal_detail.sps
+    normal_spec / normal_spec.sps
+    trees_normal_diffspec / trees_normal_diffspec.sps
+    trees_normal_diffspec / trees_normal_diffspec.sps
+prop_joshua_tree_01e: yft lods H=6 M=1 L=0 VL=0 dist=40/9998/9998/9998
+    normal_spec / normal_spec.sps
+    trees_normal_diffspec / trees_normal_diffspec.sps
+    trees_normal_diffspec / trees_normal_diffspec.sps
+prop_joshua_tree_02a: yft lods H=9 M=1 L=0 VL=0 dist=40/9998/9998/9998
+    normal_spec / normal_spec.sps
+    trees_normal_diffspec / trees_normal_diffspec.sps
+    trees_normal_diffspec / trees_normal_diffspec.sps
+prop_joshua_tree_02b: yft lods H=5 M=1 L=0 VL=0 dist=40/9998/9998/9998
+    normal_spec / normal_spec.sps
+    trees_normal_diffspec / trees_normal_diffspec.sps
+    trees_normal_diffspec / trees_normal_diffspec.sps
+    trees / trees.sps
+prop_joshua_tree_02c: yft lods H=7 M=1 L=0 VL=0 dist=40/9998/9998/9998
+    normal_spec / normal_spec.sps
+    trees_normal_diffspec / trees_normal_diffspec.sps
+    trees_normal_diffspec / trees_normal_diffspec.sps
+    default / default.sps
+prop_joshua_tree_02d: yft lods H=6 M=1 L=0 VL=0 dist=40/9998/9998/9998
+    normal_spec / normal_spec.sps
+    trees_normal_diffspec / trees_normal_diffspec.sps
+    trees_normal_diffspec / trees_normal_diffspec.sps
+prop_joshua_tree_02e: yft lods H=10 M=1 L=0 VL=0 dist=40/9998/9998/9998
+    normal_spec / normal_spec.sps
+    trees_normal_diffspec / trees_normal_diffspec.sps
+    trees_normal_diffspec / trees_normal_diffspec.sps
+prop_palm_fan_02_a: ydr lods H=2 M=1 L=1 VL=0 dist=40/140/9998/9998
+    normal_spec_detail_tnt / normal_spec_detail_tnt.sps
+    trees_normal_spec / trees_normal_spec.sps
+    trees_tnt / trees_tnt.sps
+    trees_normal_spec / trees_normal_spec.sps
+    normal_spec_detail_tnt / normal_spec_detail_tnt.sps
+    trees_tnt / trees_tnt.sps
+    cpv_only / cpv_only.sps
+    trees_shadow_proxy / trees_shadow_proxy.sps
+    default / cutout.sps
+    normal_spec_detail_dpm_tnt / normal_spec_detail_dpm_tnt.sps
+    trees_normal_diffspec / trees_normal_diffspec.sps
+prop_palm_fan_02_b: ydr lods H=2 M=1 L=1 VL=0 dist=40/140/9998/9998
+    normal_spec_detail_dpm_tnt / normal_spec_detail_dpm_tnt.sps
+    trees_tnt / trees_tnt.sps
+    trees_normal_spec / trees_normal_spec.sps
+    trees_normal_spec / trees_normal_spec.sps
+    default_tnt / default_tnt.sps
+    trees_normal_spec / trees_normal_spec.sps
+    trees_tnt / trees_tnt.sps
+    default_tnt / default_tnt.sps
+    trees_tnt / trees_tnt.sps
+    cpv_only / cpv_only.sps
+    trees_shadow_proxy / trees_shadow_proxy.sps
+    default / cutout.sps
+prop_palm_fan_03_a: ydr lods H=2 M=1 L=1 VL=0 dist=40/140/9998/9998
+    normal_spec_detail_dpm_tnt / normal_spec_detail_dpm_tnt.sps
+    trees_tnt / trees_tnt.sps
+    trees_normal_spec / trees_normal_spec.sps
+    trees_normal_spec / trees_normal_spec.sps
+    normal_spec_tnt / normal_spec_tnt.sps
+    trees_tnt / trees_tnt.sps
+    trees_normal_spec / trees_normal_spec.sps
+    default_tnt / default_tnt.sps
+    trees_normal_spec / trees_normal_spec.sps
+    trees_tnt / trees_tnt.sps
+    cpv_only / cpv_only.sps
+    trees_shadow_proxy / trees_shadow_proxy.sps
+    default / cutout.sps
+prop_palm_fan_03_b: ydr lods H=2 M=1 L=1 VL=0 dist=40/140/9998/9998
+    normal_spec_detail_dpm_tnt / normal_spec_detail_dpm_tnt.sps
+    trees_tnt / trees_tnt.sps
+    trees_normal_spec / trees_normal_spec.sps
+    trees_normal_spec / trees_normal_spec.sps
+    default_tnt / default_tnt.sps
+    default_tnt / default_tnt.sps
+    trees_tnt / trees_tnt.sps
+    cpv_only / cpv_only.sps
+    default / cutout.sps
+    trees_shadow_proxy / trees_shadow_proxy.sps
+prop_palm_fan_03_c: ydr lods H=2 M=1 L=1 VL=0 dist=40/140/9998/9998
+    normal_spec_detail_dpm_tnt / normal_spec_detail_dpm_tnt.sps
+    trees_tnt / trees_tnt.sps
+    trees_normal_spec / trees_normal_spec.sps
+    trees_normal_spec / trees_normal_spec.sps
+    normal_spec_tnt / normal_spec_tnt.sps
+    trees_tnt / trees_tnt.sps
+    default_tnt / default_tnt.sps
+    trees_tnt / trees_tnt.sps
+    cpv_only / cpv_only.sps
+    trees_shadow_proxy / trees_shadow_proxy.sps
+    default / cutout.sps
+prop_palm_fan_03_d: ydr lods H=2 M=1 L=1 VL=0 dist=40/140/9998/9998
+    trees_tnt / trees_tnt.sps
+    normal_spec_detail_dpm_tnt / normal_spec_detail_dpm_tnt.sps
+    trees_normal_spec / trees_normal_spec.sps
+    trees_normal_spec / trees_normal_spec.sps
+    trees_tnt / trees_tnt.sps
+    normal_spec_tnt / normal_spec_tnt.sps
+    trees_normal_spec / trees_normal_spec.sps
+    trees_tnt / trees_tnt.sps
+    default_tnt / default_tnt.sps
+    trees_shadow_proxy / trees_shadow_proxy.sps
+    default / cutout.sps
+    cpv_only / cpv_only.sps
+prop_palm_fan_04_a: ydr lods H=2 M=1 L=1 VL=0 dist=40/140/9998/9998
+    normal_spec_detail_tnt / normal_spec_detail_tnt.sps
+    trees_normal_spec / trees_normal_spec.sps
+    trees_normal_spec / trees_normal_spec.sps
+    trees_normal_diffspec / trees_normal_diffspec.sps
+    default_tnt / default_tnt.sps
+    default_tnt / default_tnt.sps
+    cpv_only / cpv_only.sps
+    trees_shadow_proxy / trees_shadow_proxy.sps
+    default / cutout.sps
+prop_palm_fan_04_b: ydr lods H=2 M=1 L=1 VL=0 dist=40/140/9998/9998
+    normal_spec_detail_tnt / normal_spec_detail_tnt.sps
+    trees_normal_spec / trees_normal_spec.sps
+    trees_normal_spec / trees_normal_spec.sps
+    trees_normal_diffspec / trees_normal_diffspec.sps
+    default_tnt / default_tnt.sps
+    default_tnt / default_tnt.sps
+    trees_tnt / trees_tnt.sps
+    cpv_only / cpv_only.sps
+    trees_shadow_proxy / trees_shadow_proxy.sps
+    default / cutout.sps
+prop_palm_fan_04_c: ydr lods H=2 M=1 L=1 VL=0 dist=40/140/9998/9998
+    normal_spec_detail_tnt / normal_spec_detail_tnt.sps
+    trees_tnt / trees_tnt.sps
+    trees_normal_spec / trees_normal_spec.sps
+    trees_normal_spec / trees_normal_spec.sps
+    trees_normal_diffspec / trees_normal_diffspec.sps
+    default_tnt / default_tnt.sps
+    trees_tnt / trees_tnt.sps
+    default_tnt / default_tnt.sps
+    trees_tnt / trees_tnt.sps
+    cpv_only / cpv_only.sps
+    trees_shadow_proxy / trees_shadow_proxy.sps
+    default / cutout.sps
+    default / cutout.sps
+prop_palm_fan_04_d: ydr lods H=2 M=1 L=1 VL=0 dist=40/140/9998/9998
+    normal_spec_detail_tnt / normal_spec_detail_tnt.sps
+    trees_normal_spec / trees_normal_spec.sps
+    trees_normal_spec / trees_normal_spec.sps
+    trees_normal_diffspec / trees_normal_diffspec.sps
+    default_tnt / default_tnt.sps
+    default_tnt / default_tnt.sps
+    cpv_only / cpv_only.sps
+    trees_shadow_proxy / trees_shadow_proxy.sps
+    default / cutout.sps
+prop_palm_huge_01a: ydr lods H=2 M=1 L=1 VL=0 dist=50/200/9998/9998
+    normal_spec_detail_dpm_tnt / normal_spec_detail_dpm_tnt.sps
+    trees_normal_diffspec / trees_normal_diffspec.sps
+    trees_normal_spec / trees_normal_spec.sps
+    trees_normal_spec / trees_normal_spec.sps
+    normal_spec_tnt / normal_spec_tnt.sps
+    trees_normal_spec / trees_normal_spec.sps
+    default / default.sps
+    cpv_only / cpv_only.sps
+    trees_shadow_proxy / trees_shadow_proxy.sps
+    default / cutout.sps
+prop_palm_huge_01b: ydr lods H=2 M=1 L=1 VL=0 dist=60/200/9998/9998
+    normal_spec_detail_dpm_tnt / normal_spec_detail_dpm_tnt.sps
+    trees_normal_spec / trees_normal_spec.sps
+    trees_normal_spec / trees_normal_spec.sps
+    trees_normal_diffspec / trees_normal_diffspec.sps
+    normal_spec_detail_tnt / normal_spec_detail_tnt.sps
+    trees_normal_spec / trees_normal_spec.sps
+    normal_spec_detail_tnt / normal_spec_detail_tnt.sps
+    trees_shadow_proxy / trees_shadow_proxy.sps
+    default / cutout.sps
+    cpv_only / cpv_only.sps
+prop_palm_med_01a: ydr lods H=2 M=1 L=1 VL=0 dist=40/140/9998/9998
+    trees_normal_spec / trees_normal_spec.sps
+    trees_normal_spec / trees_normal_spec.sps
+    normal_spec_detail_dpm_tnt / normal_spec_detail_dpm_tnt.sps
+    default_tnt / default_tnt.sps
+    default_tnt / default_tnt.sps
+    cpv_only / cpv_only.sps
+    trees_shadow_proxy / trees_shadow_proxy.sps
+    trees_shadow_proxy / trees_shadow_proxy.sps
+prop_palm_med_01b: ydr lods H=2 M=1 L=1 VL=0 dist=50/140/9998/9998
+    normal_spec_dpm / normal_spec_dpm.sps
+    trees_normal_spec / trees_normal_spec.sps
+    trees_normal_spec / trees_normal_spec.sps
+    default / default.sps
+    cpv_only / cpv_only.sps
+    trees_shadow_proxy / trees_shadow_proxy.sps
+    trees_shadow_proxy / trees_shadow_proxy.sps
+prop_palm_med_01c: ydr lods H=2 M=1 L=1 VL=0 dist=40/140/9998/9998
+    trees_normal_spec / trees_normal_spec.sps
+    trees_normal_spec / trees_normal_spec.sps
+    normal_spec_dpm / normal_spec_dpm.sps
+    default_tnt / default_tnt.sps
+    default / default.sps
+    cpv_only / cpv_only.sps
+    trees_shadow_proxy / trees_shadow_proxy.sps
+    trees_shadow_proxy / trees_shadow_proxy.sps
+prop_palm_med_01d: ydr lods H=2 M=1 L=1 VL=0 dist=40/160/9998/9998
+    default / default.sps
+    trees_normal_spec / trees_normal_spec.sps
+    trees_normal_spec / trees_normal_spec.sps
+    normal_spec_dpm / normal_spec_dpm.sps
+    cpv_only / cpv_only.sps
+    trees_shadow_proxy / trees_shadow_proxy.sps
+    trees_shadow_proxy / trees_shadow_proxy.sps
+prop_palm_sm_01a: ydr lods H=2 M=1 L=1 VL=0 dist=50/140/9998/9998
+    default_tnt / default_tnt.sps
+    trees_normal_spec / trees_normal_spec.sps
+    trees_normal_spec / trees_normal_spec.sps
+    normal_spec_detail_dpm_tnt / normal_spec_detail_dpm_tnt.sps
+    normal_spec_detail_dpm_tnt / normal_spec_detail_dpm_tnt.sps
+    trees_normal_spec / trees_normal_spec.sps
+    trees_normal_spec / trees_normal_spec.sps
+    default_tnt / default_tnt.sps
+    trees_normal_spec / trees_normal_spec.sps
+    cpv_only / cpv_only.sps
+    trees_shadow_proxy / trees_shadow_proxy.sps
+    trees_shadow_proxy / trees_shadow_proxy.sps
+prop_palm_sm_01d: ydr lods H=2 M=1 L=1 VL=0 dist=50/180/9998/9998
+    default_tnt / default_tnt.sps
+    trees_normal_spec / trees_normal_spec.sps
+    trees_normal_spec / trees_normal_spec.sps
+    default_tnt / default_tnt.sps
+    normal_spec_detail_dpm_tnt / normal_spec_detail_dpm_tnt.sps
+    cpv_only / cpv_only.sps
+    trees_shadow_proxy / trees_shadow_proxy.sps
+    trees_shadow_proxy / trees_shadow_proxy.sps
+prop_palm_sm_01e: ydr lods H=2 M=1 L=1 VL=0 dist=50/140/9998/9998
+    default / default.sps
+    trees_normal_spec / trees_normal_spec.sps
+    trees_normal_spec / trees_normal_spec.sps
+    normal_spec_detail_dpm / normal_spec_detail_dpm.sps
+    cpv_only / cpv_only.sps
+    trees_shadow_proxy / trees_shadow_proxy.sps
+    trees_shadow_proxy / trees_shadow_proxy.sps
+prop_palm_sm_01f: ydr lods H=2 M=1 L=1 VL=0 dist=50/140/9998/9998
+    normal_spec_detail_dpm_tnt / normal_spec_detail_dpm_tnt.sps
+    trees_normal_spec / trees_normal_spec.sps
+    trees_normal_spec / trees_normal_spec.sps
+    default_tnt / default_tnt.sps
+    trees_normal_spec / trees_normal_spec.sps
+    default_tnt / default_tnt.sps
+    cpv_only / cpv_only.sps
+    trees_shadow_proxy / trees_shadow_proxy.sps
+    trees_shadow_proxy / trees_shadow_proxy.sps
+h4_prop_tree_palm_fan_bea_03b: ydr lods H=2 M=1 L=0 VL=0 dist=60/9998/9998/9998
+    normal_spec_detail / normal_spec_detail.sps
+    trees_normal_spec / trees_normal_spec.sps
+    trees_normal_spec / trees_normal_spec.sps
+    trees_normal_spec / trees_normal_spec.sps
+    trees_normal_spec / trees_normal_spec.sps
+    trees_shadow_proxy / trees_shadow_proxy.sps
+    trees_shadow_proxy / trees_shadow_proxy.sps
+    cpv_only / cpv_only.sps
+h4_prop_tree_blk_mgrv_med_01: ydr lods H=2 M=1 L=0 VL=0 dist=30/9998/9998/9998
+    trees_normal_spec / trees_normal_spec.sps
+    trees_normal_spec / trees_normal_spec.sps
+    normal_spec_detail / normal_spec_detail.sps
+    cpv_only / cpv_only.sps
+    trees_shadow_proxy / trees_shadow_proxy.sps
+    trees_shadow_proxy / trees_shadow_proxy.sps
+h4_prop_tree_blk_mgrv_lrg_01: ydr lods H=2 M=1 L=0 VL=0 dist=60/9998/9998/9998
+    normal_spec_detail / normal_spec_detail.sps
+    trees_normal_spec / trees_normal_spec.sps
+    trees_normal_spec / trees_normal_spec.sps
+    cpv_only / cpv_only.sps
+    trees_shadow_proxy / trees_shadow_proxy.sps
+    trees_shadow_proxy / trees_shadow_proxy.sps
+prop_ivy_01: NO ENCONTRADO
+prop_ivy_02: NO ENCONTRADO
+prop_haybale_01: ydr lods H=1 M=1 L=0 VL=0 dist=40/9998/9998/9998
+    default / cutout.sps
+    default / default.sps
+    normal / normal.sps
+    default / default.sps
+prop_haybale_02: ydr lods H=1 M=1 L=0 VL=0 dist=40/9998/9998/9998
+    default / cutout.sps
+    default / default.sps
+    normal / normal.sps
+prop_haybale_03: yft lods H=2 M=1 L=0 VL=0 dist=40/9998/9998/9998
+    normal / normal.sps
+    default / cutout.sps
+    normal / normal.sps
+    default / default.sps
+    normal / normal.sps
+    normal / normal.sps
+prop_haybale_stack_01: ydr lods H=1 M=1 L=0 VL=0 dist=40/9998/9998/9998
+    normal / normal.sps
+    default / cutout.sps
+    default / default.sps
+prop_rub_pile_01: ydr lods H=1 M=1 L=0 VL=0 dist=50/9998/9998/9998
+    normal / normal.sps
+    normal / normal.sps
+    default / default.sps
+prop_rub_pile_02: ydr lods H=1 M=1 L=0 VL=0 dist=50/9998/9998/9998
+    normal / normal.sps
+    normal / normal.sps
+prop_rub_pile_03: yft lods H=1 M=1 L=0 VL=0 dist=25/9998/9998/9998
+    normal / normal.sps
+    default / default.sps
+prop_rub_pile_04: yft lods H=1 M=1 L=0 VL=0 dist=25/9998/9998/9998
+    normal_spec / normal_spec.sps
+    default / default.sps
+prop_rub_boxpile_01: yft lods H=1 M=1 L=0 VL=0 dist=15/9998/9998/9998
+    default / default.sps
+prop_rub_boxpile_02: yft lods H=1 M=1 L=0 VL=0 dist=15/9998/9998/9998
+    default / default.sps
+prop_rub_boxpile_03: yft lods H=1 M=1 L=0 VL=0 dist=15/9998/9998/9998
+    default / default.sps
+prop_rub_boxpile_04: yft lods H=1 M=1 L=0 VL=0 dist=20/9998/9998/9998
+    default / default.sps
+prop_rub_boxpile_05: yft lods H=1 M=1 L=0 VL=0 dist=15/9998/9998/9998
+    default / default.sps
+prop_rub_boxpile_06: yft lods H=1 M=1 L=0 VL=0 dist=15/9998/9998/9998
+    default / default.sps
+prop_rub_boxpile_07: yft lods H=1 M=1 L=0 VL=0 dist=15/9998/9998/9998
+    default / default.sps
+prop_rub_boxpile_08: yft lods H=1 M=1 L=0 VL=0 dist=15/9998/9998/9998
+    default / default.sps
+prop_rub_boxpile_09: yft lods H=1 M=1 L=0 VL=0 dist=15/9998/9998/9998
+    default / default.sps
+prop_rub_cardpile_01: yft lods H=1 M=1 L=0 VL=0 dist=15/9998/9998/9998
+    default / default.sps
+prop_rub_cardpile_02: yft lods H=1 M=1 L=0 VL=0 dist=15/9998/9998/9998
+    default / default.sps
+prop_rub_cardpile_03: yft lods H=1 M=1 L=0 VL=0 dist=15/9998/9998/9998
+    default / default.sps
+prop_rub_cardpile_04: yft lods H=1 M=1 L=0 VL=0 dist=15/9998/9998/9998
+    default / default.sps
+prop_rub_cardpile_05: yft lods H=1 M=1 L=0 VL=0 dist=15/9998/9998/9998
+    default / default.sps
+prop_rub_cardpile_06: yft lods H=1 M=1 L=0 VL=0 dist=9/9998/9998/9998
+    default / default.sps
+prop_rub_cardpile_07: yft lods H=5 M=1 L=0 VL=0 dist=15/9998/9998/9998
+    default / default.sps
+prop_rub_planks_01: ydr lods H=1 M=1 L=0 VL=0 dist=25/9998/9998/9998
+    default_detail / default_detail.sps
+prop_rub_planks_02: ydr lods H=1 M=1 L=0 VL=0 dist=25/9998/9998/9998
+    default_detail / default_detail.sps
+prop_rub_planks_03: ydr lods H=1 M=1 L=0 VL=0 dist=25/9998/9998/9998
+    default_detail / default_detail.sps
+prop_rub_planks_04: ydr lods H=1 M=1 L=0 VL=0 dist=25/9998/9998/9998
+    default_detail / default_detail.sps
+    default / cutout.sps
+prop_rub_scrap_02: ydr lods H=1 M=1 L=0 VL=0 dist=20/9998/9998/9998
+    normal_spec / normal_spec.sps
+prop_rub_scrap_03: ydr lods H=1 M=1 L=0 VL=0 dist=20/9998/9998/9998
+    normal_spec / normal_spec.sps
+    default_detail / default_detail.sps
+prop_rub_scrap_04: ydr lods H=1 M=1 L=0 VL=0 dist=20/9998/9998/9998
+    normal_spec / normal_spec.sps
+    default_detail / default_detail.sps
+prop_rub_scrap_05: ydr lods H=1 M=1 L=0 VL=0 dist=20/9998/9998/9998
+    default_detail / default_detail.sps
+    normal_spec / normal_spec.sps
+prop_rub_scrap_06: ydr lods H=1 M=1 L=0 VL=0 dist=20/9998/9998/9998
+    normal_spec / normal_spec.sps
+prop_rub_scrap_07: ydr lods H=1 M=1 L=0 VL=0 dist=20/9998/9998/9998
+    normal_spec / normal_spec.sps
+prop_rub_couch01: ydr lods H=1 M=1 L=0 VL=0 dist=60/9998/9998/9998
+    normal_spec / normal_spec.sps
+prop_rub_couch02: yft lods H=8 M=1 L=0 VL=0 dist=30/9998/9998/9998
+    normal / normal.sps
+    default / cutout.sps
+    default / default.sps
+prop_rub_couch03: yft lods H=6 M=1 L=0 VL=0 dist=30/9998/9998/9998
+    normal / normal.sps
+    default / default.sps
+prop_rub_couch04: yft lods H=9 M=1 L=0 VL=0 dist=30/9998/9998/9998
+    normal / normal.sps
+    normal / normal.sps
+    default / cutout.sps
+prop_rub_matress_01: ydr lods H=1 M=1 L=0 VL=0 dist=15/9998/9998/9998
+    normal / normal.sps
+    default / default.sps
+prop_rub_matress_02: ydr lods H=1 M=1 L=0 VL=0 dist=15/9998/9998/9998
+    normal / normal.sps
+    default / default.sps
+prop_rub_matress_03: ydr lods H=1 M=1 L=0 VL=0 dist=15/9998/9998/9998
+    normal_tnt / normal_tnt.sps
+    default_tnt / default_tnt.sps
+prop_rub_matress_04: ydr lods H=1 M=1 L=0 VL=0 dist=15/9998/9998/9998
+    normal / normal.sps
+prop_rub_cage01a: ydr lods H=1 M=1 L=0 VL=0 dist=45/9998/9998/9998
+    spec / spec.sps
+    default / default.sps
+    default / cutout.sps
+prop_rub_cage01b: yft lods H=1 M=1 L=0 VL=0 dist=45/9998/9998/9998
+    spec / spec.sps
+    default / default.sps
+    default / cutout.sps
+prop_rub_cage01c: yft lods H=1 M=1 L=0 VL=0 dist=45/9998/9998/9998
+    spec / spec.sps
+    default / default.sps
+prop_rub_cage01d: yft lods H=1 M=1 L=0 VL=0 dist=45/9998/9998/9998
+    spec / spec.sps
+    default / default.sps
+    default / cutout.sps
+prop_rub_cage01e: yft lods H=1 M=1 L=0 VL=0 dist=45/9998/9998/9998
+    spec_tnt / spec_tnt.sps
+    spec_tnt / spec_tnt.sps
+    default / cutout.sps
+prop_rub_tyre_01: ydr lods H=1 M=1 L=0 VL=0 dist=15/9998/9998/9998
+    normal / normal.sps
+    default / default.sps
+prop_rub_tyre_02: ydr lods H=1 M=1 L=0 VL=0 dist=20/9998/9998/9998
+    normal / normal.sps
+    default / default.sps
+prop_rub_tyre_03: ydr lods H=1 M=1 L=0 VL=0 dist=15/9998/9998/9998
+    normal_spec / normal_spec.sps
+    default / default.sps
+prop_rub_tyre_dam1: ydr lods H=1 M=1 L=0 VL=0 dist=20/9998/9998/9998
+    normal / normal_cutout.sps
+prop_rub_tyre_dam2: ydr lods H=1 M=1 L=0 VL=0 dist=20/9998/9998/9998
+    normal / normal_cutout.sps
+prop_rub_tyre_dam3: ydr lods H=1 M=1 L=0 VL=0 dist=20/9998/9998/9998
+    normal / normal_cutout.sps
+    default / cutout.sps
+prop_rub_washer_01: ydr lods H=1 M=1 L=0 VL=0 dist=30/9998/9998/9998
+    normal / normal.sps
+    default / default.sps
+prop_rub_wheel_01: ydr lods H=1 M=1 L=0 VL=0 dist=25/9998/9998/9998
+    normal / normal.sps
+    default / default.sps
+prop_rub_trolley01a: ydr lods H=1 M=1 L=0 VL=0 dist=25/9998/9998/9998
+    spec_tnt / spec_tnt.sps
+    default_tnt / cutout_tnt.sps
+    default_tnt / default_tnt.sps
+    default_tnt / cutout_tnt.sps
+prop_rub_trolley02a: ydr lods H=1 M=1 L=0 VL=0 dist=30/9998/9998/9998
+    spec_tnt / spec_tnt.sps
+    default / cutout.sps
+    spec_tnt / spec_tnt.sps
+prop_cs_trolley_01: ydr lods H=1 M=0 L=0 VL=0 dist=9998/9998/9998/9998
+    default_spec / default_spec.sps
+    normal / normal.sps
+prop_pallet_pile_01: yft lods H=8 M=1 L=0 VL=0 dist=30/9998/9998/9998
+    normal / normal.sps
+prop_pallet_02a: yft lods H=3 M=1 L=0 VL=0 dist=30/9998/9998/9998
+    normal / normal.sps
+    default / default.sps
+prop_tyre_wall_01: ydr lods H=1 M=1 L=1 VL=0 dist=80/150/9998/9998
+    normal_spec / normal_spec.sps
+    normal_spec / normal_spec.sps
+    decal / decal.sps
+    spec / spec.sps
+    spec / spec.sps
+prop_tyre_wall_02: ydr lods H=1 M=1 L=1 VL=0 dist=80/150/9998/9998
+    normal_spec / normal_spec.sps
+    normal_spec / normal_spec.sps
+    decal / decal.sps
+    spec / spec.sps
+    spec / spec.sps
+prop_tyre_wall_03: ydr lods H=1 M=1 L=1 VL=0 dist=80/150/9998/9998
+    normal_spec / normal_spec.sps
+    normal_spec / normal_spec.sps
+    decal / decal.sps
+    spec / spec.sps
+    spec / spec.sps
+prop_tyre_wall_04: ydr lods H=1 M=1 L=1 VL=0 dist=80/150/9998/9998
+    normal_spec / normal_spec.sps
+    normal_spec / normal_spec.sps
+    spec_decal / spec_decal.sps
+prop_tyre_wall_05: ydr lods H=1 M=1 L=1 VL=0 dist=80/150/9998/9998
+    normal_spec / normal_spec.sps
+    normal_spec / normal_spec.sps
+    spec_decal / spec_decal.sps
+prop_rub_litter_01: ydr lods H=1 M=1 L=0 VL=0 dist=10/9998/9998/9998
+    normal_spec / normal_spec.sps
+    normal / normal.sps
+prop_rub_litter_02: ydr lods H=1 M=1 L=0 VL=0 dist=16/9998/9998/9998
+    normal_spec / normal_spec.sps
+    normal / normal.sps
+prop_rub_litter_03: ydr lods H=1 M=1 L=0 VL=0 dist=16/9998/9998/9998
+    normal_spec / normal_spec.sps
+    normal / normal.sps
+prop_rub_litter_04: ydr lods H=1 M=0 L=0 VL=0 dist=9998/9998/9998/9998
+    default / cutout.sps
+prop_rub_litter_05: ydr lods H=1 M=1 L=0 VL=0 dist=10/9998/9998/9998
+    default / default.sps
+prop_rub_litter_06: ydr lods H=1 M=1 L=0 VL=0 dist=15/9998/9998/9998
+    normal_spec / normal_spec.sps
+    normal / normal.sps
+prop_rub_litter_07: ydr lods H=1 M=0 L=0 VL=0 dist=9998/9998/9998/9998
+    normal_spec / normal_spec.sps
+prop_rub_litter_08: NO ENCONTRADO
+prop_rub_litter_09: ydr lods H=1 M=1 L=0 VL=0 dist=10/9998/9998/9998
+    normal_spec / normal_spec.sps
+    normal / normal.sps
+prop_cs_rub_box_01: ydr lods H=1 M=0 L=0 VL=0 dist=9998/9998/9998/9998
+    default / default.sps
+prop_cs_rub_box_02: ydr lods H=1 M=0 L=0 VL=0 dist=9998/9998/9998/9998
+    default / default.sps
+prop_rub_binbag_01: yft lods H=1 M=1 L=0 VL=0 dist=25/9998/9998/9998
+    normal_spec / normal_spec.sps
+prop_rub_binbag_02: NO ENCONTRADO
+prop_rub_binbag_03: yft lods H=1 M=1 L=0 VL=0 dist=25/9998/9998/9998
+    normal_spec / normal_spec.sps
+    default / default.sps
+prop_rub_binbag_04: yft lods H=1 M=1 L=0 VL=0 dist=25/9998/9998/9998
+    normal / normal.sps
+    default / default.sps
+prop_rub_binbag_05: yft lods H=1 M=1 L=0 VL=0 dist=25/9998/9998/9998
+    normal_spec / normal_spec.sps
+prop_rub_binbag_06: yft lods H=1 M=1 L=0 VL=0 dist=25/9998/9998/9998
+    normal / normal.sps
+    default / default.sps
+prop_rub_binbag_07: NO ENCONTRADO
+prop_rub_binbag_08: yft lods H=1 M=1 L=0 VL=0 dist=25/9998/9998/9998
+    normal_spec / normal_spec.sps
+prop_cs_rub_binbag_01: ydr lods H=1 M=0 L=0 VL=0 dist=9998/9998/9998/9998
+    normal_spec / normal_spec.sps
+prop_bin_01a: yft lods H=3 M=1 L=0 VL=0 dist=25/9998/9998/9998
+    normal_spec / normal_spec.sps
+    normal_spec_tnt / normal_spec_cutout_tnt.sps
+    default_tnt / cutout_tnt.sps
+prop_bin_02a: yft lods H=2 M=1 L=0 VL=0 dist=20/9998/9998/9998
+    spec / spec.sps
+    normal / normal_cutout.sps
+prop_bin_03a: yft lods H=2 M=1 L=0 VL=0 dist=45/9998/9998/9998
+    normal_spec_tnt / normal_spec_tnt.sps
+    default_tnt / default_tnt.sps
+prop_bin_04a: ydr lods H=1 M=1 L=0 VL=0 dist=80/9998/9998/9998
+    normal_spec / normal_spec.sps
+prop_bin_05a: yft lods H=2 M=1 L=0 VL=0 dist=60/9998/9998/9998
+    normal_spec / normal_spec.sps
+    default / default.sps
+prop_bin_06a: yft lods H=1 M=0 L=0 VL=0 dist=9998/9998/9998/9998
+    default_tnt / cutout_tnt.sps
+    normal / normal_alpha.sps
+prop_bin_07a: yft lods H=2 M=1 L=0 VL=0 dist=45/9998/9998/9998
+    normal_spec / normal_spec.sps
+    normal / normal.sps
+    default_spec / default_spec.sps
+    default / default.sps
+prop_bin_08a: yft lods H=1 M=1 L=0 VL=0 dist=20/9998/9998/9998
+    decal / decal.sps
+    normal_spec_tnt / normal_spec_tnt.sps
+    default_tnt / default_tnt.sps
+prop_bin_09a: yft lods H=1 M=1 L=0 VL=0 dist=20/9998/9998/9998
+    spec / spec.sps
+    default / default.sps
+    default / default.sps
+    normal / normal.sps
+prop_dumpster_01a: yft lods H=1 M=1 L=0 VL=0 dist=50/9998/9998/9998
+    normal_spec_tnt / normal_spec_tnt.sps
+    decal / decal.sps
+    spec_tnt / spec_tnt.sps
+prop_dumpster_02a: yft lods H=1 M=1 L=0 VL=0 dist=40/9998/9998/9998
+    normal_spec / normal_spec.sps
+    default / default.sps
+    decal / decal.sps
+    decal_tnt / decal_tnt.sps
+    default / default.sps
+prop_dumpster_4b: ydr lods H=1 M=1 L=0 VL=0 dist=20/9998/9998/9998
+    normal_spec / normal_spec.sps
+    default / default.sps
+    default / default.sps
+prop_skip_01a: ydr lods H=1 M=1 L=0 VL=0 dist=50/9998/9998/9998
+    spec_tnt / spec_tnt.sps
+    normal_spec / normal_spec.sps
+    decal / decal.sps
+    decal / decal.sps
+    default_tnt / default_tnt.sps
+prop_skip_02a: ydr lods H=1 M=1 L=0 VL=0 dist=50/9998/9998/9998
+    spec_tnt / spec_tnt.sps
+    normal / normal.sps
+    default / default.sps
+    decal / decal.sps
+    decal / decal.sps
+    normal / normal.sps
+    default_tnt / default_tnt.sps
+    default / default.sps
+prop_skip_03a: NO ENCONTRADO
+prop_skip_04a: NO ENCONTRADO
+prop_skip_05a: ydr lods H=1 M=1 L=0 VL=0 dist=50/9998/9998/9998
+    normal_spec_detail_tnt / normal_spec_detail_tnt.sps
+    default / default.sps
+    normal / normal.sps
+    default / default.sps
+    decal / decal.sps
+    decal_tnt / decal_tnt.sps
+    default_tnt / default_tnt.sps
+prop_skip_06a: ydr lods H=1 M=1 L=0 VL=0 dist=80/9998/9998/9998
+    normal_spec_detail_tnt / normal_spec_detail_tnt.sps
+    normal / normal.sps
+    decal / decal.sps
+    decal / decal.sps
+    decal_tnt / decal_tnt.sps
+    normal_spec_detail_tnt / normal_spec_detail_tnt.sps
+    decal_tnt / decal_tnt.sps
+prop_skip_07a: NO ENCONTRADO
+prop_skip_08a: ydr lods H=1 M=1 L=0 VL=0 dist=45/9998/9998/9998
+    normal_spec_detail_tnt / normal_spec_detail_tnt.sps
+    default / default.sps
+    normal / normal.sps
+    decal / decal.sps
+    decal_tnt / decal_tnt.sps
+    normal_spec_tnt / normal_spec_tnt.sps
+prop_barrier_work01a: yft lods H=1 M=1 L=0 VL=0 dist=20/9998/9998/9998
+    normal_spec / normal_spec.sps
+    default / default.sps
+prop_barrier_work02a: yft lods H=3 M=1 L=0 VL=0 dist=20/9998/9998/9998
+    normal / normal.sps
+    default / default.sps
+prop_barrier_work03a: NO ENCONTRADO
+prop_barrier_work04a: yft lods H=1 M=1 L=0 VL=0 dist=20/9998/9998/9998
+    default / default.sps
+    spec / spec.sps
+    spec / spec.sps
+prop_barrier_work05a: NO ENCONTRADO
+prop_barrier_work06a: yft lods H=1 M=1 L=0 VL=0 dist=20/9998/9998/9998
+    normal / normal.sps
+prop_fnclink_03e: yft lods H=1 M=1 L=1 VL=0 dist=50/80/9998/9998
+    spec / spec.sps
+    cutout_fence_normal / cutout_fence_normal.sps
+    cutout_fence_normal / cutout_fence_normal.sps
+    cutout_fence / cutout_fence.sps
+prop_fncwood_14a: yft lods H=2 M=0 L=0 VL=0 dist=9998/9998/9998/9998
+    normal / normal.sps
+prop_rub_carwreck_2: yft lods H=1 M=1 L=0 VL=0 dist=30/9998/9998/9998
+    normal_spec_detail / normal_spec_detail.sps
+    spec / spec.sps
+    decal_tnt / decal_tnt.sps
+    default / default.sps
+    default / default.sps
+    decal_tnt / decal_tnt.sps
+prop_rub_carwreck_3: yft lods H=1 M=1 L=0 VL=0 dist=30/9998/9998/9998
+    normal_spec_detail / normal_spec_detail.sps
+    spec / spec.sps
+    default / default.sps
+    default / default.sps
+prop_rub_carwreck_4: NO ENCONTRADO
+prop_rub_carwreck_5: yft lods H=1 M=1 L=0 VL=0 dist=30/9998/9998/9998
+    normal_spec_detail / normal_spec_detail.sps
+    spec / spec.sps
+    decal_tnt / decal_tnt.sps
+    decal_tnt / decal_tnt.sps
+prop_rub_carwreck_6: NO ENCONTRADO
+prop_rub_carwreck_7: yft lods H=1 M=1 L=0 VL=0 dist=30/9998/9998/9998
+    normal_spec_detail / normal_spec_detail.sps
+    spec / spec.sps
+    decal_tnt / decal_tnt.sps
+    default / default.sps
+    default / default.sps
+    decal_tnt / decal_tnt.sps
+prop_rub_carwreck_8: yft lods H=1 M=1 L=0 VL=0 dist=30/9998/9998/9998
+    normal_spec_detail / normal_spec_detail.sps
+    default / default.sps
+prop_rub_carwreck_9: yft lods H=1 M=1 L=0 VL=0 dist=30/9998/9998/9998
+    normal_spec_detail / normal_spec_detail.sps
+    spec / spec.sps
+    decal_tnt / decal_tnt.sps
+    default / default.sps
+    default / default.sps
+    decal_tnt / decal_tnt.sps
+prop_rub_carwreck_10: yft lods H=1 M=1 L=0 VL=0 dist=30/9998/9998/9998
+    normal_detail / normal_detail.sps
+    default / default.sps
+prop_rub_carwreck_11: yft lods H=1 M=1 L=0 VL=0 dist=45/9998/9998/9998
+    normal_spec_detail_tnt / normal_spec_detail_tnt.sps
+    default_detail / default_detail.sps
+    default / alpha.sps
+    default_tnt / default_tnt.sps
+    default / default.sps
+prop_rub_carwreck_12: yft lods H=1 M=1 L=0 VL=0 dist=30/9998/9998/9998
+    normal_spec_detail_tnt / normal_spec_detail_tnt.sps
+    default_detail / default_detail.sps
+    default / alpha.sps
+    default_tnt / default_tnt.sps
+    default / default.sps
+prop_rub_carwreck_13: yft lods H=1 M=1 L=0 VL=0 dist=30/9998/9998/9998
+    normal / normal.sps
+    default / default.sps
+prop_rub_carwreck_14: yft lods H=1 M=1 L=0 VL=0 dist=80/9998/9998/9998
+    default / alpha.sps
+    normal_spec / normal_spec.sps
+    normal_spec_detail / normal_spec_detail.sps
+    default / default.sps
+    default / default.sps
+prop_rub_carwreck_15: yft lods H=1 M=1 L=0 VL=0 dist=30/9998/9998/9998
+    default / alpha.sps
+    normal_spec / normal_spec.sps
+    normal_spec_detail / normal_spec_detail.sps
+    default / default.sps
+    default / default.sps
+prop_rub_carwreck_16: yft lods H=1 M=1 L=0 VL=0 dist=30/9998/9998/9998
+    default / alpha.sps
+    normal_detail / normal_detail.sps
+    default / default.sps
+prop_rub_carwreck_17: yft lods H=1 M=1 L=0 VL=0 dist=30/9998/9998/9998
+    normal_spec_detail / normal_spec_detail.sps
+    spec / spec.sps
+    default / alpha.sps
+    default / default.sps
+    default / default.sps
+    default / default.sps
+prop_rub_buswreck_01: ydr lods H=1 M=1 L=0 VL=0 dist=45/9998/9998/9998
+    normal / normal.sps
+    normal / normal.sps
+    normal_detail / normal_detail.sps
+    default / default.sps
+prop_conc_blocks01a: yft lods H=1 M=1 L=0 VL=0 dist=25/9998/9998/9998
+    normal_spec / normal_spec_alpha.sps
+    normal_detail / normal_detail.sps
+prop_conc_blocks01b: yft lods H=12 M=1 L=0 VL=0 dist=25/9998/9998/9998
+    normal_detail / normal_detail.sps
+prop_conc_blocks01c: yft lods H=1 M=1 L=0 VL=0 dist=20/9998/9998/9998
+    normal_detail / normal_detail.sps
+prop_conc_sacks_02a: ydr lods H=1 M=1 L=0 VL=0 dist=35/9998/9998/9998
+    normal / normal.sps
+    default / default.sps
+prop_rock_4_big: yft lods H=1 M=0 L=0 VL=0 dist=9998/9998/9998/9998
+    normal_detail / normal_detail.sps
+prop_pipes_conc_01: ydr lods H=1 M=1 L=0 VL=0 dist=80/9998/9998/9998
+    normal_detail / normal_detail.sps
+    default / default.sps
+prop_rock_1_a: ydr lods H=1 M=1 L=0 VL=0 dist=80/9998/9998/9998
+    default / default.sps
+    normal_spec_pxm / normal_spec_pxm.sps
+prop_rock_1_b: ydr lods H=1 M=1 L=0 VL=0 dist=80/9998/9998/9998
+    normal_spec_pxm / normal_spec_pxm.sps
+    default / default.sps
+prop_rock_1_c: ydr lods H=1 M=1 L=0 VL=0 dist=80/9998/9998/9998
+    normal_spec_pxm / normal_spec_pxm.sps
+    default / default.sps
+prop_rock_1_d: ydr lods H=1 M=1 L=0 VL=0 dist=80/9998/9998/9998
+    normal_spec_pxm / normal_spec_pxm.sps
+    default / default.sps
+prop_rock_1_e: ydr lods H=1 M=1 L=0 VL=0 dist=60/9998/9998/9998
+    normal_spec_pxm / normal_spec_pxm.sps
+    default / default.sps
+prop_rock_1_f: ydr lods H=1 M=1 L=0 VL=0 dist=60/9998/9998/9998
+    default / default.sps
+    normal_spec_pxm / normal_spec_pxm.sps
+prop_rock_1_g: ydr lods H=1 M=1 L=0 VL=0 dist=60/9998/9998/9998
+    normal_spec_pxm / normal_spec_pxm.sps
+    default / default.sps
+prop_rock_1_h: ydr lods H=1 M=1 L=0 VL=0 dist=60/9998/9998/9998
+    normal_spec_pxm / normal_spec_pxm.sps
+    default / default.sps
+prop_rock_1_i: ydr lods H=1 M=1 L=0 VL=0 dist=60/9998/9998/9998
+    default / default.sps
+    normal_spec_pxm / normal_spec_pxm.sps
+# encontrados=375 no_encontrados=13 sospechosos=23
