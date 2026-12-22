@@ -26,6 +26,7 @@ namespace UltimoRefugio.Enterables
         private readonly HouseScanner _scanner = new HouseScanner();
         private readonly Action _moved;
         private List<EnterableSite> _close = new List<EnterableSite>();
+        private int _nextDirect;
         private Vector3 _anchor;
         private int _lockUntil;
 
@@ -83,6 +84,29 @@ namespace UltimoRefugio.Enterables
             _close = _catalog.All.Where(s => !s.Direct && s.Door.DistanceTo2D(at) < EnterableSettings.MarkerRadius + 10f).ToList();
             foreach (var site in _close.Where(s => s.DoorNeedsGround || float.IsNaN(s.Door.Z)))
                 if (Spawn.Ground(new Vector3(site.Door.X, site.Door.Y, at.Z), out var ground)) { site.Door = ground; site.DoorNeedsGround = false; }
+            StockDirect(at);
+        }
+
+        /// <summary>
+        /// Los sitios que se entran andando no tienen TP, pero su botín sale igual: al acercarse (con el interior ya cargado) se
+        /// busca el espacio tras la puerta, el mismo que usaba el TP, y se reparte ahí. Se apunta como saqueado con el mismo reabastecimiento.
+        /// </summary>
+        private void StockDirect(Vector3 at)
+        {
+            if (Game.GameTime < _nextDirect) return;
+            _nextDirect = Game.GameTime + 1500;
+            foreach (var site in _catalog.All)
+            {
+                if (!site.Direct || float.IsNaN(site.Door.Z) || site.Id == _state.Refuge || _state.Looted(site.Id)) continue;
+                if (site.Door.DistanceTo2D(at) > 25f || Math.Abs(site.Door.Z - at.Z) > 6f) continue;
+                if (!EnterableTransit.Probe(site.Door, out var inside)) continue;
+                if (_loot.Stock(site, inside))
+                {
+                    _state.MarkLooted(site.Id, EnterableSettings.RefillMs);
+                    Diagnostics.StuckLog.Trace($"[sitios] botin directo {site.Id} en ({inside.X:0},{inside.Y:0},{inside.Z:0})");
+                }
+                return;
+            }
         }
 
         /// <summary>Cada fotograma: la flecha sobre las puertas cercanas.</summary>

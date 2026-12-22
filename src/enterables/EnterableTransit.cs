@@ -97,7 +97,7 @@ namespace UltimoRefugio.Enterables
         }
 
         // Puntos con interior a 2,5, 4 y 6 m de la puerta, en 16 direcciones.
-        private static bool Probe(Vector3 door, out Vector3 inside)
+        internal static bool Probe(Vector3 door, out Vector3 inside)
         {
             float z = (Spawn.Ground(door, out var ground) ? ground.Z : door.Z) + 0.6f;
             foreach (float dist in new[] { 2.5f, 4f, 6f })
