@@ -39,6 +39,12 @@ namespace UltimoRefugio.Config
         /// </summary>
         public const int ChaosWrecks = 7, ChaosProps = 14, ChaosCap = 40, ChaosLiveCap = 140;
         public const float ChaosIntensity = 1f;
+        /// <summary>Piezas de caos que el tope global MaxProps les reserva; EvictPerSweep: retiradas de pradera/flora por barrido para respetarlo.</summary>
+        public const int ChaosReserve = 120, EvictPerSweep = 20, ProbesPerFrame = 15;
+        /// <summary>Espera (ms) de una pieza que debe aguardar (jugador mirando, coche cerca) sin gastar intentos.</summary>
+        public const int WaitMs = 800;
+        /// <summary>Los coches de caos solo se ofrecen a ScenicCars a menos de esta distancia (m).</summary>
+        public const float WreckOffer = 350f;
 
         public static bool Chaos = true;
 

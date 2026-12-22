@@ -19,6 +19,7 @@ namespace UltimoRefugio.Convoys
         private float[] _x, _y, _z, _cost;
         private int[] _start, _to;
         private byte[] _flags;
+        private bool[] _bridge;
         private readonly Dictionary<long, List<int>> _buckets = new Dictionary<long, List<int>>();
         private volatile bool _ready, _failed;
 
@@ -26,6 +27,10 @@ namespace UltimoRefugio.Convoys
         /// <summary>Sin el fichero o dañado: no habrá red.</summary>
         public bool Failed => _failed;
         public bool Highway(int node) => (_flags[node] & FreewayFlag) != 0;
+        /// <summary>Autopista o tramo corto sin marca entre dos autopistas (hueco de datos): se trata como autopista.</summary>
+        public bool HighwayLike(int node) => Highway(node) || _bridge[node];
+        /// <summary>Nodos rellenados como puente entre tramos de autopista.</summary>
+        public int Bridged { get; private set; }
         /// <summary>Camino de campo: de tierra o secundario.</summary>
         public bool Track(int node) => (_flags[node] & (GravelFlag | SideFlag)) != 0;
         public int Nodes => _x == null ? 0 : _x.Length;
@@ -120,6 +125,56 @@ namespace UltimoRefugio.Convoys
                         }
         }
 
+        /// <summary>
+        /// Huecos sin marca entre autopistas: desde cada arista que sale de una autopista a un nodo sin marca se sigue la calle más recta
+        /// (giro máximo 35 grados, 350 m, 60 pasos, 8 m de desnivel); si llega a otra autopista, los nodos recorridos se marcan.
+        /// </summary>
+        private bool[] FindBridges(int n)
+        {
+            var bridge = new bool[n];
+            const int Skip = GravelFlag | SideFlag;
+            var path = new List<int>();
+            for (int a = 0; a < n; a++)
+            {
+                if ((_flags[a] & FreewayFlag) == 0) continue;
+                for (int k = _start[a]; k < _start[a + 1]; k++)
+                {
+                    int first = _to[k];
+                    if ((_flags[first] & (FreewayFlag | Skip)) != 0) continue;
+                    path.Clear();
+                    int prev = a, cur = first;
+                    float dirX = _x[first] - _x[a], dirY = _y[first] - _y[a], length = (float)Math.Sqrt(dirX * dirX + dirY * dirY);
+                    if (length < 0.1f) continue;
+                    dirX /= length; dirY /= length;
+                    float travelled = length;
+                    bool found = false;
+                    for (int step = 0; step < 60; step++)
+                    {
+                        if (Math.Abs(_z[cur] - _z[a]) > 8f || travelled > 350f) break;
+                        path.Add(cur);
+                        int best = -1;
+                        float bestDot = -2f, bx = 0f, by = 0f, bl = 0f;
+                        for (int e = _start[cur]; e < _start[cur + 1]; e++)
+                        {
+                            int next = _to[e];
+                            if (next == prev || (_flags[next] & Skip) != 0) continue;
+                            float dx = _x[next] - _x[cur], dy = _y[next] - _y[cur], l = (float)Math.Sqrt(dx * dx + dy * dy);
+                            if (l < 0.1f) continue;
+                            float dot = (dx * dirX + dy * dirY) / l;
+                            if (dot > bestDot) { bestDot = dot; best = next; bx = dx / l; by = dy / l; bl = l; }
+                        }
+                        if (best < 0 || bestDot < 0.8192f) break; // cos 35 grados
+                        if ((_flags[best] & FreewayFlag) != 0) { found = best != a; break; }
+                        prev = cur; cur = best; dirX = bx; dirY = by; travelled += bl;
+                    }
+                    if (!found) continue;
+                    foreach (int node in path)
+                        if (!bridge[node]) { bridge[node] = true; Bridged++; }
+                }
+            }
+            return bridge;
+        }
+
         private static long Key(int bx, int by) => ((long)bx << 32) ^ (uint)by;
 
         private void Load(string path)
@@ -166,6 +221,7 @@ namespace UltimoRefugio.Convoys
                         cost[k] = length * ((f & GravelFlag) != 0 ? Gravel : (f & FreewayFlag) != 0 ? Freeway : (f & SideFlag) != 0 ? Side : 1f);
                     }
                 _x = x; _y = y; _z = z; _flags = flags; _start = start; _to = sorted; _cost = cost;
+                _bridge = FindBridges(n);
                 for (int i = 0; i < n; i++)
                 {
                     long key = Key((int)Math.Floor(x[i] / Bucket), (int)Math.Floor(y[i] / Bucket));

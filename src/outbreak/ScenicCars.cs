@@ -12,20 +12,20 @@ namespace UltimoRefugio.Scenario
     /// <summary>
     /// Coches de escenario: sustituyen a las carcasas estáticas (prop_rub_carwreck_*, buswreck, trukwreck) por vehículos
     /// reales y dinámicos. Los sistemas solo apuntan sitios (<see cref="Offer(Vector3, float, string, object)"/>); aquí se crean
-    /// a menos de 110 m, se descargan a más de 150 m y hay un tope propio. Sin hueco en la reserva de vehículos no se crea nada.
+    /// a menos de 150 m, se descargan a más de 190 m y hay un tope propio. Sin hueco en la reserva de vehículos no se crea nada.
     /// </summary>
     internal static class ScenicCars
     {
         public const float Reach = 450f;
-        private const float Load = 110f, Unload = 150f, GridCell = 1.5f;
-        private const int MaxLive = 60, MaxEntries = 1400, MaxTries = 5, TickMs = 400, MaxSpent = 3000;
+        private const float Load = 150f, Unload = 190f, GridCell = 1.5f, GroundWait = 100f;
+        private const int MaxLive = 60, MaxEntries = 1400, MaxTries = 5, TickMs = 400, MaxSpent = 3000, MaxProbes = 6, WaitMs = 1200;
 
         private sealed class Entry
         {
             public long Key;
             public Vector3 At;
             public float Heading;
-            public int Kind, Seed, Tries, Preferred;
+            public int Kind, Seed, Tries, Preferred, Next;
             public object Tag;
             public Vehicle Live;
         }
@@ -118,6 +118,12 @@ namespace UltimoRefugio.Scenario
         public static event Action<object> Taken;
 
         public static int Live => Entries.Values.Count(e => e.Live != null);
+        /// <summary>Sitios que esperan a que se aparte el jugador o se despeje el punto.</summary>
+        public static int Waiting => Entries.Values.Count(e => e.Live == null && e.Next > Game.GameTime && e.At.DistanceTo2D(Game.Player.Character.Position) < Load);
+        /// <summary>Sitios apuntados (con o sin coche vivo).</summary>
+        public static int Pending => Entries.Count;
+        /// <summary>Veces que el juego rechazó crear un coche (acumulado).</summary>
+        public static int Rejected { get; private set; }
 
         public static bool IsShell(string name) => name != null && Shells.ContainsKey(Game.GenerateHash(name));
 
@@ -208,17 +214,41 @@ namespace UltimoRefugio.Scenario
 
         private static void Create(Ped player, int live)
         {
-            if (live >= MaxLive) return;
-            var wanted = Entries.Values.Where(e => e.Live == null && e.At.DistanceTo2D(player.Position) < Load)
-                .OrderBy(e => e.At.DistanceTo2D(player.Position)).Take(2).ToList();
+            var wanted = Entries.Values.Where(e => e.Live == null && e.Next <= Game.GameTime && e.At.DistanceTo2D(player.Position) < Load)
+                .OrderBy(e => e.At.DistanceTo2D(player.Position)).Take(MaxProbes).ToList();
+            int built = 0;
             foreach (var entry in wanted)
             {
                 // Sin hueco no se crea nada: antes se descartan estos coches que los de plazas o los movidos.
-                if (live >= MaxLive || !Pools.VehicleRoom) return;
-                if (Build(entry, player, out bool wait)) live++;
+                if (!Pools.VehicleRoom) return;
+                if (live >= MaxLive)
+                {
+                    if (!Swap(player, entry.At.DistanceTo2D(player.Position))) return;
+                    live--;
+                }
+                if (Build(entry, player, out bool wait))
+                {
+                    live++;
+                    if (++built >= 2) return;
+                }
                 // Esperar a que el jugador mire a otro lado o se aparte no es un fallo: no gasta intentos.
-                else if (!wait && ++entry.Tries >= MaxTries) Entries.Remove(entry.Key);
+                else if (wait) entry.Next = Game.GameTime + WaitMs;
+                else if (++entry.Tries >= MaxTries) Entries.Remove(entry.Key);
             }
+        }
+
+        // Con el tope lleno, cede el sitio al coche más lejano que no se vea ni lo lleve el jugador; falso si no hay ninguno.
+        private static bool Swap(Ped player, float wanted)
+        {
+            var ride = player.CurrentVehicle;
+            float min = Math.Max(90f, wanted + 30f);
+            var far = Entries.Values.Where(e => e.Live != null && e.Live.Exists() && e.Live != ride && !MovedThings.Is(e.Live) && !e.Live.IsOnScreen
+                    && e.At.DistanceTo2D(player.Position) > min)
+                .OrderByDescending(e => e.At.DistanceTo2D(player.Position)).FirstOrDefault();
+            if (far == null) return false;
+            far.Live.Delete();
+            far.Live = null;
+            return true;
         }
 
         private static bool Build(Entry entry, Ped player, out bool wait)
@@ -226,7 +256,11 @@ namespace UltimoRefugio.Scenario
             wait = false;
             float z = float.IsNaN(entry.At.Z) ? 30f : entry.At.Z;
             bool known = !float.IsNaN(entry.At.Z);
-            if (!Spawn.Ground(new Vector3(entry.At.X, entry.At.Y, z), out var ground) && (known || !Spawn.Ground(new Vector3(entry.At.X, entry.At.Y, 100f), out ground))) return false;
+            if (!Spawn.Ground(new Vector3(entry.At.X, entry.At.Y, z), out var ground) && (known || !Spawn.Ground(new Vector3(entry.At.X, entry.At.Y, 100f), out ground)))
+            {
+                wait = entry.At.DistanceTo2D(player.Position) > GroundWait;
+                return false;
+            }
             if (known && Math.Abs(ground.Z - entry.At.Z) > 3f) { Entries.Remove(entry.Key); return true; }
             if (Config.CampZones.Blocked(ground)) return false;
             if (ground.DistanceTo(player.Position) < 8f || Avoid != null && Avoid(ground) || Spawn.InFace(ground)
@@ -242,7 +276,12 @@ namespace UltimoRefugio.Scenario
             UltimoRefugio.Diagnostics.Breadcrumb.Step("coche de escenario: crear " + model.Hash + " en " + ground);
             var vehicle = World.CreateVehicle(model, ground + new Vector3(0f, 0f, 0.5f), entry.Heading);
             model.MarkAsNoLongerNeeded();
-            if (vehicle == null) return false;
+            if (vehicle == null)
+            {
+                Rejected++;
+                wait = true;
+                return false;
+            }
             Pools.AddVehicle();
             vehicle.IsPersistent = true;
             if (entry.Kind == BikeKind && UltimoRefugio.Diagnostics.Switches.On("motos_sin_explotar")) BikeSettle.Begin(vehicle);

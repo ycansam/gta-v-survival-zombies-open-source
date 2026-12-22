@@ -28,9 +28,11 @@ namespace UltimoRefugio.Decor
         private readonly ModelProbe _probe;
         private readonly DecorStreamer _streamer;
         private readonly string _partida;
+        private readonly RoadGraph _roads;
 
         public DecorLayer(RoadGraph roads, ForgottenZones zones, Layout layout, Jams jams, ParkingSlots slots, DockBook docks, string modFolder)
         {
+            _roads = roads;
             _partida = Path.Combine(modFolder, "partida");
             string modelsPath = Path.Combine(_partida, "modelos.txt");
             _models = new DecorModels(modelsPath);
@@ -53,6 +55,13 @@ namespace UltimoRefugio.Decor
                 (p, r) => layout.Pieces.Any(q => q.DistanceTo2D(p) < r), () => docks.All.Select(d => new Vector3(d.x, d.y, d.z)));
             _streamer = new DecorStreamer(new PropPlacer(_models, layout), siteRules.Allowed);
             float half = DecorSettings.Cell / 2f;
+            // Caos de autopista: capa propia, con su tope por celda y de vivas, para no quitar presupuesto a las demás.
+            var chaosSource = Grid('x', DecorSettings.ChaosCap, DecorSettings.ShowRubble, () => DecorSettings.Chaos && DecorSettings.Rubble, (cx, cy) =>
+                _models.Ready ? chaos.Plan(cx, cy, Seeded(zones, cx, cy, SaltChaos), clearance) : null);
+            chaosSource.LiveCap = DecorSettings.ChaosLiveCap;
+            chaosSource.Reserve = DecorSettings.ChaosReserve;
+            chaosSource.First = true;
+            _streamer.Add(chaosSource);
             _streamer.Add(Grid('f', DecorSettings.MaxPerCell, DecorSettings.ShowGrass, () => DecorSettings.Flora, (cx, cy) =>
             {
                 var center = CellCenter(cx, cy);
@@ -78,11 +87,6 @@ namespace UltimoRefugio.Decor
                 var center = CellCenter(cx, cy);
                 return _models.Ready ? debris.Plan(cx, cy, zones.Seed ^ SaltDebris, rules.For(center), clearance) : null;
             }));
-            // Caos de autopista: capa propia, con su tope por celda y de vivas, para no quitar presupuesto a las demás.
-            var chaosSource = Grid('x', DecorSettings.ChaosCap, DecorSettings.ShowRubble, () => DecorSettings.Chaos && DecorSettings.Rubble, (cx, cy) =>
-                _models.Ready ? chaos.Plan(cx, cy, Seeded(zones, cx, cy, SaltChaos), clearance) : null);
-            chaosSource.LiveCap = DecorSettings.ChaosLiveCap;
-            _streamer.Add(chaosSource);
             var treeSource = Grid('t', DecorSettings.MaxPerCell, (UltimoRefugio.Diagnostics.Switches.On("arboles_lejos") ? DecorSettings.ShowTree : DecorSettings.Show), () => DecorSettings.Trees, (cx, cy) =>
             {
                 var center = CellCenter(cx, cy);
@@ -182,6 +186,10 @@ namespace UltimoRefugio.Decor
                 + $" arboles={_streamer.LiveKindBy('t', DecorKind.Tree)} carcasas={_streamer.LiveKind(DecorKind.Wreck)} lianas={_streamer.LiveBy('v') + _streamer.LiveBy('w')}"
                 + $" pradera={_streamer.LiveBy('m')} pradera_descartes={MeadowStats.Discards} asentados={_streamer.Settled} reapoyados={_streamer.Regrounded} pendientes={_streamer.SettlePending}"
                 + $" tramos_ligero={DebrisStats.Light} tramos_medio={DebrisStats.Medium} tramos_denso={DebrisStats.Dense} descartes_hueco={DebrisStats.GapDiscards}";
+            var player = Game.Player.Character.Position;
+            var cells = _streamer.CellsNear('x', player, 250f);
+            line += $" caos_celdas={cells.Total}/{cells.Empty} caos_pend={_streamer.PendingVisible('x', player, Outlook.Focus(Game.Player.Character))} caos_reserva={_streamer.Reserved}"
+                + $" coches_vivos={ScenicCars.Live} coches_espera={ScenicCars.Waiting} coches_sitios={ScenicCars.Pending} coches_rechazados={ScenicCars.Rejected} puentes={_roads.Bridged}";
             _streamer.ResetWorst();
             return line;
         }
