@@ -58,8 +58,10 @@ namespace UltimoRefugio.Decor
             if (!float.TryParse(p[2], System.Globalization.NumberStyles.Float, c, out float w) || !float.TryParse(p[3], System.Globalization.NumberStyles.Float, c, out float d)
                 || !float.TryParse(p[4], System.Globalization.NumberStyles.Float, c, out float h)) return;
             _dims[p[1]] = new[] { w, d, h };
-            bool smallKind = kind == DecorKind.Litter || kind == DecorKind.Bag || kind == DecorKind.Bin || kind == DecorKind.Pile;
-            if (smallKind && w <= 1.2f && d <= 1.2f && h <= 1.2f) Add(_small, kind, p[1]);
+            // Todo lo que no es vegetación ni roca es dinámico: se mueve al chocar (vallas, contenedores, cajas, basura, bloques de obra).
+            bool dynamicKind = kind == DecorKind.Litter || kind == DecorKind.Bag || kind == DecorKind.Bin || kind == DecorKind.Pile || kind == DecorKind.Fence
+                || kind == DecorKind.Block && !p[1].StartsWith("prop_rock_") && p[1] != "prop_pipes_conc_01";
+            if (dynamicKind) Add(_small, kind, p[1]);
         }
 
         private static void Add(Dictionary<DecorKind, List<string>> map, DecorKind kind, string name)

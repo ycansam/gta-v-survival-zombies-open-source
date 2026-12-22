@@ -22,7 +22,6 @@ namespace UltimoRefugio.Decor
                 L("prop_", "bush_dead_02", "bush_grape_01", "agave_01", "agave_02", "aloevera_01", "skunk_bush_01", "small_bushyba", "veg_corn_01", "plant_01a", "plant_01b"),
                 L("prop_cactus_", "01a", "01b", "01c", "01d", "01e", "02", "03"), L("prop_plant_cane_", "01a", "01b", "02a", "02b"), L("prop_plant_palm_", "01a", "01b", "01c"),
                 L("proc_", "brittlebush_01", "leafybush_01", "scrub_bush01"),
-                L("prop_pot_plant_", "02a", "02b", "02c", "02d", "03a", "03b", "03c", "04a", "04b", "04c", "05a", "05b", "05c", "05d", "bh1"),
                 L("h4_prop_bush_", "fern_low_01", "fern_tall_cc", "mang_low_aa", "mang_low_ab", "seagrape_low_01", "buddleia_low_01", "boxwood_med_01", "rosemary_lrg_01", "bgnvla_sml_01", "bgnvla_med_01", "monstera_med_01")),
             [DecorKind.Tree] = Join(N("prop_tree_birch_", 1, 5), L("prop_tree_birch_", "03b"), L("prop_tree_", "cedar_02", "cedar_03", "cedar_04", "cedar_s_01", "cedar_s_02", "cedar_s_04", "cedar_s_05", "cedar_s_06",
                 "cypress_01", "pine_01", "pine_02", "jacada_01", "jacada_02", "lficus_02", "lficus_03", "lficus_05", "lficus_06", "maple_02", "maple_03", "olive_01", "olive_cr2", "oak_01",
