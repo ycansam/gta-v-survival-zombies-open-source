@@ -41,29 +41,29 @@ namespace UltimoRefugio.Config
         public const float DuskStart = 18f, DuskFull = 20f, DawnStart = 5.5f, DawnEnd = 7f;
         public const float IndoorDayFactor = 0.8f;
 
-        public static readonly LampProfile Street = new LampProfile(26, 30, 255, 196, 120, 7.2f, 26f, 2.8f);
-        public static readonly LampProfile StreetWhite = new LampProfile(26, 30, 225, 235, 255, 7.2f, 26f, 2.6f);
-        public static readonly LampProfile Signal = new LampProfile(55, 20, 255, 170, 70, 5.0f, 6f, 1.0f);
-        public static readonly LampProfile ExteriorWall = new LampProfile(35, 30, 255, 205, 140, 0.4f, 8f, 1.5f);
+        public static readonly LampProfile Street = new LampProfile(26, 8, 255, 196, 120, 7.2f, 26f, 2.8f);
+        public static readonly LampProfile StreetWhite = new LampProfile(26, 8, 225, 235, 255, 7.2f, 26f, 2.6f);
+        public static readonly LampProfile Signal = new LampProfile(55, 5, 255, 170, 70, 5.0f, 6f, 1.0f);
+        public static readonly LampProfile ExteriorWall = new LampProfile(35, 8, 255, 205, 140, 0.4f, 8f, 1.5f);
 
         /// <summary>Lámpara de pared o techo dentro de un interior, según su tipo en el registro MLO.</summary>
         public static LampProfile Interior(string type)
         {
             switch (type)
             {
-                case "hospital": return new LampProfile(15, 45, 220, 240, 255, 0.3f, 8f, 1.9f, true);
-                case "comisaria": return new LampProfile(20, 40, 225, 240, 255, 0.3f, 8f, 1.8f, true);
+                case "hospital": return new LampProfile(15, 11, 220, 240, 255, 0.3f, 8f, 1.9f, true);
+                case "comisaria": return new LampProfile(20, 10, 225, 240, 255, 0.3f, 8f, 1.8f, true);
                 case "tienda":
-                case "supermercado": return new LampProfile(28, 40, 235, 245, 255, 0.3f, 8f, 1.7f, true);
+                case "supermercado": return new LampProfile(28, 10, 235, 245, 255, 0.3f, 8f, 1.7f, true);
                 case "oficina":
-                case "gobierno": return new LampProfile(25, 38, 235, 240, 255, 0.3f, 8f, 1.7f, true);
+                case "gobierno": return new LampProfile(25, 10, 235, 240, 255, 0.3f, 8f, 1.7f, true);
                 case "almacen":
                 case "taller":
-                case "garaje": return new LampProfile(40, 35, 240, 235, 210, 0.3f, 9f, 1.6f, true);
+                case "garaje": return new LampProfile(40, 9, 240, 235, 210, 0.3f, 9f, 1.6f, true);
                 case "vivienda":
                 case "motel":
-                case "bar": return new LampProfile(35, 25, 255, 200, 130, 0.3f, 6.5f, 1.4f);
-                default: return new LampProfile(35, 30, 255, 215, 160, 0.3f, 7f, 1.5f);
+                case "bar": return new LampProfile(35, 6, 255, 200, 130, 0.3f, 6.5f, 1.4f);
+                default: return new LampProfile(35, 8, 255, 215, 160, 0.3f, 7f, 1.5f);
             }
         }
     }
