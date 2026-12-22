@@ -36,6 +36,7 @@ namespace UltimoRefugio.Enterables
                     Id = c[0], Name = c[1], Type = c[2], Center = center, Origin = c[9],
                     Ipls = c[3].Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries),
                     Playable = c[8] == "1",
+                    Direct = c.Length > 10 && c[10] == "1",
                 };
                 if (Point(c[5], out var door, false)) def.Door = door;
                 All.Add(def);

@@ -17,5 +17,7 @@ namespace UltimoRefugio.Enterables
         /// <summary>Interior propio o prestado; nulo si hay que buscar el real tras la puerta.</summary>
         public InteriorDef Interior;
         public bool Generated;
+        /// <summary>El juego ya deja entrar por esta puerta: sin flecha, aviso ni teletransporte (datos: directos.txt o columna directo).</summary>
+        public bool Direct;
     }
 }

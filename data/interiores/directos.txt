@@ -1,0 +1,17 @@
+# Sitios del mundo base que el juego ya deja entrar andando por la puerta: el mod no muestra aviso ni teletransporta.
+# Un id por línea (id de EnterableTable o de interiores.csv). Lo dudoso se deja fuera (con TP).
+t247_strawberry
+t247_davis
+t247_vinewood
+t247_littleseoul
+t247_sandy
+t247_harmony
+t247_grapeseed
+t247_paleto
+lic_mirror
+lic_delperro
+ammu_adams
+ammu_latigo
+ammu_morningwood
+ammu_sandy
+ammu_paleto

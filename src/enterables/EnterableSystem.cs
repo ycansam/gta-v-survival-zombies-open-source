@@ -80,7 +80,7 @@ namespace UltimoRefugio.Enterables
             _blips.Update(at, _catalog, _state);
             _ipls.Update(at, _catalog, null);
             _loot.Pump(EnterableSettings.LootPerStep);
-            _close = _catalog.All.Where(s => s.Door.DistanceTo2D(at) < EnterableSettings.MarkerRadius + 10f).ToList();
+            _close = _catalog.All.Where(s => !s.Direct && s.Door.DistanceTo2D(at) < EnterableSettings.MarkerRadius + 10f).ToList();
             foreach (var site in _close.Where(s => s.DoorNeedsGround || float.IsNaN(s.Door.Z)))
                 if (Spawn.Ground(new Vector3(site.Door.X, site.Door.Y, at.Z), out var ground)) { site.Door = ground; site.DoorNeedsGround = false; }
         }

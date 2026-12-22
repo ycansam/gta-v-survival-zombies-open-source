@@ -1,8 +1,9 @@
 """Convierte ipls.json (DurtyFree/gta-v-data-dumps) en data/interiores/interiores.csv, el catálogo de interiores del mod.
 Uso: python -I tools/interiores.py ipls.json data/interiores/interiores.csv
 Solo lee texto JSON. La posición de cada IPL es el centro de su caja: el mod busca el suelo al entrar.
-Columnas: id;nombre;tipo;ipl;entity_sets;puerta(x,y,z);interior(x,y,z);rumbo;accionable;origen
-Puerta vacía = sin entrada propia en el mundo (se usa como interior prestado de otras puertas). accionable 0 = no se ofrece.
+Columnas: id;nombre;tipo;ipl;entity_sets;puerta(x,y,z);interior(x,y,z);rumbo;accionable;origen;directo
+Puerta vacía = sin entrada propia en el mundo (se usa como interior prestado de otras puertas). accionable 0 = no se ofrece. directo 1 = el juego ya deja entrar andando: el mod no avisa ni teletransporta.
+Todo interior generado sale con directo=0; los sitios directos del mundo base viven en data/interiores/directos.txt.
 """
 import json, re, sys
 
@@ -51,9 +52,9 @@ def main(src, dst):
     rows.append(('methtrailer_grp1', 'Parque de caravanas Lost', 'vivienda', 'methtrailer_grp1', '', (49.5, 3744.5, 40.0), (49.49, 3744.47, 46.39), 0, 1, 'mision'))
     f = lambda t: ';'.join('' if v == '' else '%.2f' % v for v in t) if t else ';'
     with open(dst, 'w', encoding='utf8', newline='\n') as o:
-        o.write('# id|nombre|tipo|ipl|entity_sets|puerta x;y;z|interior x;y;z|rumbo|accionable|origen\n')
+        o.write('# id|nombre|tipo|ipl|entity_sets|puerta x;y;z|interior x;y;z|rumbo|accionable|origen|directo\n')
         for r in rows:
-            o.write('|'.join([r[0], r[1], r[2], r[3], r[4], f(r[5]) if r[5] else ';;', f(r[6]), str(r[7]), str(r[8]), r[9]]) + '\n')
+            o.write('|'.join([r[0], r[1], r[2], r[3], r[4], f(r[5]) if r[5] else ';;', f(r[6]), str(r[7]), str(r[8]), r[9], '0']) + '\n')
     print(len(rows), 'interiores', sum(1 for r in rows if r[8]), 'accionables')
 
 main(sys.argv[1], sys.argv[2])

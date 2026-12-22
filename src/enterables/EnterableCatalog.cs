@@ -20,7 +20,8 @@ namespace UltimoRefugio.Enterables
         public EnterableCatalog(string interiorsCsv)
         {
             InteriorCatalog.Load(interiorsCsv);
-            foreach (var site in EnterableTable.Build()) Add(site);
+            var direct = LoadDirect(System.IO.Path.Combine(System.IO.Path.GetDirectoryName(interiorsCsv) ?? "", "directos.txt"));
+            foreach (var site in EnterableTable.Build()) { site.Direct = direct.Contains(site.Id); Add(site); }
             Fixed = _sites.Count;
             if (Diagnostics.Switches.On(EnterableSettings.SwitchOnline)) AddCatalog();
             FromCatalog = _sites.Count - Fixed;
@@ -64,9 +65,22 @@ namespace UltimoRefugio.Enterables
                 _sites.Add(new EnterableSite
                 {
                     Id = def.Id, Name = $"{label} ({def.Name})", Place = place, Quality = quality, Infected = infected,
-                    Door = door, DoorNeedsGround = float.IsNaN(door.Z), Interior = def,
+                    Door = door, DoorNeedsGround = float.IsNaN(door.Z), Interior = def, Direct = def.Direct,
                 });
             }
+        }
+
+        // Ids de sitios que el juego ya deja entrar andando; sin archivo no hay ninguno (todos con aviso y teletransporte).
+        private static HashSet<string> LoadDirect(string path)
+        {
+            var ids = new HashSet<string>();
+            if (!System.IO.File.Exists(path)) return ids;
+            foreach (string raw in System.IO.File.ReadAllLines(path))
+            {
+                string id = raw.Trim();
+                if (id.Length > 0 && !id.StartsWith("#")) ids.Add(id);
+            }
+            return ids;
         }
 
         private static (LootPlace Place, float Quality, int Infected, string Label) Profile(string type)
