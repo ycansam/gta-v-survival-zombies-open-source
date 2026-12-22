@@ -54,7 +54,7 @@ namespace UltimoRefugio.Infected
         {
             if (Game.GameTime < _nextReport) return;
             _nextReport = Game.GameTime + 5000;
-            int orphans = _marks.Count(m => m.Value.Dot != null && m.Value.Dot.Exists() && !(new Ped(m.Key).Exists()));
+            int orphans = _marks.Count(m => m.Value.Dot != null && m.Value.Dot.Exists() && !Function.Call<bool>(Hash.DOES_ENTITY_EXIST, m.Key));
             UltimoRefugio.Diagnostics.Breadcrumb.Step("minimapa: blips=" + (_marks.Count + _sleepers.Count) + " peds=" + peds
                 + " durmientes=" + _sleepers.Count + " huerfanos=" + orphans);
         }
