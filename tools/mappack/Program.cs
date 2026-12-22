@@ -16,6 +16,7 @@ namespace MapPack
   shaders <carpeta GTA V> <modelos.txt> <salida.txt>   shaders por modelo; SOSPECHOSO si usa .fxc con Buffer/UAVBuffer
   around <carpeta GTA V> <x> <y> <radio> <salida.csv>   conteo de modelos por tipo en un círculo
   celdas <carpeta GTA V> <tamaño celda> <salida.csv>   conteo por tipo y celda de todo el mapa
+  interiores <carpeta GTA V> <carpeta salida>   registro de MLO: mlo.txt y mlo-cobertura.txt
   list <carpeta GTA V> <rpf> [volcar xml]   |   info <carpeta ymap> [muestra]";
 
         private static int Main(string[] a)
@@ -31,6 +32,7 @@ namespace MapPack
                     case "shaders" when a.Length == 4: return Shaders.Run(a[1], a[2], a[3]);
                     case "around" when a.Length == 6: return Sweep.Around(a[1], float.Parse(a[2], System.Globalization.CultureInfo.InvariantCulture), float.Parse(a[3], System.Globalization.CultureInfo.InvariantCulture), float.Parse(a[4], System.Globalization.CultureInfo.InvariantCulture), a[5]);
                     case "celdas" when a.Length == 4: return Sweep.Celdas(a[1], float.Parse(a[2], System.Globalization.CultureInfo.InvariantCulture), a[3]);
+                    case "interiores" when a.Length == 3: return Interiors.Run(a[1], a[2]);
                     case "list" when a.Length >= 3: return Inspect.Run(a[1], a[2], a.Length > 3);
                     case "info" when a.Length >= 2: return YmapInfo.Run(a[1], a.Length > 2 ? int.Parse(a[2]) : 0);
                 }

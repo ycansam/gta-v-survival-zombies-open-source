@@ -32,17 +32,17 @@ namespace MapPack
 
         private static bool Has(string n, params string[] k) { foreach (var s in k) if (n.Contains(s)) return true; return false; }
 
-        private static GameFileCache Open(string game)
+        internal static GameFileCache Open(string game, bool mods = false)
         {
             GTA5Keys.LoadFromPath(game);
-            var gfc = new GameFileCache(2147483648, 10, game, false, "", false, "");
+            var gfc = new GameFileCache(2147483648, 10, game, false, "", mods, "");
             gfc.LoadVehicles = false; gfc.LoadPeds = false; gfc.LoadAudio = false;
             gfc.EnableDlc = true;
             gfc.Init(s => { }, s => Console.Error.WriteLine(s));
             return gfc;
         }
 
-        private static string NameOf(uint h, Dictionary<uint, string> extra)
+        internal static string NameOf(uint h, Dictionary<uint, string> extra)
         {
             if (extra.TryGetValue(h, out var n)) return n;
             var s = JenkIndex.TryGetString(h);

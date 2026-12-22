@@ -1,0 +1,158 @@
+ymap leidos=11162 ilegibles=0
+instancias=812 tipos=388
+instancias activas=770 script=193
+tipos sin ytyp=0
+tipos sin puntos P=101
+
+== por tipo (tipos / instancias)
+transito: 95 / 264
+otro: 49 / 78
+vivienda: 48 / 164
+almacen: 47 / 56
+taller: 31 / 41
+oficina: 28 / 64
+garaje: 24 / 40
+militar: 22 / 22
+tienda: 15 / 35
+motel: 9 / 10
+hospital: 8 / 8
+comisaria: 4 / 4
+supermercado: 3 / 19
+bar: 2 / 2
+armeria: 1 / 2
+bomberos: 1 / 2
+gobierno: 1 / 1
+
+== por regla
+D: 49
+A:metro: 44
+C:caja+estante>=8: 33
+A:tunnel: 28
+C:taller>=3: 24
+A:office: 16
+B:tunnel: 16
+A:carrier: 12
+A:garage: 12
+A:apa_: 11
+A:carpark: 11
+A:casino: 8
+A:gr_: 7
+C:cama+cocina: 7
+C:cama>=2: 7
+A:bank: 6
+A:subway: 6
+A:apart: 5
+A:warehouse: 5
+A:factory: 4
+B:mansion: 4
+B:yacht: 4
+A:clothes: 3
+A:ex_: 3
+A:silo: 3
+A:trailer: 3
+A:tuner: 3
+A:yacht: 3
+B:apa_: 3
+B:hospital: 3
+C:mesa>=6: 3
+A:carmod: 2
+A:hospital: 2
+A:house: 2
+A:lab: 2
+A:mansion: 2
+A:police: 2
+A:sheriff: 2
+A:tattoo: 2
+C:medico>=3: 2
+A:247: 1
+A:bar: 1
+A:barber: 1
+A:chopshop: 1
+A:cia: 1
+A:club: 1
+A:coroner: 1
+A:firedept: 1
+A:foundry: 1
+A:franklin: 1
+A:gasstation: 1
+A:gun: 1
+A:hotel: 1
+A:jewel: 1
+A:lester: 1
+A:liquor: 1
+A:meth: 1
+A:michael: 1
+A:motel: 1
+A:recycle: 1
+A:sewer: 1
+A:trevor: 1
+B:garage: 1
+B:modgarage: 1
+
+== otro: 49 tipos (12.6 %)
+ba_dlc_int_03_ba (instancias 1, ents 63, ytyp 1)
+ch1_roadsdint_tun1 (instancias 1, ents 30, ytyp 1)
+ch1_roadsdint_tun2 (instancias 1, ents 33, ytyp 1)
+ch3_01_trlr_int (instancias 1, ents 8, ytyp 1)
+cs1_14brailway1 (instancias 1, ents 10, ytyp 1)
+cs1_14brailway2 (instancias 1, ents 8, ytyp 1)
+cs1_14brailway3 (instancias 1, ents 10, ytyp 1)
+cs1_14brailway4 (instancias 1, ents 10, ytyp 1)
+cs1_14brailway5 (instancias 1, ents 9, ytyp 1)
+cs1_14brailway6 (instancias 1, ents 15, ytyp 1)
+cs6_08_mine_int (instancias 1, ents 96, ytyp 1)
+dt1_05_int_undpass (instancias 1, ents 8, ytyp 1)
+dt1_rd1_tun2 (instancias 1, ents 7, ytyp 1)
+dt1_rd1_tun3 (instancias 1, ents 8, ytyp 1)
+id2_21_a_tun1 (instancias 1, ents 24, ytyp 1)
+id2_21_a_tun3 (instancias 1, ents 20, ytyp 1)
+id2_21_a_tun5 (instancias 1, ents 16, ytyp 1)
+m23_2_int_counterfeit (instancias 4, ents 52, ytyp 1)
+reh_dlc_int_04_sum2 (instancias 1, ents 60, ytyp 1)
+sc1_rd_inttun2 (instancias 1, ents 10, ytyp 1)
+sc1_rd_inttun2b (instancias 1, ents 15, ytyp 1)
+sc1_rd_inttun2b_end (instancias 1, ents 16, ytyp 1)
+sc1_rd_inttun3 (instancias 1, ents 12, ytyp 1)
+sc1_rd_inttun3b (instancias 1, ents 12, ytyp 1)
+sc1_rd_inttun3b_end (instancias 1, ents 15, ytyp 1)
+sc1_rd_inttunshort (instancias 1, ents 14, ytyp 1)
+sm20_tun1 (instancias 1, ents 51, ytyp 1)
+sm20_tun2 (instancias 1, ents 55, ytyp 1)
+sm20_tun3 (instancias 1, ents 54, ytyp 1)
+sm20_tun4 (instancias 1, ents 56, ytyp 1)
+v_ap1_01_d_int (instancias 1, ents 39, ytyp 1)
+v_cinema (instancias 3, ents 179, ytyp 1)
+v_fib04 (instancias 1, ents 42, ytyp 1)
+v_guardtower (instancias 10, ents 26, ytyp 1)
+v_hairdresser (instancias 1, ents 110, ytyp 1)
+v_laundromat (instancias 1, ents 29, ytyp 1)
+v_mugshot (instancias 1, ents 22, ytyp 1)
+v_sweatempty (instancias 1, ents 56, ytyp 1)
+v_torture (instancias 1, ents 25, ytyp 1)
+v_tower (instancias 1, ents 242, ytyp 1)
+v_winningroom (instancias 1, ents 3, ytyp 1)
+xm_x17dlc_int_base_ent (instancias 1, ents 16, ytyp 1)
+xm_x17dlc_int_tun_30d_l (instancias 6, ents 5, ytyp 1)
+xm_x17dlc_int_tun_30d_r (instancias 5, ents 11, ytyp 1)
+xm_x17dlc_int_tun_entry (instancias 1, ents 4, ytyp 1)
+xm_x17dlc_int_tun_flat_slope (instancias 3, ents 4, ytyp 1)
+xm_x17dlc_int_tun_slope_flat (instancias 3, ents 3, ytyp 1)
+xm_x17dlc_int_tun_straight (instancias 3, ents 16, ytyp 1)
+xs_arena_vip (instancias 1, ents 259, ytyp 1)
+
+== filas de interiores.csv sin instancia a menos de 60 m
+hei_ch1_06f_mansion_original -1663.94;365.59;82.55
+hei_ch1_09_mansion_original -2602.23;1979.38;95.44
+m23_1_garage 1213.23;-3280.31;11.30
+m23_2_vinewood_garage 180.71;-1158.79;30.09
+m24_1_bailoffice_missionrow 485.79;-942.92;29.45
+m24_1_bailoffice_vinewood 101.51;10.38;69.51
+m25_1_garage 515.55;170.49;99.84
+tr_tuner_shop_burton -170.11;-38.37;55.11
+tr_tuner_shop_mesa 743.18;-675.77;32.20
+tr_tuner_shop_mission 488.45;-898.78;27.07
+tr_tuner_shop_rancho 229.31;-1862.18;30.30
+tr_tuner_shop_strawberry -145.36;-1336.08;34.26
+methtrailer_grp1 49.49;3744.47;46.39
+
+== ymap ilegibles
