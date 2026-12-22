@@ -23,10 +23,16 @@ namespace UltimoRefugio.Items
             public Vector3 Position;
             public Prop Prop;
             public bool Settled;
+            /// <summary>Etiqueta de un objeto de botín de interior: no se guarda, no cuenta para el tope y queda fijo.</summary>
+            public string Tag;
+            public bool Fixed;
         }
 
         private readonly List<Lying> _items = new List<Lying>();
         private Lying _near;
+
+        /// <summary>Se dispara al recoger un objeto etiquetado, con su etiqueta.</summary>
+        public event System.Action<string> Taken;
 
         public int Count => _items.Count;
         public int Live => _items.Count(i => i.Prop != null);
@@ -35,7 +41,7 @@ namespace UltimoRefugio.Items
         public string RarityCounts => string.Join(" ", _items.GroupBy(i => i.Stack.Def.Rarity).OrderBy(g => g.Key)
             .Select(g => $"{RarityInfo.Name(g.Key)}:{g.Count()}"));
 
-        public string SaveLine => "items=" + string.Join(",", _items.Select(i => ItemSerializer.Write(i.Stack) + ":"
+        public string SaveLine => "items=" + string.Join(",", _items.Where(i => i.Tag == null).Select(i => ItemSerializer.Write(i.Stack) + ":"
             + string.Format(CultureInfo.InvariantCulture, "{0};{1};{2}", i.Position.X, i.Position.Y, i.Position.Z)));
 
         public void Restore(IEnumerable<string> entries)
@@ -58,8 +64,22 @@ namespace UltimoRefugio.Items
         public void Drop(ItemStack stack, Vector3 position)
         {
             if (stack == null || stack.Count <= 0) return;
-            if (_items.Count >= MaxItems) Forget(_items[0]);
+            var oldest = _items.FirstOrDefault(i => i.Tag == null);
+            if (oldest != null && _items.Count(i => i.Tag == null) >= MaxItems) Forget(oldest);
             _items.Add(new Lying { Stack = stack, Position = position });
+        }
+
+        /// <summary>Objeto de botín etiquetado (interiores): no se guarda ni cuenta para el tope; fijo, queda donde se pone.</summary>
+        public void DropTagged(ItemStack stack, Vector3 position, string tag, bool isFixed)
+        {
+            if (stack == null || stack.Count <= 0 || tag == null) return;
+            _items.Add(new Lying { Stack = stack, Position = position, Tag = tag, Fixed = isFixed });
+        }
+
+        /// <summary>Quita del mundo los objetos cuya etiqueta empieza por el prefijo.</summary>
+        public void RemoveTagged(string prefix)
+        {
+            foreach (var item in _items.Where(i => i.Tag != null && i.Tag.StartsWith(prefix)).ToList()) Forget(item);
         }
 
         public void Update(Ped player)
@@ -71,7 +91,7 @@ namespace UltimoRefugio.Items
                 float distance = item.Position.DistanceTo(player.Position);
                 if (distance < ShowRadius && (item.Prop == null || !item.Prop.Exists())) Create(item);
                 else if (distance >= ShowRadius + 15f && item.Prop != null) Hide(item);
-                else if (item.Prop != null) Follow(item);
+                else if (item.Prop != null && !item.Fixed) Follow(item);
                 if (distance < best) { best = distance; _near = item; }
             }
         }
@@ -86,7 +106,7 @@ namespace UltimoRefugio.Items
         {
             if (_near == null) return false;
             var item = _near;
-            if (special(item.Stack)) { Forget(item); return true; }
+            if (special(item.Stack)) { Forget(item); RaiseTaken(item); return true; }
             if (!inventory.Slots.TryAdd(item.Stack))
             {
                 GTA.UI.Notification.Show("No te cabe: tira algo o usa una mochila mayor.");
@@ -94,6 +114,7 @@ namespace UltimoRefugio.Items
             }
             GTA.UI.Notification.Show($"Recoges {Label(item.Stack)}.");
             Forget(item);
+            RaiseTaken(item);
             return true;
         }
 
@@ -104,6 +125,11 @@ namespace UltimoRefugio.Items
 
         public static string Label(ItemStack stack) =>
             (stack.Def.Id == "garment" ? UltimoRefugio.Bag.Clothing.GarmentNames.OfStack(stack.Attachments) : stack.Count > 1 ? $"{stack.Def.Name} x{stack.Count}" : stack.Def.Name) + $" [{RarityInfo.Name(stack.Def.Rarity)}]";
+
+        private void RaiseTaken(Lying item)
+        {
+            if (item.Tag != null) Taken?.Invoke(item.Tag);
+        }
 
         private void Forget(Lying item)
         {
@@ -119,13 +145,13 @@ namespace UltimoRefugio.Items
                 var model = new Model(name);
                 if (!model.IsValid || !model.Request(300)) continue;
                 UltimoRefugio.Diagnostics.Breadcrumb.Step("crear objeto de suelo " + name + " en " + item.Position);
-                var prop = World.CreateProp(model, item.Position + new Vector3(0f, 0f, 0.15f), false, true);
+                var prop = World.CreateProp(model, item.Fixed ? item.Position : item.Position + new Vector3(0f, 0f, 0.15f), false, true);
                 model.MarkAsNoLongerNeeded();
                 if (prop == null) continue;
-                Function.Call(Hash.PLACE_OBJECT_ON_GROUND_PROPERLY, prop);
+                if (!item.Fixed) Function.Call(Hash.PLACE_OBJECT_ON_GROUND_PROPERLY, prop);
                 // Congelado solo hasta que cargue el suelo (no se hunde); luego pasa a ser dinámico (ver Follow).
                 prop.IsPositionFrozen = true;
-                item.Settled = false;
+                item.Settled = item.Fixed;
                 item.Prop = prop;
                 return;
             }

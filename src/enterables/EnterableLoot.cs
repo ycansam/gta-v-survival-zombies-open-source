@@ -29,14 +29,17 @@ namespace UltimoRefugio.Enterables
 
         public int Pending => _work.Count;
 
-        /// <summary>Apunta el trabajo de un sitio; falso si el juego no admite más objetos (se reintenta otra vez).</summary>
-        public bool Stock(EnterableSite site, Vector3 inside)
+        /// <summary>
+        /// Apunta el trabajo de un sitio; falso si el juego no admite más objetos (se reintenta otra vez).
+        /// Con <paramref name="items"/> falso (botín de interiores activo) solo se encolan los infectados.
+        /// </summary>
+        public bool Stock(EnterableSite site, Vector3 inside, bool items = true)
         {
-            if (!PropBudget.HasRoom) return false;
+            if (items && !PropBudget.HasRoom) return false;
             // En el campo la rareza baja: los mejores sitios están en la ciudad.
             float quality = site.Quality * (new Vector3(0f, -1000f, 0f).DistanceTo2D(site.Door) < 2500f ? 1f : 0.85f);
             int count = 4 + (int)Math.Round(quality * 5f) + Spawn.Next(0, 3);
-            for (int i = 0; i < count; i++)
+            for (int i = 0; i < (items ? count : 0); i++)
             {
                 int index = i;
                 _work.Enqueue(() => DropOne(site.Place, quality, inside, index));
