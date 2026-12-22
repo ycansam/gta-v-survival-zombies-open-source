@@ -114,7 +114,7 @@ namespace UltimoRefugio.Menus
                 new HelpRow("Mantener: hacer mío", D("right"))),
             new HelpCard("Combate",
                 new HelpRow("Equipar armas", D("down")),
-                HelpRow.Info("Linterna: solo con teclado"),
+                new HelpRow("Linterna (si la tienes)", D("left")),
                 HelpRow.Info("Apuntar y disparar: los de GTA")),
             new HelpCard("Supervivencia",
                 new HelpRow("Mantener: fijar refugio", D("right")),

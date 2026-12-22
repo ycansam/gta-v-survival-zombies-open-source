@@ -213,6 +213,8 @@ namespace UltimoRefugio
             else if (action == PadAction.ClaimCar && claim != null) _survival.ClaimNearby(claim);
             else if (Game.LastInputMethod == InputMethod.GamePad
                 && Function.Call<bool>(Hash.IS_DISABLED_CONTROL_JUST_PRESSED, 0, (int)Controls.PadBag)) _survival.Bag.Toggle();
+            if (Game.LastInputMethod == InputMethod.GamePad && !UltimoRefugio.Ui.UiModal.Active && UltimoRefugio.Bag.Torch.Available
+                && Function.Call<bool>(Hash.IS_DISABLED_CONTROL_JUST_PRESSED, 0, (int)Controls.PadFlashlight)) UltimoRefugio.Bag.Torch.Toggle();
         }
 
         private void OnKeyDown(object sender, KeyEventArgs e)

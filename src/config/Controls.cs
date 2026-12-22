@@ -60,6 +60,7 @@ namespace UltimoRefugio.Config
         public const Pad PadBag = Pad.FrontendDown;            // cruceta abajo: mochila (sin comprobar si el juego la usa)
         public const Pad PadHeadlights = Pad.VehicleHeadlight; // cruceta derecha, en vehículo
         public const Pad PadEngine = Pad.Duck;                 // en desuso: el motor va en mantener la cruceta de los faros
+        public const Pad PadFlashlight = Pad.FrontendLeft;    // cruceta izquierda: encender o apagar la linterna
         public const Pad PadMenu = Pad.Phone;                  // cruceta arriba (el móvil queda anulado)
 
         /// <summary>Probar los autobuses de la entrada; con Mayús, cambiar el tipo de entrada.</summary>
