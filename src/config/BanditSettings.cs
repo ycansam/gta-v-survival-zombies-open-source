@@ -1,4 +1,5 @@
 using GTA;
+using UltimoRefugio.Diagnostics;
 
 namespace UltimoRefugio.Config
 {
@@ -8,16 +9,25 @@ namespace UltimoRefugio.Config
         public const string Switch = "bandidos_listos";
 
         // Cantidad (antes: 3 grupos, emboscada 3-5, coche 2-3, cada 70-140 s).
-        public const int MaxActive = 8;
-        public const int MinMs = 25000, MaxMs = 60000;
+        /// <summary>Factor de aumento de la aparición de bandidos (+30 %): probabilidades x, intervalos /, cupos x.</summary>
+        public const float Boost = 1.3f;
+        /// <summary>Antes: 25000-60000 ms entre encuentros; ahora /Boost.</summary>
+        public const int MaxActive = 10;
+        public const int MinMs = (int)(25000 / Boost), MaxMs = (int)(60000 / Boost);
+        /// <summary>Icono propio de los bandidos (antes Enemy/rojo, que se confundía con los infectados rojos): distinto sprite y color que los puntos de infectados.</summary>
+        public const BlipSprite MarkSprite = BlipSprite.Enemy;
+        public const BlipColor MarkColor = BlipColor.Orange;
+        /// <summary>Interruptor de los avisos en pantalla de bandidos cercanos (apagado por defecto).</summary>
+        public static bool Warnings => Switches.Opt("avisos_bandidos");
         /// <summary>Probabilidad (%) de que un encuentro nuevo sea de bandidos y no de supervivientes.</summary>
-        public const int BanditShare = 75;
+        public const int BanditShare = (int)(75 * Boost); // 97; tope sensato abajo
+        public const int BanditShareCap = 95;
         /// <summary>Tope de rendimiento: bandidos vivos y vehículos de bandidos a la vez.</summary>
-        public const int MaxBanditPeds = 40, MaxBanditVehicles = 8;
+        public const int MaxBanditPeds = (int)(40 * Boost), MaxBanditVehicles = (int)(8 * Boost);
         public const int AmbushMin = 5, AmbushMax = 9;
         public const int RaidMin = 3, RaidMax = 4;     // el coche tiene 4 plazas
-        public const int DangerBonusHigh = 2, DangerBonusMid = 1;
-        public const int QuotaHigh = (int)(130 * DensitySettings.ZombieReduction), QuotaMid = (int)(70 * DensitySettings.ZombieReduction); // umbrales previos escalados con la reducción
+        public const int DangerBonusHigh = 3, DangerBonusMid = 1; // ciudades (cupo alto): un bandido más por grupo
+        public const int QuotaHigh = (int)(130 / Boost * DensitySettings.ZombieReduction), QuotaMid = (int)(70 / Boost * DensitySettings.ZombieReduction); // umbrales previos escalados con la reducción
         /// <summary>Un bandido nuevo cada tanto, para no crear el grupo en un solo fotograma.</summary>
         public const int SpawnStepMs = 400;
 
@@ -29,10 +39,10 @@ namespace UltimoRefugio.Config
         public static readonly int[] SizeMax = { 3, 4, 5, 7, 8 };
         public const int GroupMax = 8;
         /// <summary>Probabilidad (%) de ir en vehículo y tope de vehículos por rareza.</summary>
-        public static readonly int[] VehicleChance = { 30, 45, 60, 75, 100 };
+        public static readonly int[] VehicleChance = { 39, 58, 78, 95, 100 };
         public static readonly int[] VehicleMax = { 1, 1, 2, 2, 3 };
         /// <summary>Probabilidad (%) de que un grupo motorizado persiga al jugador en vez de patrullar.</summary>
-        public static readonly int[] ChaseChance = { 40, 50, 60, 70, 80 };
+        public static readonly int[] ChaseChance = { 52, 65, 78, 91, 95 };
         public static readonly int[] AccuracyBonus = { 0, 3, 6, 10, 14 };
         public static readonly int[] HealthBonus = { 0, 0, 25, 50, 100 };
         public static readonly int[] Armour = { 0, 0, 20, 50, 100 };
