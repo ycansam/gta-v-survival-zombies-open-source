@@ -81,9 +81,10 @@ namespace UltimoRefugio.Decor
             bool far = g.DistanceTo(Game.Player.Character.Position) > FarFrom;
             UltimoRefugio.Diagnostics.Breadcrumb.Step("crear decorado " + spot.Kind + " " + name + " m=" + model.Hash + " en " + g + (far ? " lejos" : ""));
             var prop = World.CreatePropNoOffset(model, far ? new Vector3(g.X, g.Y, SettleQueue.SunkZ(g.Z, minZ) - (estimated ? 0.5f : 0f)) : g - new Vector3(0f, 0f, minZ), false);
-            // Prueba de la caída 22/12 (GTA5.exe+0x13f36b4, uso tras liberar en una cola de comandos del motor): con modelos_residentes=1
-            // el modelo no se suelta tras crear la pieza, para que el streaming no lo descargue con órdenes pendientes.
-            if (!UltimoRefugio.Diagnostics.Switches.Opt("modelos_residentes")) model.MarkAsNoLongerNeeded();
+            // Los modelos del decorado se quedan cargados: soltarlos justo tras crear la pieza dejaba al motor con órdenes de dibujo
+            // pendientes sobre un recurso ya liberado y cerraba el juego (GTA5.exe+0x13f36b4, 21-22/12; con esto ya no cae).
+            // modelos_residentes=0 en interruptores.txt vuelve al comportamiento anterior.
+            if (!UltimoRefugio.Diagnostics.Switches.On("modelos_residentes")) model.MarkAsNoLongerNeeded();
             if (prop == null) return null;
             prop.Rotation = new Vector3(spot.Pitch, spot.Roll, spot.Heading);
             // Cerca, toda pieza sin inclinación se apoya en el suelo real al momento; lejos queda hundida y se asienta al acercarse el jugador.
