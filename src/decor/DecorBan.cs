@@ -9,9 +9,15 @@ namespace UltimoRefugio.Decor
     /// </summary>
     internal static class DecorBan
     {
-        public static bool Is(string name) =>
-            UltimoRefugio.Diagnostics.Switches.On("vetos") && !string.IsNullOrEmpty(name)
-            && (name.StartsWith("proc_") || name.StartsWith("h4_") || name.StartsWith("mph4_") || name.Contains("_nxg") || name.ToLowerInvariant().Contains("weed") || InFile(name));
+        // Maleza y marihuana (cualquier modelo con «weed» en el nombre): nunca, no es decorado de entorno.
+        // El resto de vetos (proc_*, h4_*, mph4_*, *_nxg* y vetos.txt) es opcional: con vetos=1 en interruptores.txt.
+        public static bool Is(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return false;
+            if (name.ToLowerInvariant().Contains("weed")) return true;
+            if (!UltimoRefugio.Diagnostics.Switches.Opt("vetos")) return false;
+            return name.StartsWith("proc_") || name.StartsWith("h4_") || name.StartsWith("mph4_") || name.Contains("_nxg") || InFile(name);
+        }
 
         // vetos.txt (carpeta de datos del mod): un nombre de modelo por línea; con * al final es un prefijo; # comenta.
         // Sirve para bisecar el cierre del juego sin recompilar. Se lee una vez por carga del mod.
