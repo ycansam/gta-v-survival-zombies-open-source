@@ -31,7 +31,7 @@ namespace UltimoRefugio.Scenario
         }
 
         public static int Quota(Vector3 position) =>
-            Night.Is ? DayQuota(position) * 135 / 100 : DayQuota(position);
+            Night.Is ? DayQuota(position) * 169 / 100 : DayQuota(position); // x1,35 de noche, +25 % encima
 
         private static int DayQuota(Vector3 position)
         {
