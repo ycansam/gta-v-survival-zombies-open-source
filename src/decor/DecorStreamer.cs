@@ -27,6 +27,10 @@ namespace UltimoRefugio.Decor
         public DecorKind? CapKind;
         /// <summary>Con la lejanía se pone una de cada n piezas: el detalle baja con la distancia.</summary>
         public bool Thin;
+        /// <summary>Piezas vivas que el tope global MaxProps le guarda a esta capa (0 = ninguna).</summary>
+        public int Reserve;
+        /// <summary>Sus celdas se crean antes que las de las demás capas.</summary>
+        public bool First;
     }
 
     /// <summary>Crea y borra el decorado por celdas con un presupuesto por fotograma.</summary>
@@ -51,6 +55,8 @@ namespace UltimoRefugio.Decor
             public DecorSource Source;
             public Vector3 Center;
             public readonly List<Pending> Todo = new List<Pending>();
+            /// <summary>Piezas planificadas al crear la celda.</summary>
+            public int Planned;
             public readonly List<Prop> Props = new List<Prop>();
             /// <summary>El sitio de cada pieza viva (mismo índice que Props): si se aleja más allá de su dibujo, vuelve a Todo.</summary>
             public readonly List<DecorSpot> Spots = new List<DecorSpot>();
@@ -68,6 +74,7 @@ namespace UltimoRefugio.Decor
         private readonly GroundAudit _audit = new GroundAudit();
         private int _nextSweep, _creates = DecorSettings.CreatesPerFrame;
         private bool _blocked;
+        private int _reserve;
         private double _avg, _worst;
 
         public DecorStreamer(PropPlacer placer, Func<Vector3, bool> allowed)
@@ -94,6 +101,21 @@ namespace UltimoRefugio.Decor
 
         public int LiveKindBy(char source, DecorKind kind) => _cells.Values.Where(c => c.Source.Kind == source).Sum(c => c.Kinds[(int)kind]);
 
+
+        /// <summary>Piezas de la capa que aún se pueden crear al ponerse a la vista.</summary>
+        public int Reserved => _reserve;
+
+        /// <summary>Celdas de la capa con algo planificado a menos de range del punto: (total, sin ninguna pieza viva).</summary>
+        public (int Total, int Empty) CellsNear(char kind, Vector3 at, float range)
+        {
+            var near = _cells.Values.Where(c => c.Source.Kind == kind && c.Planned > 0 && c.Center.DistanceTo2D(at) < range).ToList();
+            return (near.Count, near.Count(c => c.Props.Count == 0));
+        }
+
+        /// <summary>Piezas por crear de la capa que ya se ven, sin contar coches.</summary>
+        public int PendingVisible(char kind, Vector3 player, Vector3 focus) =>
+            _cells.Values.Where(c => c.Source.Kind == kind)
+                .Sum(c => c.Todo.Count(t => t.Spot.Kind != DecorKind.Wreck && Visible(t.Spot, player, focus, CreateMargin)));
 
         public double AvgMs => _avg;
 
@@ -168,6 +190,40 @@ namespace UltimoRefugio.Decor
                 foreach (var p in cell.Props) _doomed.Enqueue(p);
                 _cells.Remove(key);
             }
+            Reserve(player, focus);
+        }
+
+        // La capa con reserva (caos) cuenta lo que le falta por poner; si el tope global no le deja sitio, se retira pradera y flora lejanas.
+        private void Reserve(Vector3 player, Vector3 focus)
+        {
+            var source = _sources.FirstOrDefault(s => s.Reserve > 0);
+            if (source == null) return;
+            int own = 0, pend = 0;
+            if (source.Enabled())
+                foreach (var cell in _cells.Values.Where(c => c.Source == source))
+                {
+                    own += cell.Props.Count;
+                    pend += cell.Todo.Count(t => t.Spot.Kind != DecorKind.Wreck && Visible(t.Spot, player, focus, CreateMargin));
+                }
+            _reserve = Math.Min(source.Reserve, own + pend);
+            int over = Live - (DecorSettings.MaxProps - Math.Max(0, _reserve - own));
+            if (over <= 0) return;
+            int left = Math.Min(over, DecorSettings.EvictPerSweep);
+            foreach (char kind in new[] { 'm', 'f' })
+            {
+                var far = new List<(Cell Cell, int Index, float Distance)>();
+                foreach (var cell in _cells.Values.Where(c => c.Source.Kind == kind))
+                    for (int i = 0; i < cell.Spots.Count; i++)
+                    {
+                        var at = new Vector3(cell.Spots[i].X, cell.Spots[i].Y, 0f);
+                        if (at.DistanceTo2D(player) > 90f) far.Add((cell, i, at.DistanceTo2D(focus)));
+                    }
+                var chosen = far.OrderByDescending(f => f.Distance).Take(left).ToList();
+                foreach (var group in chosen.GroupBy(f => f.Cell))
+                    foreach (var f in group.OrderByDescending(f => f.Index)) Retire(f.Cell, f.Index);
+                left -= chosen.Count;
+                if (left <= 0) return;
+            }
         }
 
         // Lo que ya no se dibuja (pasado su LOD y el margen) se borra y vuelve a la cola: el tope sigue al jugador y no lo gastan piezas invisibles.
@@ -175,14 +231,20 @@ namespace UltimoRefugio.Decor
         {
             for (int i = cell.Props.Count - 1; i >= 0; i--)
             {
-                var spot = cell.Spots[i];
-                if (Visible(spot, player, focus, HideMargin)) continue;
-                _doomed.Enqueue(cell.Props[i]);
-                cell.Props.RemoveAt(i);
-                cell.Spots.RemoveAt(i);
-                cell.Kinds[(int)spot.Kind]--;
-                cell.Todo.Add(new Pending { Spot = spot });
+                if (Visible(cell.Spots[i], player, focus, HideMargin)) continue;
+                Retire(cell, i);
             }
+        }
+
+        // Quita la pieza viva i: se borra y su sitio vuelve a la cola.
+        private void Retire(Cell cell, int i)
+        {
+            var spot = cell.Spots[i];
+            _doomed.Enqueue(cell.Props[i]);
+            cell.Props.RemoveAt(i);
+            cell.Spots.RemoveAt(i);
+            cell.Kinds[(int)spot.Kind]--;
+            cell.Todo.Add(new Pending { Spot = spot });
         }
 
         private static bool Visible(DecorSpot spot, Vector3 player, Vector3 focus, float margin)
@@ -220,6 +282,7 @@ namespace UltimoRefugio.Decor
                     int step = !source.Thin ? 1 : System.Math.Max(1, 1 + (int)((cell.Center.DistanceTo2D(focus) - ThinFrom) / ThinEvery));
                     foreach (var s in spots.Where((s, i) => i % step == 0 && _allowed(new Vector3(s.X, s.Y, 0f))).Take(source.Cap))
                         cell.Todo.Add(new Pending { Spot = s });
+                    cell.Planned = cell.Todo.Count;
                     _cells[(source.Kind, c.X, c.Y)] = cell;
                     return;
                 }
@@ -228,27 +291,34 @@ namespace UltimoRefugio.Decor
 
         private void Create(Vector3 player, Vector3 focus, int now)
         {
-            var ready = _cells.Values.Where(c => c.Todo.Count > 0).OrderBy(c => c.Center.DistanceTo2D(focus)).ToList();
+            var ready = _cells.Values.Where(c => c.Todo.Count > 0).OrderBy(c => c.Source.First ? 0 : 1).ThenBy(c => c.Center.DistanceTo2D(focus)).ToList();
             if (ready.Count == 0) return;
-            int live = Live, attempts = 0, farLeft = Math.Max(1, _creates / 4);
+            int live = Live, attempts = 0, probes = 0, farLeft = Math.Max(1, _creates / 4);
             var capLive = new Dictionary<char, int>();
             foreach (var s in _sources.Where(s => s.LiveCap > 0))
                 capLive[s.Kind] = _cells.Values.Where(c => c.Source == s).Sum(c => s.CapKind == null ? c.Props.Count : c.Kinds[(int)s.CapKind.Value]);
+            var reserved = _sources.FirstOrDefault(s => s.Reserve > 0);
+            int chaosLive = reserved == null ? 0 : _cells.Values.Where(c => c.Source == reserved).Sum(c => c.Props.Count);
             foreach (var cell in ready)
             {
                 var src = cell.Source;
+                // Las demás capas no pueden gastar el hueco que el tope global le guarda al caos.
+                if (src != reserved && live >= DecorSettings.MaxProps - Math.Max(0, _reserve - chaosLive)) continue;
                 bool distant = cell.Center.DistanceTo2D(focus) > FarFrom;
                 for (int i = 0; i < cell.Todo.Count;)
                 {
                     if (attempts >= _creates || _watch.Elapsed.TotalMilliseconds >= DecorSettings.BudgetMs) return;
-                    if (live >= DecorSettings.MaxProps) return;
+                    if (live >= DecorSettings.MaxProps || probes >= DecorSettings.ProbesPerFrame) return;
+                    if (src != reserved && live >= DecorSettings.MaxProps - Math.Max(0, _reserve - chaosLive)) break;
                     if (distant && farLeft <= 0) break;
                     var item = cell.Todo[i];
                     bool capped = src.LiveCap > 0 && (src.CapKind == null || item.Spot.Kind == src.CapKind.Value);
                     bool hidden = item.Spot.Sparse && new Vector3(item.Spot.X, item.Spot.Y, 0f).DistanceTo2D(focus) > SparseFrom
                         || !Visible(item.Spot, player, focus, CreateMargin);
                     if (item.Next > now || hidden || capped && capLive[src.Kind] >= src.LiveCap) { i++; continue; }
+                    if (item.Spot.Kind == DecorKind.Wreck && new Vector3(item.Spot.X, item.Spot.Y, 0f).DistanceTo2D(player) > DecorSettings.WreckOffer) { i++; continue; }
                     attempts++;
+                    probes++;
                     if (distant) farLeft--;
                     var prop = _placer.TryCreate(item.Spot, out bool retry, out bool wait, out bool mobile, out var settling);
                     if (prop != null)
@@ -261,6 +331,7 @@ namespace UltimoRefugio.Decor
                         if (settling != null && settling.Far) _settle.Add(prop, settling);
                         if (settling != null && settling.Soft) _audit.Add(prop, settling);
                         if (capped) capLive[src.Kind]++;
+                        if (src == reserved) chaosLive++;
                         live++;
                         cell.Todo.RemoveAt(i);
                         if (UltimoRefugio.Spawning.PropBudget.Count >= DecorSettings.DecorCeiling) { _blocked = true; return; }
@@ -268,7 +339,10 @@ namespace UltimoRefugio.Decor
                     }
                     else if (retry && wait)
                     {
-                        item.Next = now + RetryMs;
+                        // Esperar no es intentar: devuelve el cupo del fotograma.
+                        attempts--;
+                        if (distant) farLeft++;
+                        item.Next = now + DecorSettings.WaitMs;
                         i++;
                         continue;
                     }

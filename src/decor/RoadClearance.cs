@@ -53,7 +53,7 @@ namespace UltimoRefugio.Decor
                     if (d >= best) continue;
                     best = d;
                     bestZ = a.Z + (b.Z - a.Z) * t;
-                    bestHighway = _graph.Highway(node) || _graph.Highway(to);
+                    bestHighway = _graph.HighwayLike(node) || _graph.HighwayLike(to);
                     bestTrack = _graph.Track(node) || _graph.Track(to);
                 }
             });
@@ -90,7 +90,7 @@ namespace UltimoRefugio.Decor
                         Lo = Math.Min(node, to), Hi = Math.Max(node, to), Dist = dist, Z = a.Z + (b.Z - a.Z) * t,
                         Along = forward ? t * len : (1f - t) * len, Lateral = side * dist,
                         Dx = len > 0.001f ? dx / len : 1f, Dy = len > 0.001f ? dy / len : 0f,
-                        Highway = _graph.Highway(node) || _graph.Highway(to), Track = _graph.Track(node) || _graph.Track(to),
+                        Highway = _graph.HighwayLike(node) || _graph.HighwayLike(to), Track = _graph.Track(node) || _graph.Track(to),
                     });
                 }
             });
