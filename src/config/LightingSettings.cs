@@ -18,11 +18,11 @@ namespace UltimoRefugio.Config
     internal static class LightingSettings
     {
         // Búsqueda: rejilla de (2*GridHalf+1)^2 puntos separados GridSpacing; cada punto pide el objeto más cercano de cada modelo.
-        public const int GridHalf = 2, QueriesPerFrame = 14, RescanMs = 8000, SelectMs = 400, CacheCap = 450;
-        public const float GridSpacing = 28f, QueryRadius = 22f, RescanMoved = 30f, Forget = 140f;
+        public const int GridHalf = 3, QueriesPerFrame = 18, RescanMs = 8000, SelectMs = 400, CacheCap = 800;
+        public const float GridSpacing = 36f, QueryRadius = 28f, RescanMoved = 35f, Forget = 230f;
         /// <summary>Tope de luces dibujadas por fotograma (cada una es un DRAW_LIGHT_WITH_RANGE) y distancia máxima.</summary>
-        public const int MaxLights = 22;
-        public const float DrawOutdoor = 70f, DrawIndoor = 30f;
+        public const int MaxLights = 32;
+        public const float DrawOutdoor = 150f, DrawIndoor = 30f;
         /// <summary>Zonas oscuras: celdas de ZoneCell metros donde ninguna lámpara funciona.</summary>
         public const float ZoneCell = 45f;
         public const int DarkZonePercent = 14;
@@ -36,8 +36,8 @@ namespace UltimoRefugio.Config
         public const float DuskStart = 18f, DuskFull = 20f, DawnStart = 5.5f, DawnEnd = 7f;
         public const float IndoorDayFactor = 0.8f;
 
-        public static readonly LampProfile Street = new LampProfile(26, 30, 255, 196, 120, 7.2f, 18f, 2.4f);
-        public static readonly LampProfile StreetWhite = new LampProfile(26, 30, 225, 235, 255, 7.2f, 18f, 2.2f);
+        public static readonly LampProfile Street = new LampProfile(26, 30, 255, 196, 120, 7.2f, 26f, 2.8f);
+        public static readonly LampProfile StreetWhite = new LampProfile(26, 30, 225, 235, 255, 7.2f, 26f, 2.6f);
         public static readonly LampProfile Signal = new LampProfile(55, 20, 255, 170, 70, 5.0f, 6f, 1.0f);
         public static readonly LampProfile ExteriorWall = new LampProfile(35, 30, 255, 205, 140, 0.4f, 8f, 1.5f);
 
