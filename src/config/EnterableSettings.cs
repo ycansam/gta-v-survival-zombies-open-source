@@ -7,7 +7,7 @@ namespace UltimoRefugio.Config
         public const string Switch = "sitios_entrables", SwitchOnline = "interiores_online", SwitchHouses = "sitios_casas";
 
         public const float BlipRadius = 250f, MarkerRadius = 40f, DoorReach = 2f, ExitReach = 2.5f, IplNear = 80f, IplFar = 160f, ScanRadius = 60f;
-        public const int MaxBlips = 40, BlipsPerStep = 4, MaxGenerated = 60, RefillMs = 1500000, ScanMs = 3000, FadeMs = 450, LoadMs = 3500, ExitLockMs = 1500;
+        public const int MaxBlips = 40, BlipsPerStep = 4, MaxGenerated = 60, RefillMs = 1500000, ScanMs = 3000, FadeMs = 450, LoadMs = 3500, ExitLockMs = 1500, EmergencyHoldMs = 1500;
         /// <summary>Elementos de botín o infectados que se crean por llamada de actualización (cada 500 ms).</summary>
         public const int LootPerStep = 1;
 

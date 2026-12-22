@@ -176,6 +176,7 @@ namespace UltimoRefugio
             else if (choice == MenuChoice.Bag) _survival.Bag.Toggle();
             else if (choice == MenuChoice.PersonalCar) _survival.ClaimCar(player);
             else if (choice == MenuChoice.DogToRefuge) _survival.SendDogToRefuge(player);
+            else if (choice == MenuChoice.LeaveInterior) _survival.LeaveInterior(player);
             if (_survival == null || UltimoRefugio.Ui.UiModal.Active) return;
             UltimoRefugio.Ui.ControlsStrip.Draw(player);
             bool pad = UltimoRefugio.Ui.InputGlyphs.Pad;

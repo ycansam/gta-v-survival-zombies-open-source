@@ -801,6 +801,12 @@ namespace UltimoRefugio
         /// <summary>Hace del vehículo en el que va el jugador su vehículo personal.</summary>
         public void ClaimCar(Ped player) => _personal.Claim(player);
 
+        /// <summary>Salida de emergencia de un sitio entrable (opción del menú).</summary>
+        public void LeaveInterior(Ped player)
+        {
+            if (!_enterables.ForceExit(player)) Screen.ShowSubtitle("No estás dentro de ningún sitio.");
+        }
+
         /// <summary>Vehículo a menos de 3 m, a pie, que se puede hacer propio; nulo si no hay.</summary>
         /// <summary>Manda al perro al refugio asignado (o avisa de por qué no se puede).</summary>
         public void SendDogToRefuge(Ped player)
