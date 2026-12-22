@@ -42,12 +42,58 @@ namespace UltimoRefugio.Scenario
             "emperor2", "asterope", "premier", "ingot", "sentinel", "blista", "futo", "regina", "stratum", "intruder",
             "fugitive", "primo", "asea", "minivan", "sadler", "bison", "rebel", "tailgater", "washington", "dilettante",
         };
-        private static readonly string[] Vans = { "burrito", "speedo", "rumpo", "minivan", "bison" };
-        private static readonly string[] Trucks = { "mule", "benson", "pounder" };
+        private static readonly string[] Vans =
+        {
+            "burrito", "burrito2", "burrito3", "speedo", "speedo2", "rumpo", "rumpo2", "minivan", "minivan2", "bison", "bison2", "bison3", "gburrito", "gburrito2",
+            "youga", "youga2", "surfer", "surfer2", "paradise", "pony", "pony2", "camper", "taco", "journey", "boxville", "boxville2", "boxville3", "bobcatxl", "sadler",
+        };
+        private static readonly string[] Trucks =
+        {
+            "mule", "mule2", "mule3", "benson", "pounder", "packer", "phantom", "hauler", "biff", "flatbed", "tiptruck", "tiptruck2", "mixer", "mixer2", "rubble",
+            "stockade", "towtruck", "towtruck2", "utillitruck", "utillitruck3", "scrap", "trash", "trash2",
+        };
+        // Variedad de entorno: cada clase tiene su probabilidad en PickCar; los nombres que no existan en esta versión se descartan al elegir.
+        private static readonly string[] Luxury =
+        {
+            "stretch", "superd", "cognoscenti", "cog55", "windsor", "windsor2", "schafter3", "schafter4", "schafter5", "schafter6", "oracle2", "jackal", "exemplar", "f620",
+            "zion", "zion2", "felon", "felon2", "sentinel2", "baller", "baller2", "baller3", "huntley", "cavalcade", "cavalcade2", "patriot", "patriot2", "xls", "toros", "rolsa",
+        };
+        private static readonly string[] Supers =
+        {
+            "adder", "zentorno", "entityxf", "turismor", "infernus", "vacca", "bullet", "cheetah", "osiris", "t20", "reaper", "fmj", "pfister811", "tempesta", "visione",
+            "autarch", "italigtb", "nero", "penetrator", "sc1", "tyrus", "gp1", "le7b", "tezeract", "vagner", "xa21", "cyclone", "voltic", "banshee", "carbonizzare",
+            "comet2", "comet3", "coquette", "feltzer2", "furoregt", "jester", "jester2", "khamelion", "lynx", "massacro", "ninef", "ninef2", "pariah", "rapidgt", "rapidgt2",
+            "schwarzer", "seven70", "specter", "streiter", "sultan", "surano", "verlierer2", "elegy", "elegy2", "revolter", "raiden", "neon", "flashgt", "gb200", "hotring",
+            "ruston", "savestra", "stromberg", "thrax", "zorrusso", "deveste", "emerus", "krieger", "locust", "s80", "neo", "paragon", "jugular", "komoda", "imorgon",
+        };
+        private static readonly string[] Muscle =
+        {
+            "dominator", "dominator2", "gauntlet", "gauntlet2", "sabregt", "sabregt2", "ruiner", "buccaneer", "buccaneer2", "tampa", "vigero", "stalion", "dukes", "phoenix",
+            "picador", "blade", "chino", "chino2", "faction", "faction2", "moonbeam", "nightshade", "slamvan", "virgo", "voodoo", "voodoo2", "hotknife", "hermes", "hustler",
+            "tornado", "tornado2", "peyote", "btype", "btype2", "btype3", "casco", "coquette2", "coquette3", "fagaloa", "gt500", "jb700", "mamba", "manana", "monroe",
+            "pigalle", "rapidgt3", "stinger", "stingergt", "torero", "turismo2", "viseris", "z190", "ardent", "tulip", "yosemite",
+        };
+        private static readonly string[] Suvs =
+        {
+            "bjxl", "dubsta", "dubsta2", "fq2", "granger", "gresley", "landstalker", "mesa", "mesa3", "rancherxl", "rebel2", "sandking", "sandking2", "seminole", "kamacho",
+            "guardian", "bifta", "blazer", "brawler", "dune", "bodhi2", "dloader", "caracara", "everon", "hellion", "outlaw",
+        };
+        private static readonly string[] Compacts =
+        {
+            "asbo", "blista2", "brioso", "club", "dilettante", "issi2", "issi3", "panto", "prairie", "rhapsody", "weevil", "kanjo",
+        };
+        // Servicios y vehículos oficiales abandonados.
+        private static readonly string[] Service =
+        {
+            "taxi", "police", "police2", "police3", "policeold1", "policeold2", "sheriff", "sheriff2", "ambulance", "firetruk", "fbi", "fbi2", "pranger", "lguard",
+            "pbus", "coach", "tourbus", "rentalbus", "airbus", "trash",
+        };
         // Motos abandonadas (clase 3): salen rotas. Los que no existan en esta versión del juego se descartan al elegir.
         private static readonly string[] Bikes =
         {
-            "sanchez", "bati", "faggio", "bagger", "daemon", "double", "nemesis", "hexer", "ruffian", "pcj", "vader", "akuma", "esskey",
+            "sanchez", "bati", "faggio", "bagger", "daemon", "double", "nemesis", "hexer", "ruffian", "pcj", "vader", "akuma", "esskey", "carbonrs", "chimera",
+            "cliffhanger", "diablous", "enduro", "fcr", "gargoyle", "hakuchou", "innovation", "lectro", "manchez", "nightblade", "ratbike", "sovereign", "thrust",
+            "vindicator", "wolfsbane", "zombiea", "zombieb", "bf400", "defiler", "avarus", "vortex", "stryder", "sanctus",
         };
         // Monster trucks: muy poca probabilidad entre los sitios de turismo; salen sanos.
         private static readonly string[] Monsters =
@@ -222,13 +268,27 @@ namespace UltimoRefugio.Scenario
             }
             if (kind == BikeKind) return PickFrom(Bikes, random);
             if (kind == 0 && random.NextDouble() < MonsterChance && PickFrom(Monsters, random) is Model monster) return monster;
-            string[] list = kind == 1 ? null : kind == 2 ? Trucks : random.Next(100) < 20 ? Vans : Cars;
+            string[] list = kind == 1 ? null : kind == 2 ? Trucks : PickCar(random);
             for (int tries = 0; tries < 4; tries++)
             {
                 var model = kind == 1 ? new Model(VehicleHash.Bus) : new Model(list[random.Next(list.Length)]);
                 if (model.IsValid && model.IsVehicle) return model;
             }
             return null;
+        }
+
+        /// <summary>Clase del turismo abandonado: sobre todo coches corrientes, con una buena parte de lujo, superdeportivos, musculosos, todoterrenos y servicios.</summary>
+        private static string[] PickCar(Random random)
+        {
+            int roll = random.Next(100);
+            if (roll < 14) return Vans;
+            if (roll < 20) return Luxury;
+            if (roll < 26) return Supers;
+            if (roll < 32) return Muscle;
+            if (roll < 38) return Suvs;
+            if (roll < 43) return Compacts;
+            if (roll < 47) return Service;
+            return Cars;
         }
 
         // Primer modelo válido de la lista a partir de un punto al azar; nulo si ninguno existe.
