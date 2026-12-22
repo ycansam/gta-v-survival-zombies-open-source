@@ -61,6 +61,14 @@ namespace UltimoRefugio.Enterables
 
         public IEnumerable<string> SaveLines => _state.Lines();
 
+        /// <summary>Id del sitio con TP en el que se está, o nulo (también si se entra por una puerta directa).</summary>
+        public string CurrentId => _state.Current;
+
+        public bool InRefuge => _state.Current != null && _state.Current == _state.Refuge;
+
+        /// <summary>Con el botín de interiores activo, el sistema antiguo ya no suelta objetos (solo infectados).</summary>
+        private static bool InteriorLootOn => Diagnostics.Switches.On(InteriorLootSettings.Switch);
+
         /// <summary>Se llama al fijar el refugio: si el jugador está dentro de un sitio, ese sitio pasa a ser su refugio.</summary>
         public void ClaimIfInside()
         {
@@ -101,7 +109,7 @@ namespace UltimoRefugio.Enterables
                 if (!site.Direct || float.IsNaN(site.Door.Z) || site.Id == _state.Refuge || _state.Looted(site.Id)) continue;
                 if (site.Door.DistanceTo2D(at) > 25f || Math.Abs(site.Door.Z - at.Z) > 6f) continue;
                 if (!EnterableTransit.Probe(site.Door, out var inside)) continue;
-                if (_loot.Stock(site, inside))
+                if (_loot.Stock(site, inside, !InteriorLootOn))
                 {
                     _state.MarkLooted(site.Id, EnterableSettings.RefillMs);
                     Diagnostics.StuckLog.Trace($"[sitios] botin directo {site.Id} en ({inside.X:0},{inside.Y:0},{inside.Z:0})");
@@ -155,7 +163,7 @@ namespace UltimoRefugio.Enterables
             _anchor = player.Position;
             _lockUntil = Game.GameTime + EnterableSettings.ExitLockMs;
             // El sitio se apunta como saqueado antes de soltar nada: si no hay sitio para objetos se reintenta otro día.
-            if (site.Id != _state.Refuge && !_state.Looted(site.Id) && _loot.Stock(site, _anchor)) _state.MarkLooted(site.Id, EnterableSettings.RefillMs);
+            if (site.Id != _state.Refuge && !_state.Looted(site.Id) && _loot.Stock(site, _anchor, !InteriorLootOn)) _state.MarkLooted(site.Id, EnterableSettings.RefillMs);
             _moved();
             return true;
         }

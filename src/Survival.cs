@@ -106,6 +106,8 @@ namespace UltimoRefugio
         private readonly Interiors.Entrances _entrances;
         private Enterables.EnterableSystem _enterables;
         private Interiors.Registry.InteriorWatch _interiorWatch;
+        private readonly Interiors.Loot.InteriorLootState _interiorLootState = new Interiors.Loot.InteriorLootState();
+        private Interiors.Loot.InteriorLoot _interiorLoot;
         private Interiors.InteriorPopulation _indoorHorde;
         private readonly Strongholds _strongholds;
         private readonly Closet _closet = new Closet();
@@ -218,6 +220,9 @@ namespace UltimoRefugio
             _interiorWatch = new Interiors.Registry.InteriorWatch(new Interiors.Registry.InteriorProbe(),
                 new Interiors.Registry.MloRegistry(soundFolder), new Interiors.Registry.DiscoveredFile(soundFolder));
             _ambientLighting = new Lighting.AmbientLighting(_interiorWatch);
+            _interiorLoot = new Interiors.Loot.InteriorLoot(_worldItems, _interiorWatch, _interiorLootState,
+                new Interiors.Loot.SpotFinder(new Interiors.Loot.MloLayout(soundFolder)),
+                new Interiors.Loot.InteriorLootPlan(() => _forgotten.Seed), () => _enterables.CurrentId, () => _enterables.InRefuge);
             _interiorWatch.Changed += w => Diagnostics.StuckLog.Trace($"[interior] {(w.Inside ? w.Name : "fuera")} tipo={w.Type} regla={w.Rule} hab={w.Room} handle={w.Handle}");
             _spawner = new HordeSpawner(_horde);
             _population = new Population(census, _horde, new Bodies(_models),
@@ -380,6 +385,7 @@ namespace UltimoRefugio
             _areaLoot.Restore(SaveFile.List(data, "cells"));
             _bunkers.Restore(SaveFile.List(data, "bunkers"));
             _enterables.Restore(data);
+            _interiorLootState.Restore(SaveFile.List(data, "interiores"));
             _bunkers.Mark();
             _scavenging.Mark();
             _nests.Mark();
@@ -656,7 +662,11 @@ namespace UltimoRefugio
             _areaLoot.Seed = _forgotten.Seed;
             _areaLoot.Update(player);
             _bunkers.Update(player);
-            if (UltimoRefugio.Diagnostics.Switches.On("botin_interiores")) _interiorWatch.Update(player);
+            if (UltimoRefugio.Diagnostics.Switches.On("botin_interiores"))
+            {
+                _interiorWatch.Update(player);
+                _interiorLoot.Update(player);
+            }
             _enterables.Update(player);
             _refugeServices.Update(player);
             if (UltimoRefugio.Diagnostics.Switches.On("mapas_externos")) _externalMaps.Update(player);
@@ -1079,6 +1089,8 @@ namespace UltimoRefugio
             _scavenging.Clear();
             _worldWeapons.Clear();
             _worldItems.Clear();
+            _interiorLoot.Clear();
+            _interiorLootState.Clear();
             _bunkers.Clear();
             _enterables.Clear();
             _refugeServices.Clear();
@@ -1146,7 +1158,7 @@ namespace UltimoRefugio
                 && p.Position.DistanceTo(player.Position) < SurvivalSettings.InteractRadius);
 
         private void Persist() =>
-            _save.Write(_inventory, _needs, _community, _refuge.Position, _refuge.Level, _nests.Burned, _snapshot.Lines.Concat(new[] { _nests.SaveLine, _scavenging.SaveLine, _worldWeapons.SaveLine, _worldItems.SaveLine, _packGear.SaveLine, _areaLoot.SaveLine, _bunkers.SaveLine, Diagnostics.Discovery.SaveLine, _talk.SaveLine, _cars.SaveLine, _cars.CurrentLine, _moved.PropsLine, _closet.SaveLine, _closet.WornLine, _strongholds.SaveLine, "seed=" + _forgotten.Seed, "world=" + WorldVersion,
+            _save.Write(_inventory, _needs, _community, _refuge.Position, _refuge.Level, _nests.Burned, _snapshot.Lines.Concat(new[] { _nests.SaveLine, _scavenging.SaveLine, _worldWeapons.SaveLine, _worldItems.SaveLine, _interiorLootState.SaveLine, _packGear.SaveLine, _areaLoot.SaveLine, _bunkers.SaveLine, Diagnostics.Discovery.SaveLine, _talk.SaveLine, _cars.SaveLine, _cars.CurrentLine, _moved.PropsLine, _closet.SaveLine, _closet.WornLine, _strongholds.SaveLine, "seed=" + _forgotten.Seed, "world=" + WorldVersion,
                 _people.SaveLine, _outposts.SaveLine, _fuel.SaveLine, _refugees.SaveLine, _personal.SaveLine, _upgrades.SaveLine, _dog.SaveLine })
                 .Concat(_storage.SaveLines)
                 .Concat(_enterables.SaveLines)
