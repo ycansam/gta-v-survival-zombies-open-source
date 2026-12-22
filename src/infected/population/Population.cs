@@ -15,7 +15,9 @@ namespace UltimoRefugio.Infected
     /// </summary>
     internal sealed class Population
     {
-        private const float LoadRadius = 220f, AheadRadius = 120f, SeedRadius = 300f, RegrowFrom = 80f;
+        /// <summary>Hasta dónde se da cuerpo a los apuntes del censo (el minimapa no enseña durmientes más lejos).</summary>
+        internal const float LoadRadius = 220f;
+        private const float AheadRadius = 120f, SeedRadius = 300f, RegrowFrom = 80f;
         private const float FastMin = 140f, NotOnPlayer = 12f;
         private const int PerStep = 4, FastPerStep = 8, LoadingPerStep = 15, Tries = 16, LoadingTries = 60, Freed = 2;
         private const int RetryMs = 3000, PlanMs = 500, BudgetMs = 3, LoadingBudgetMs = 12, RegrowMs = 20000, SaveMs = 120000;

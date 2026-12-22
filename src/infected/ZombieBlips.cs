@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using GTA;
@@ -26,7 +27,7 @@ namespace UltimoRefugio.Infected
         private readonly Dictionary<Sleeper, Blip> _sleepers = new Dictionary<Sleeper, Blip>();
         private readonly List<(float Distance, Sleeper Sleeper)> _near = new List<(float, Sleeper)>();
         private readonly HashSet<Sleeper> _wanted = new HashSet<Sleeper>();
-        private int _next;
+        private int _next, _nextReport;
 
         public void Update(IEnumerable<InfectedPed> zombies, Census census, Vector3 player)
         {
@@ -37,7 +38,25 @@ namespace UltimoRefugio.Infected
             var handles = new HashSet<int>(live.Select(z => z.Ped.Handle));
             foreach (int gone in _marks.Keys.Where(h => !handles.Contains(h)).ToList()) Drop(gone);
             foreach (var zombie in live) Mark(zombie);
-            Sleepers(census, player, MaxBlips - live.Count);
+            // Coherente: el punto de un durmiente solo existe donde puede cobrar cuerpo (radio de carga) y mientras quepa
+            // bajo el tope real de la horda; si no, el minimapa enseñaría zombis que el jugador nunca verá.
+            bool coherent = UltimoRefugio.Diagnostics.Switches.On("minimapa_coherente");
+            int room = MaxBlips - live.Count;
+            if (coherent)
+                room = !UltimoRefugio.Spawning.Pools.HordeRoom ? 0
+                    : Math.Min(room, UltimoRefugio.Spawning.Pools.HordeCap - zombies.Count(z => !z.IsGone));
+            Sleepers(census, player, room, coherent ? Population.LoadRadius : Reach);
+            Report(live.Count);
+        }
+
+        // Traza cada 5 s: puntos de cuerpos, puntos de durmientes y huérfanos (punto de un ped que ya no existe).
+        private void Report(int peds)
+        {
+            if (Game.GameTime < _nextReport) return;
+            _nextReport = Game.GameTime + 5000;
+            int orphans = _marks.Count(m => m.Value.Dot != null && m.Value.Dot.Exists() && !(new Ped(m.Key).Exists()));
+            UltimoRefugio.Diagnostics.Breadcrumb.Step("minimapa: blips=" + (_marks.Count + _sleepers.Count) + " peds=" + peds
+                + " durmientes=" + _sleepers.Count + " huerfanos=" + orphans);
         }
 
         private void Mark(InfectedPed zombie)
@@ -64,7 +83,7 @@ namespace UltimoRefugio.Infected
         }
 
         // Los más cercanos sin cuerpo, hasta completar el tope; los demás puntos se borran.
-        private void Sleepers(Census census, Vector3 player, int room)
+        private void Sleepers(Census census, Vector3 player, int room, float reach)
         {
             _near.Clear();
             _wanted.Clear();
@@ -72,11 +91,11 @@ namespace UltimoRefugio.Infected
             {
                 foreach (var pair in census.Blocks)
                 {
-                    if (pair.Value.Waiting.Count == 0 || Census.Middle(pair.Key, player.Z).DistanceTo2D(player) > Reach + Census.Size) continue;
+                    if (pair.Value.Waiting.Count == 0 || Census.Middle(pair.Key, player.Z).DistanceTo2D(player) > reach + Census.Size) continue;
                     foreach (var sleeper in pair.Value.Waiting)
                     {
                         float distance = sleeper.At.DistanceTo2D(player);
-                        if (distance < Reach) _near.Add((distance, sleeper));
+                        if (distance < reach) _near.Add((distance, sleeper));
                     }
                 }
                 _near.Sort((a, b) => a.Distance.CompareTo(b.Distance));
