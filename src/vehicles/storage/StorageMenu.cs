@@ -181,6 +181,8 @@ namespace UltimoRefugio.Vehicles
             for (int i = first; i < inv.Size && i < first + VisibleRows * Columns; i++)
             {
                 int local = i - first;
+                float cx = gx + local % Columns * (Cell + Gap), cy = GridY + local / Columns * (Cell + Gap);
+                if (Pointer.Hover(cx, cy, Cell, Cell) || Pointer.Click(cx, cy, Cell, Cell)) { _side = side; _selected[side] = i; }
                 DrawCell(inv[i], gx + local % Columns * (Cell + Gap), GridY + local / Columns * (Cell + Gap), side == _side && i == _selected[side]);
             }
             float fraction = inv.MaxWeight <= 0f ? 0f : inv.Weight / inv.MaxWeight;
@@ -221,6 +223,6 @@ namespace UltimoRefugio.Vehicles
         }
 
         private static bool Pressed(GTA.Control control) =>
-            Function.Call<bool>(Hash.IS_DISABLED_CONTROL_JUST_PRESSED, 0, (int)control);
+            UltimoRefugio.Ui.Pointer.JustPressed(control);
     }
 }

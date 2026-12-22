@@ -9,10 +9,19 @@ namespace UltimoRefugio.Menus
     {
         private const float Width = 640f, RowH = 46f;
 
+        private static float MainHeight => 48f + 12f + MenuRows.All.Length * RowH + 50f;
+
+        /// <summary>Zona clicable de la fila <paramref name="i"/> del menú principal.</summary>
+        public static RectangleF RowRect(int i) =>
+            new RectangleF((1280f - Width) / 2f + 10f, (720f - MainHeight) / 2f + 60f + i * RowH, Width - 20f, RowH - 4f);
+
+        /// <summary>Panel de confirmar (para mantener el botón izquierdo).</summary>
+        public static RectangleF ConfirmRect => new RectangleF((1280f - 560f) / 2f, (720f - 230f) / 2f, 560f, 230f);
+
         public static void DrawMain(int selected)
         {
             int n = MenuRows.All.Length;
-            float h = 48f + 12f + n * RowH + 50f, x = (1280f - Width) / 2f, y = (720f - h) / 2f;
+            float h = MainHeight, x = (1280f - Width) / 2f, y = (720f - h) / 2f;
             UiKit.Panel(x, y, Width, h, "Último Refugio", "Menú");
             float ry = y + 60f;
             for (int i = 0; i < n; i++, ry += RowH)

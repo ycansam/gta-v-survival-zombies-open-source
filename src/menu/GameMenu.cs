@@ -1,4 +1,5 @@
 using UltimoRefugio.Config;
+using UltimoRefugio.Ui;
 using GTA;
 using GTA.Native;
 
@@ -43,7 +44,7 @@ namespace UltimoRefugio.Menus
                 case Screen.Confirm: return UpdateConfirm();
                 case Screen.Help:
                     GameMenuView.DrawHelp();
-                    if (Panel.Cancelled || Panel.Accepted) _screen = Screen.Main;
+                    if (Panel.Cancelled || Panel.Accepted || Pointer.ClickAnywhere()) _screen = Screen.Main;
                     return MenuChoice.None;
                 default: return UpdateMain();
             }
@@ -52,6 +53,11 @@ namespace UltimoRefugio.Menus
         private MenuChoice UpdateMain()
         {
             _nav.Navigate(MenuRows.All.Length);
+            for (int i = 0; i < MenuRows.All.Length; i++)
+            {
+                var zone = GameMenuView.RowRect(i);
+                if (Pointer.Hover(zone) || Pointer.Click(zone)) _nav.Select(i);
+            }
             GameMenuView.DrawMain(_nav.Selected);
             if (Panel.Cancelled)
             {
@@ -77,7 +83,9 @@ namespace UltimoRefugio.Menus
 
         private MenuChoice UpdateConfirm()
         {
-            bool down = Function.Call<bool>(Hash.IS_DISABLED_CONTROL_PRESSED, 0, (int)GTA.Control.FrontendAccept);
+            var box = GameMenuView.ConfirmRect;
+            bool down = Function.Call<bool>(Hash.IS_DISABLED_CONTROL_PRESSED, 0, (int)GTA.Control.FrontendAccept)
+                || Pointer.HeldOver(box.X, box.Y, box.Width, box.Height);
             bool done = _hold.Update(down);
             GameMenuView.DrawConfirm(_pending, _hold.Progress);
             if (Panel.Cancelled)

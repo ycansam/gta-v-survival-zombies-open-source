@@ -67,6 +67,8 @@ namespace UltimoRefugio.Ui
         {
             if (!IsOpen) return null;
             InputFocus.BlockGame();
+            PointAtOptions();
+            if (!IsOpen) return null;
             UiKit.Layer(UiKit.OverlayLayer);
             try { Draw(); } finally { UiKit.Layer(UiKit.BaseLayer); }
             if (Pressed(GTA.Control.FrontendCancel)) { Close(); return null; }
@@ -74,6 +76,19 @@ namespace UltimoRefugio.Ui
             else if (Pressed(GTA.Control.FrontendDown)) _index = (_index + 1) % _options.Count;
             else if (Pressed(GTA.Control.FrontendAccept)) return _options[_index];
             return null;
+        }
+
+        // El ratón: pasar encima elige, clic acepta (como Aceptar) y un clic fuera cierra solo el desplegable.
+        private void PointAtOptions()
+        {
+            float height = Head + _options.Count * Row + 8f;
+            for (int i = 0; i < _options.Count; i++)
+            {
+                float y = _y + Head + i * Row;
+                if (Pointer.Hover(_x + 6f, y, Width - 12f, Row - 2f, true)) _index = i;
+                if (Pointer.Click(_x + 6f, y, Width - 12f, Row - 2f, true)) _index = i;
+            }
+            if (Pointer.LeftClicked && !Pointer.Over(_x, _y, Width, height, true) && Pointer.ClickAnywhereTop()) Close();
         }
 
         private void Draw()
@@ -96,6 +111,6 @@ namespace UltimoRefugio.Ui
         }
 
         private static bool Pressed(GTA.Control control) =>
-            Function.Call<bool>(Hash.IS_DISABLED_CONTROL_JUST_PRESSED, 0, (int)control);
+            UltimoRefugio.Ui.Pointer.JustPressed(control);
     }
 }

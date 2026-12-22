@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Drawing;
 using GTA.Native;
 using GTA.UI;
+using UltimoRefugio.Ui;
 
 namespace UltimoRefugio.Menus
 {
@@ -13,6 +14,8 @@ namespace UltimoRefugio.Menus
         public int Selected { get; private set; }
 
         public void Reset() => Selected = 0;
+
+        public void Select(int row) => Selected = row;
 
         /// <summary>Por si la lista se ha acortado.</summary>
         public void Clamp(int rows) => Selected = System.Math.Min(Selected, rows - 1);
@@ -37,6 +40,8 @@ namespace UltimoRefugio.Menus
             float y = top + 52f;
             for (int i = 0; i < rows.Count; i++, y += Row)
             {
+                if (Pointer.Hover(left + 10f, y, Width - 20f, Row)) Selected = i;
+                if (Pointer.Click(left + 10f, y, Width - 20f, Row)) Selected = i;
                 if (i == (highlight ?? Selected)) Rect(left + 10f, y, Width - 20f, Row, Color.FromArgb(200, 200, 60, 40));
                 Text(rows[i], left + 20f, y + 2f, 0.35f, Color.White);
             }
@@ -47,8 +52,7 @@ namespace UltimoRefugio.Menus
             }
         }
 
-        private static bool Pressed(GTA.Control control) =>
-            Function.Call<bool>(Hash.IS_DISABLED_CONTROL_JUST_PRESSED, 0, (int)control);
+        private static bool Pressed(GTA.Control control) => Pointer.JustPressed(control);
 
         private static void Text(string text, float x, float y, float scale, Color color) =>
             new TextElement(text, new PointF(x, y), scale, color).Draw();

@@ -67,6 +67,12 @@ namespace UltimoRefugio.Bag
             {
                 if (Pressed(GTA.Control.FrontendUp)) _selected = Math.Max(0, _selected - 1);
                 if (Pressed(GTA.Control.FrontendDown)) _selected = Math.Min(_entries.Count - 1, _selected + 1);
+                for (int row = 0; row < Rows && _first + row < _entries.Count; row++)
+                {
+                    float ry = Y + 89f + row * RowH;
+                    if (Pointer.Hover(X + 18f, ry, 388f, RowH - 2f) || Pointer.Click(X + 18f, ry, 388f, RowH - 2f)) _selected = _first + row;
+                }
+                _selected += Pointer.Wheel;
                 _selected = Math.Max(0, Math.Min(_selected, _entries.Count - 1));
                 if (_selected < _first) _first = _selected;
                 if (_selected >= _first + Rows) _first = _selected - Rows + 1;
@@ -171,6 +177,6 @@ namespace UltimoRefugio.Bag
         }
 
         private static bool Pressed(GTA.Control control) =>
-            Function.Call<bool>(Hash.IS_DISABLED_CONTROL_JUST_PRESSED, 0, (int)control);
+            UltimoRefugio.Ui.Pointer.JustPressed(control);
     }
 }

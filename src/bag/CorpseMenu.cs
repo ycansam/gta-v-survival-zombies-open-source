@@ -120,6 +120,7 @@ namespace UltimoRefugio.Bag
                 int index = _firstRow * Cols + i;
                 float x = gx + i % Cols * (Cell + Gap), y = gy + i / Cols * (Cell + Gap);
                 if (index >= _entries.Count) { UiKit.Slot(x, y, Cell, false, false, null, true); continue; }
+                if (Pointer.Hover(x, y, Cell, Cell) || Pointer.Click(x, y, Cell, Cell)) _selected = index;
                 var entry = _entries[index];
                 UiKit.Slot(x, y, Cell, index == _selected, false, RarityInfo.Color(entry.Rarity), false);
                 ItemGlyphs.Icon(entry.Icon, entry.Category, x + 8f, y + 8f, Cell - 16f, UiTheme.Text);
@@ -161,6 +162,6 @@ namespace UltimoRefugio.Bag
         }
 
         private static bool Pressed(GTA.Control control) =>
-            Function.Call<bool>(Hash.IS_DISABLED_CONTROL_JUST_PRESSED, 0, (int)control);
+            UltimoRefugio.Ui.Pointer.JustPressed(control);
     }
 }
