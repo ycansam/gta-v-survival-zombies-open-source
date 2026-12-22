@@ -25,6 +25,7 @@ namespace UltimoRefugio.Enterables
         private readonly EnterableLoot _loot;
         private readonly HouseScanner _scanner = new HouseScanner();
         private readonly EmergencyExit _emergency = new EmergencyExit();
+        private readonly DoorRelocator _doors;
         private readonly Action _moved;
         private List<EnterableSite> _close = new List<EnterableSite>();
         private int _nextDirect;
@@ -34,7 +35,10 @@ namespace UltimoRefugio.Enterables
         public EnterableSystem(string interiorsCsv, WorldItems items, InteriorPopulation population, Action moved)
         {
             _catalog = new EnterableCatalog(interiorsCsv);
-            _transit = new EnterableTransit(_ipls);
+            string folder = System.IO.Path.GetDirectoryName(interiorsCsv) ?? "";
+            _transit = new EnterableTransit(_ipls, new EnterableRooms(folder));
+            _doors = new DoorRelocator(folder);
+            _doors.Apply(_catalog.All);
             _loot = new EnterableLoot(items, population);
             _moved = moved;
         }
@@ -90,6 +94,7 @@ namespace UltimoRefugio.Enterables
             _blips.Update(at, _catalog, _state);
             _ipls.Update(at, _catalog, null);
             _loot.Pump(EnterableSettings.LootPerStep);
+            _doors.Update(at, _catalog.All);
             _close = _catalog.All.Where(s => !s.Direct && s.Door.DistanceTo2D(at) < EnterableSettings.MarkerRadius + 10f).ToList();
             foreach (var site in _close.Where(s => s.DoorNeedsGround || float.IsNaN(s.Door.Z)))
                 if (Spawn.Ground(new Vector3(site.Door.X, site.Door.Y, at.Z), out var ground)) { site.Door = ground; site.DoorNeedsGround = false; }

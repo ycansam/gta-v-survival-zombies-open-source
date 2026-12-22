@@ -19,7 +19,9 @@ namespace UltimoRefugio.Enterables
         private float _heading;
         private int _pinned;
 
-        public EnterableTransit(IplLoader ipls) => _ipls = ipls;
+        private readonly EnterableRooms _rooms;
+
+        public EnterableTransit(IplLoader ipls, EnterableRooms rooms) { _ipls = ipls; _rooms = rooms; }
 
         public bool Enter(Ped player, EnterableSite site, EnterableState state)
         {
@@ -87,16 +89,24 @@ namespace UltimoRefugio.Enterables
             _ipls.Require(def);
             Script.Wait(250);
             // El centro del IPL no siempre cae a la altura de un interior: se prueban alturas cercanas.
+            var tries = _rooms.FloorPoints(def);
+            int rooms = tries.Count;
             foreach (float dz in new[] { 0f, -3f, 3f, -6f, 6f, -9f, 9f, -12f, 12f })
+                tries.Add(def.Center + new Vector3(0f, 0f, dz));
+            for (int i = 0; i < tries.Count; i++)
             {
-                var at = def.Center + new Vector3(0f, 0f, dz);
+                var at = tries[i];
                 int interior = Indoors.At(at);
                 if (interior == 0) continue;
                 Function.Call(Hash.PIN_INTERIOR_IN_MEMORY, interior);
                 _pinned = interior;
                 int give = Game.GameTime + EnterableSettings.LoadMs;
                 while (Game.GameTime < give && !Function.Call<bool>(Hash.IS_INTERIOR_READY, interior)) Script.Wait(50);
-                if (Settle(player, at)) return true;
+                if (Settle(player, at))
+                {
+                    if (i < rooms) Diagnostics.StuckLog.Trace($"[sitios] suelo de habitacion id={def.Id} en ({at.X:0},{at.Y:0},{at.Z:0})");
+                    return true;
+                }
                 Unpin();
             }
             return false;
