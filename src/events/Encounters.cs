@@ -83,7 +83,7 @@ namespace UltimoRefugio.Events
             if (!Pools.PedRoom) return null;
             if (!Spawn.Road(Spawn.Around(player.Position, 160f, 240f), out var road, out float heading)) return null;
             if (!Spawn.Unseen(road, player.Position, 140f, 220f)) return null;
-            if (Smart && Spawn.Next(0, 100) < BanditSettings.BanditShare)
+            if (Smart && Spawn.Next(0, 100) < System.Math.Min(BanditSettings.BanditShareCap, BanditSettings.BanditShare))
             {
                 int room = BanditSettings.MaxBanditPeds - _active.Where(e => e.Hostile).Sum(e => e.Alive.Count());
                 int cars = BanditSettings.MaxBanditVehicles - _active.Where(e => e.Hostile).Sum(e => e.Vehicles.Count);
@@ -119,7 +119,7 @@ namespace UltimoRefugio.Events
             var crew = Seated(car, 1, () => Bandit(road));
             if (crew.Count == 0) return Discard(car);
             Function.Call(Hash.TASK_VEHICLE_CHASE, crew[0], player);
-            Notification.Show("¡Bandidos! Vienen en coche a por ti.");
+            if (BanditSettings.Warnings) Notification.Show("¡Bandidos! Vienen en coche a por ti.");
             var raid = new Encounter(true, crew, car, BlipColor.Red, "Bandidos");
             for (int seat = 0; seat < size - 1; seat++)
             {
@@ -144,7 +144,7 @@ namespace UltimoRefugio.Events
             var crew = Group(road, 1, Bandit);
             if (crew.Count == 0) return null;
             crew[0].Task.FightAgainst(player);
-            Notification.Show("Cuidado: bandidos armados cerca.");
+            if (BanditSettings.Warnings) Notification.Show("Cuidado: bandidos armados cerca.");
             var ambush = new Encounter(true, crew, null, BlipColor.Red, "Bandidos");
             for (int i = 1; i < size; i++)
                 ambush.Enqueue(() =>

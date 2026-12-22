@@ -55,7 +55,7 @@ namespace UltimoRefugio.Events.Bandits
             var group = Build(crew, null, rarity, false);
             for (int i = 1; i < size; i++)
                 group.Enqueue(() => Place(road, rarity, false));
-            Notification.Show($"Cuidado: banda armada ({BanditSettings.RarityNames[rarity]}) cerca.");
+            if (BanditSettings.Warnings) Notification.Show($"Cuidado: banda armada ({BanditSettings.RarityNames[rarity]}) cerca.");
             return group;
         }
 
@@ -100,7 +100,7 @@ namespace UltimoRefugio.Events.Bandits
                 });
             }
             if (!group.Patrol) Function.Call(Hash.TASK_VEHICLE_CHASE, crew[0], player);
-            Notification.Show(group.Patrol ? $"Se oyen motores: banda armada ({BanditSettings.RarityNames[rarity]}) patrulla la zona."
+            if (BanditSettings.Warnings) Notification.Show(group.Patrol ? $"Se oyen motores: banda armada ({BanditSettings.RarityNames[rarity]}) patrulla la zona."
                 : $"¡Bandidos ({BanditSettings.RarityNames[rarity]})! Vienen en coche a por ti.");
             return group;
         }

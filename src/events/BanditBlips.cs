@@ -22,8 +22,8 @@ namespace UltimoRefugio.Events
             {
                 if (_blips.TryGetValue(ped.Handle, out var have) && have != null && have.Exists()) continue;
                 var blip = ped.AddBlip();
-                blip.Sprite = BlipSprite.Enemy;
-                blip.Color = BlipColor.Red;
+                blip.Sprite = UltimoRefugio.Config.BanditSettings.MarkSprite;
+                blip.Color = UltimoRefugio.Config.BanditSettings.MarkColor;
                 blip.Scale = 0.6f;
                 blip.Name = "Bandido";
                 blip.IsShortRange = true;

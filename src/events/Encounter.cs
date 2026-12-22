@@ -24,7 +24,7 @@ namespace UltimoRefugio.Events
             Vehicle = vehicle;
             if (vehicle != null) Vehicles.Add(vehicle);
             _blip = (vehicle != null ? (Entity)vehicle : crew[0]).AddBlip();
-            _blip.Color = colour;
+            _blip.Color = hostile ? BanditSettings.MarkColor : colour;
             _blip.Name = name;
         }
 
