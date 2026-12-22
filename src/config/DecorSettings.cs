@@ -3,12 +3,12 @@ namespace UltimoRefugio.Config
     /// <summary>Ajustes del decorado post-apocalíptico (flora, escombros, edificios): se regenera, no se guarda.</summary>
     internal static class DecorSettings
     {
-        public const float Cell = 100f, Show = 280f, Forget = 340f, ShowGrass = 210f, ShowTree = 300f, ShowRubble = 300f;
+        public const float Cell = 100f, Show = 280f, Forget = 340f, ShowGrass = 210f, ShowTree = 800f, ShowRubble = 300f;
         /// <summary>Hasta dónde llegan las sombras en cascada (multiplicador sobre el valor del juego).</summary>
         public const float ShadowReach = 3.5f;
         // MaxProps es el tope GLOBAL del decorado (praderas incluidas); MeadowCap y TreeCap son sublímites dentro de él.
         // 1200 + el resto del mundo (~350-500) queda bajo DecorCeiling (1700) y este bajo PropBudget (1900); el juego cae con ~2300.
-        public const int MaxProps = 350, MaxPerCell = 35, MaxPerBuilding = 14, CreatesPerFrame = 2, DeletesPerFrame = 30, MeadowPerCell = 50, MeadowCap = 150, TreeCap = 50;
+        public const int MaxProps = 1000, MaxPerCell = 110, MaxPerBuilding = 14, CreatesPerFrame = 5, DeletesPerFrame = 30, MeadowPerCell = 170, MeadowCap = 1250, TreeCap = 170;
         /// <summary>El decorado deja de crear al llegar aquí (objetos del mundo): deja 200 de margen al resto de sistemas bajo PropBudget.</summary>
         public const int DecorCeiling = UltimoRefugio.Spawning.PropBudget.Limit - 200;
         /// <summary>Tiempo máximo del decorado por fotograma (crear incluido).</summary>
@@ -16,7 +16,7 @@ namespace UltimoRefugio.Config
 
         // Distancia a la que el juego deja de dibujar cada tipo. Corta a propósito: con distancias largas, al girar la cámara
         // entraban cientos de piezas a resolución completa a la vez y el juego se cerraba.
-        public const int LodGrass = 100, LodBush = 150, LodTree = 250, LodRubble = 250, LodGrime = 220;
+        public const int LodGrass = 130, LodBush = 300, LodTree = 800, LodRubble = 250, LodGrime = 220;
 
         /// <summary>Hasta dónde se dibuja cada tipo: más allá una pieza no se ve, así que no se crea ni gasta objetos.</summary>
         public static int Lod(UltimoRefugio.Decor.DecorKind kind)
