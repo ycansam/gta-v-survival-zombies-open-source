@@ -105,6 +105,7 @@ namespace UltimoRefugio
         private readonly Chatter _chatter = new Chatter();
         private readonly Interiors.Entrances _entrances;
         private Enterables.EnterableSystem _enterables;
+        private Interiors.Registry.InteriorWatch _interiorWatch;
         private Interiors.InteriorPopulation _indoorHorde;
         private readonly Strongholds _strongholds;
         private readonly Closet _closet = new Closet();
@@ -198,6 +199,7 @@ namespace UltimoRefugio
                 $"[objetos] en el suelo {_worldItems.Count} (con prop {_worldItems.Live}) · armas {_worldWeapons.Count} · {_worldItems.RarityCounts}",
                 $"[botín] celdas visitadas {_areaLoot.Cells} · búnkeres abiertos {_bunkers.Opened}/{Config.BunkerSites.All.Length}",
                 _enterables == null ? "[sitios] no iniciado" : _enterables.Summary,
+                _interiorWatch == null ? "[interior] no iniciado" : _interiorWatch.Summary,
                 $"[mochila] {_inventory.Slots.Weight:0.#}/{_inventory.Slots.MaxWeight:0.#} kg · valor {_inventory.Wealth}",
                 $"[gasolineras] conocidas {_fuel.Stations.All.Count} · quedan " + string.Join("/", _fuel.Stations.All.Take(6).Select(s => (int)s.Stock))
                     + $" l · tramo de reposición {Vehicles.GasStations.CurrentSlot()}",
@@ -213,6 +215,9 @@ namespace UltimoRefugio
                 _atmosphere.Jump();
             }, () => _atmosphere.Jump());
             _enterables = new Enterables.EnterableSystem(System.IO.Path.Combine(soundFolder, "interiores.csv"), _worldItems, _indoorHorde, () => _atmosphere.Jump());
+            _interiorWatch = new Interiors.Registry.InteriorWatch(new Interiors.Registry.InteriorProbe(),
+                new Interiors.Registry.MloRegistry(soundFolder), new Interiors.Registry.DiscoveredFile(soundFolder));
+            _interiorWatch.Changed += w => Diagnostics.StuckLog.Trace($"[interior] {(w.Inside ? w.Name : "fuera")} tipo={w.Type} regla={w.Rule} hab={w.Room} handle={w.Handle}");
             _spawner = new HordeSpawner(_horde);
             _population = new Population(census, _horde, new Bodies(_models),
                 new CensusFile(System.IO.Path.Combine(world, "poblacion.txt")));
@@ -646,6 +651,7 @@ namespace UltimoRefugio
             _areaLoot.Seed = _forgotten.Seed;
             _areaLoot.Update(player);
             _bunkers.Update(player);
+            if (UltimoRefugio.Diagnostics.Switches.On("botin_interiores")) _interiorWatch.Update(player);
             _enterables.Update(player);
             _refugeServices.Update(player);
             if (UltimoRefugio.Diagnostics.Switches.On("mapas_externos")) _externalMaps.Update(player);
