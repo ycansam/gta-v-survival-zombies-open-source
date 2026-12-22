@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using GTA;
 using GTA.Math;
@@ -16,9 +17,15 @@ namespace UltimoRefugio.Lighting
         private readonly LampScanner _scanner = new LampScanner();
         private readonly InteriorWatch _watch;
         private readonly List<AmbientLamp> _chosen = new List<AmbientLamp>();
-        private int _nextSelect;
+        private readonly LampMap _map;
+        private readonly List<AmbientLamp> _near = new List<AmbientLamp>();
+        private readonly List<int> _mapHits = new List<int>();
+        private readonly HashSet<long> _scannedCells = new HashSet<long>();
+        private AmbientLamp[] _mapLamps;
+        private int _mapSeed, _nextSelect;
+        private static readonly Comparison<AmbientLamp> ByDistance = (a, b) => a.Distance2.CompareTo(b.Distance2);
 
-        public AmbientLighting(InteriorWatch watch) { _watch = watch; }
+        public AmbientLighting(InteriorWatch watch, string folder) { _watch = watch; _map = new LampMap(folder); }
 
         /// <summary>Luces dibujadas este fotograma.</summary>
         public int Drawn { get; private set; }
@@ -47,7 +54,9 @@ namespace UltimoRefugio.Lighting
             float outdoor = OutdoorFactor();
             float reach = inside ? LightingSettings.DrawIndoor : LightingSettings.DrawOutdoor;
             float reach2 = reach * reach;
-            var near = new List<AmbientLamp>();
+            var near = _near;
+            near.Clear();
+            _scannedCells.Clear();
             foreach (var l in _scanner.Cached)
             {
                 bool lampInside = l.Interior != 0;
@@ -57,9 +66,48 @@ namespace UltimoRefugio.Lighting
                 if (l.Distance2 > reach2) continue;
                 l.Resolve(lampInside ? _watch.Type : "calle", seed);
                 if (l.State != LampState.Dead) near.Add(l);
+                if (!lampInside) _scannedCells.Add(DedupeKey(l.Position.X, l.Position.Y));
             }
-            near.Sort((a, b) => a.Distance2.CompareTo(b.Distance2));
+            if (!inside && outdoor > 0f && Diagnostics.Switches.On("luces_mapa")) AddMapLamps(at, seed, near);
+            near.Sort(ByDistance);
             for (int i = 0; i < near.Count && i < LightingSettings.MaxLights; i++) _chosen.Add(near[i]);
+        }
+
+        private static long DedupeKey(float x, float y) { return ((long)(int)Math.Floor(x / LightingSettings.MapDedupe) << 32) ^ (uint)(int)Math.Floor(y / LightingSettings.MapDedupe); }
+
+        /// <summary>Suma las lámparas del mapa dentro del alcance, salvo las que ya halló el escáner a menos de MapDedupe metros.</summary>
+        private void AddMapLamps(Vector3 at, int seed, List<AmbientLamp> near)
+        {
+            _map.EnsureLoading();
+            if (!_map.Ready) return;
+            if (_mapLamps == null || _mapSeed != seed) { _mapLamps = new AmbientLamp[_map.Count]; _mapSeed = seed; }
+            _map.Query(at, LightingSettings.DrawOutdoor, _mapHits);
+            float wall2 = LightingSettings.MapWallReach * LightingSettings.MapWallReach, d2max = LightingSettings.DrawOutdoor * LightingSettings.DrawOutdoor;
+            float cell = LightingSettings.MapDedupe;
+            for (int i = 0; i < _mapHits.Count; i++)
+            {
+                int id = _mapHits[i];
+                var p = _map.PositionOf(id);
+                float dx = p.X - at.X, dy = p.Y - at.Y, dz = p.Z - at.Z, d2 = dx * dx + dy * dy + dz * dz;
+                if (d2 > d2max) continue;
+                LampKind kind = _map.KindOf(id);
+                if (kind == LampKind.Wall && d2 > wall2) continue;
+                if (NearScanned(p.X, p.Y, cell)) continue;
+                var lamp = _mapLamps[id] ?? (_mapLamps[id] = new AmbientLamp(p, kind, 0, seed));
+                lamp.Distance2 = d2;
+                lamp.Resolve("calle", seed);
+                if (lamp.State != LampState.Dead) near.Add(lamp);
+            }
+        }
+
+        private bool NearScanned(float x, float y, float cell)
+        {
+            if (_scannedCells.Count == 0) return false;
+            int cx = (int)Math.Floor(x / cell), cy = (int)Math.Floor(y / cell);
+            for (int dx = -1; dx <= 1; dx++)
+                for (int dy = -1; dy <= 1; dy++)
+                    if (_scannedCells.Contains(((long)(cx + dx) << 32) ^ (uint)(cy + dy))) return true;
+            return false;
         }
 
         /// <summary>0 de día, 1 de noche cerrada, con rampa al atardecer y al amanecer.</summary>
@@ -73,6 +121,6 @@ namespace UltimoRefugio.Lighting
             return 0f;
         }
 
-        public void Reset() { _scanner.Clear(); _chosen.Clear(); }
+        public void Reset() { _scanner.Clear(); _chosen.Clear(); _mapLamps = null; }
     }
 }

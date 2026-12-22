@@ -21,8 +21,13 @@ namespace UltimoRefugio.Config
         public const int GridHalf = 4, QueriesPerFrame = 24, RescanMs = 8000, SelectMs = 400, CacheCap = 1200;
         public const float GridSpacing = 44f, QueryRadius = 32f, RescanMoved = 40f, Forget = 300f;
         /// <summary>Tope de luces dibujadas por fotograma (cada una es un DRAW_LIGHT_WITH_RANGE) y distancia máxima.</summary>
-        public const int MaxLights = 40;
-        public const float DrawOutdoor = 230f, DrawIndoor = 30f;
+        public const int MaxLights = 48;
+        public const float DrawOutdoor = 900f, DrawIndoor = 30f;
+        /// <summary>Lámparas del mapa (data\luces.txt): celda del índice, alcance de las luces de pared y dedupe con las escaneadas.</summary>
+        public const string MapFile = "luces.txt";
+        public const float MapCell = 64f, MapWallReach = 60f, MapDedupe = 3f;
+        /// <summary>Luz lejana: pasada FarFrom el alcance e intensidad crecen con la distancia (punto luminoso) y solo hay apagón o encendido.</summary>
+        public const float FarFrom = 120f, FarRangeDiv = 220f, FarRangeMax = 4f, FarIntensity = 1.5f;
         /// <summary>Zonas oscuras: celdas de ZoneCell metros donde ninguna lámpara funciona.</summary>
         public const float ZoneCell = 45f;
         public const int DarkZonePercent = 14;
