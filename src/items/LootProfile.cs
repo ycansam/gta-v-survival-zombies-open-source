@@ -10,6 +10,7 @@ namespace UltimoRefugio.Items
         Warehouse, Other,
         CarCivil, CarAmbulance, CarPolice, CarMilitary, Truck, CarIndustrial,
         Infected, Soldier, CarTrunk,
+        FireStation, Bar, Motel, Government, Abandoned,
     }
 
     /// <summary>Qué categorías salen en un tipo de lugar y cuánto pesa cada una (datos puros).</summary>
@@ -40,6 +41,11 @@ namespace UltimoRefugio.Items
                 [LootPlace.CarMilitary] = new[] { (Ammo, 35f), (Weapon, 15f), (Clothing, 15f), (Attachment, 10f), (Food, 15f), (Special, 5f), (Medicine, 5f), (Backpack, 8f) },
                 [LootPlace.Truck] = new[] { (Food, 20f), (Drink, 15f), (Building, 15f), (Scrap, 15f), (Mechanical, 15f), (Fuel, 10f), (Tool, 10f) },
                 [LootPlace.CarTrunk] = new[] { (Mechanical, 30f), (Scrap, 20f), (Tool, 15f), (Fuel, 10f), (Electronic, 8f), (Food, 7f), (Drink, 5f), (Backpack, 10f) },
+                [LootPlace.FireStation] = new[] { (Tool, 25f), (Medicine, 25f), (Clothing, 20f), (Drink, 15f), (Gear, 10f), (Mechanical, 5f) },
+                [LootPlace.Bar] = new[] { (Drink, 45f), (Food, 25f), (Scrap, 10f), (Gear, 10f), (Medicine, 5f), (Electronic, 5f) },
+                [LootPlace.Motel] = new[] { (Clothing, 25f), (Food, 25f), (Drink, 15f), (Medicine, 15f), (Gear, 10f), (Backpack, 10f) },
+                [LootPlace.Government] = new[] { (Electronic, 35f), (Gear, 15f), (Scrap, 10f), (Drink, 10f), (Weapon, 8f), (Ammo, 8f), (Food, 5f), (Special, 2f) },
+                [LootPlace.Abandoned] = new[] { (Scrap, 30f), (Food, 15f), (Clothing, 15f), (Drink, 10f), (Gear, 10f), (Tool, 10f), (Medicine, 5f), (Electronic, 5f) },
                 [LootPlace.CarIndustrial] = new[] { (Tool, 30f), (Mechanical, 30f), (Scrap, 20f), (Building, 15f), (Fuel, 5f) },
             };
 

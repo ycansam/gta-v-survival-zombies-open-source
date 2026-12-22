@@ -11,6 +11,8 @@ namespace UltimoRefugio.Interiors.Loot
     {
         public int Index, Room, Seed, Attempts;
         public ItemStack Stack;
+        /// <summary>Si no es 0, el objeto es esta arma (sin <see cref="Stack"/>) y va por la ruta de armas.</summary>
+        public uint Weapon;
         public bool Furniture;
     }
 
@@ -20,6 +22,13 @@ namespace UltimoRefugio.Interiors.Loot
         private readonly Func<int> _seed;
 
         public InteriorLootPlan(Func<int> seed) => _seed = seed;
+
+        /// <summary>Algunas viviendas, almacenes y otros están abandonados (10 % según la partida y la clave): perfil pobre.</summary>
+        public InteriorLootRule Adjust(string type, string key, InteriorLootRule rule)
+        {
+            if (type == null || Array.IndexOf(InteriorLootSettings.AbandonedTypes, type) < 0) return rule;
+            return Math.Abs((long)Mix(key, -1)) % 100 < InteriorLootSettings.AbandonedShare * 100f ? InteriorLootSettings.Abandoned : rule;
+        }
 
         public List<PlannedItem> Build(string key, int cycle, InteriorLootRule rule, IList<int> rooms)
         {
@@ -32,10 +41,11 @@ namespace UltimoRefugio.Interiors.Loot
             int count = Math.Min(InteriorLootSettings.MaxPerInterior, (int)Math.Round(span * InteriorLootSettings.Amount * InteriorLootSettings.Difficulty));
             for (int i = 0; i < count; i++)
             {
-                var stack = roller.Roll(rule.Place, rule.Quality) ?? roller.Roll(LootPlace.Other, rule.Quality);
+                float quality = rule.Place == LootPlace.Abandoned && random.NextDouble() < InteriorLootSettings.AbandonedGoodRoll ? 1f : rule.Quality;
+                var stack = roller.Roll(rule.Place, quality, out uint weapon);
                 bool furniture = random.NextDouble() < InteriorLootSettings.FurnitureShare;
-                if (stack == null) continue;
-                plan.Add(new PlannedItem { Index = i, Stack = stack, Furniture = furniture, Room = rooms[i % rooms.Count], Seed = unchecked(mix + i * 7919) });
+                if (stack == null && weapon == 0) continue;
+                plan.Add(new PlannedItem { Index = i, Stack = stack, Weapon = weapon, Furniture = furniture, Room = rooms[i % rooms.Count], Seed = unchecked(mix + i * 7919) });
             }
             return plan;
         }

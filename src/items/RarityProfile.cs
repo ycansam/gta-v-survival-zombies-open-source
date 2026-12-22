@@ -21,6 +21,11 @@ namespace UltimoRefugio.Items
             [LootPlace.Warehouse] = new[] { 1.1f, 1.2f, 1.2f, 1.0f, 0.6f },
             [LootPlace.Home] = new[] { 1.4f, 1.2f, 0.7f, 0.4f, 0.2f },
             [LootPlace.Office] = new[] { 1.0f, 1.2f, 1.2f, 1.2f, 0.8f },
+            [LootPlace.FireStation] = new[] { 1.0f, 1.3f, 1.3f, 0.8f, 0.4f },
+            [LootPlace.Bar] = new[] { 1.4f, 1.2f, 0.7f, 0.3f, 0.1f },
+            [LootPlace.Motel] = new[] { 1.4f, 1.2f, 0.7f, 0.4f, 0.2f },
+            [LootPlace.Government] = new[] { 0.8f, 1.1f, 1.4f, 1.4f, 1.0f },
+            [LootPlace.Abandoned] = new[] { 2.0f, 1.0f, 0.4f, 0.1f, 0.05f },
             [LootPlace.Other] = new[] { 1.2f, 1.0f, 0.9f, 0.7f, 0.5f },
         };
 

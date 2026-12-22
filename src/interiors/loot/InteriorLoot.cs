@@ -7,6 +7,7 @@ using UltimoRefugio.Config;
 using UltimoRefugio.Interiors.Registry;
 using UltimoRefugio.Items;
 using UltimoRefugio.Spawning;
+using UltimoRefugio.Weapons;
 
 namespace UltimoRefugio.Interiors.Loot
 {
@@ -20,6 +21,7 @@ namespace UltimoRefugio.Interiors.Loot
         public const string TagPrefix = "il|";
 
         private readonly WorldItems _items;
+        private readonly WorldWeapons _weapons;
         private readonly InteriorWatch _watch;
         private readonly InteriorLootState _state;
         private readonly SpotFinder _finder;
@@ -34,10 +36,11 @@ namespace UltimoRefugio.Interiors.Loot
         private bool _armed;
         private int _readyAt, _nextStep;
 
-        public InteriorLoot(WorldItems items, InteriorWatch watch, InteriorLootState state, SpotFinder finder,
+        public InteriorLoot(WorldItems items, WorldWeapons weapons, InteriorWatch watch, InteriorLootState state, SpotFinder finder,
             InteriorLootPlan planner, Func<string> siteId, Func<bool> inRefuge)
         {
             _items = items;
+            _weapons = weapons;
             _watch = watch;
             _state = state;
             _finder = finder;
@@ -83,10 +86,10 @@ namespace UltimoRefugio.Interiors.Loot
 
         private void Begin()
         {
-            InteriorLootRule rule = InteriorLootSettings.For(_watch.Type);
             string site = _siteId();
             _key = Sanitize(site != null ? "s_" + site : string.Format(System.Globalization.CultureInfo.InvariantCulture,
                 "{0}_{1:0}_{2:0}_{3:0}", _watch.Hash, _watch.Position.X, _watch.Position.Y, _watch.Position.Z));
+            InteriorLootRule rule = _planner.Adjust(_watch.Type, _key, InteriorLootSettings.For(_watch.Type));
             _shape = _finder.Shape(_watch.Hash);
             var rooms = _shape == null ? new List<int>() : _shape.Rooms.Where(r => r.Index > 0).Select(r => r.Index).ToList();
             if (rooms.Count == 0) rooms.Add(_watch.Room);
@@ -103,7 +106,13 @@ namespace UltimoRefugio.Interiors.Loot
             for (int c = 0; c < InteriorLootSettings.CandidatesPerStep; c++)
             {
                 if (!_finder.TryFind(_watch.Handle, _shape, item, random, player.Position, _placed, out Vector3 spot)) continue;
-                _items.DropTagged(item.Stack, spot, TagPrefix + _key + "|" + item.Index, true);
+                if (item.Weapon != 0)
+                {
+                    // Un arma suelta ya no lleva etiqueta: se marca como cogida al crearla (WorldWeapons la guarda).
+                    _weapons.DropAt(new WeaponData { Id = item.Weapon, Ammo = WeaponLoot.Ammo(random.NextDouble) }, spot + new Vector3(0f, 0f, 0.1f));
+                    _state.MarkTaken(_key, item.Index);
+                }
+                else _items.DropTagged(item.Stack, spot, TagPrefix + _key + "|" + item.Index, true);
                 _placed.Add(spot);
                 _pending.Dequeue();
                 return;

@@ -15,9 +15,18 @@ namespace UltimoRefugio.Items
         /// <paramref name="quality"/> va de 0 (ruinas) a 1 (instalación bien guardada): sube la parte de
         /// los objetos raros sin quitar nunca los comunes. Devuelve nulo si el lugar no tiene nada que dar.
         /// </summary>
-        public ItemStack Roll(LootPlace place, float quality)
+        public ItemStack Roll(LootPlace place, float quality) => Roll(place, quality, out _);
+
+        /// <summary>Igual que <see cref="Roll(LootPlace, float)"/>; si sale un arma, la devuelve en <paramref name="weapon"/> (y el objeto es nulo).</summary>
+        public ItemStack Roll(LootPlace place, float quality, out uint weapon)
         {
+            weapon = 0;
             var category = Pick(LootProfile.For(place).Select(p => (p.Category, p.Weight)).ToList(), c => c.Weight).Category;
+            if (category == ItemCategory.Weapon)
+            {
+                weapon = WeaponLoot.Pick(place, _random);
+                return null;
+            }
             var candidates = ItemCatalog.Items.Where(d => d.Category == category).ToList();
             if (candidates.Count == 0) return null;
             float boost = Math.Max(0f, Math.Min(1f, quality));

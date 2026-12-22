@@ -12,6 +12,7 @@ namespace UltimoRefugio.Items
         {
             // Comida y bebida
             new ItemDef("food_can", "Lata de comida", Food, Common, 0.4f, 8, 2),
+            new ItemDef("snack", "Aperitivo", Food, Common, 0.1f, 12, 1),
             new ItemDef("food_bar", "Barrita energética", Food, Common, 0.1f, 12, 1),
             new ItemDef("food_meal", "Ración militar", Food, Uncommon, 0.5f, 6, 4),
             new ItemDef("water_bottle", "Botella de agua", Drink, Common, 0.5f, 8, 2),
@@ -21,6 +22,9 @@ namespace UltimoRefugio.Items
             new ItemDef("painkillers", "Analgésicos", Medicine, Uncommon, 0.05f, 10, 4),
             new ItemDef("medkit", "Botiquín", Medicine, Rare, 0.8f, 3, 12),
             new ItemDef("antibiotics", "Antibióticos", Medicine, Epic, 0.1f, 5, 25),
+            new ItemDef("antiseptic", "Antiséptico", Medicine, Uncommon, 0.1f, 6, 6),
+            new ItemDef("saline", "Suero fisiológico", Medicine, Uncommon, 0.5f, 4, 7),
+            new ItemDef("surgical_kit", "Kit quirúrgico", Medicine, Rare, 0.6f, 2, 16),
             // Combustible, herramientas y materiales
             new ItemDef("fuel_can", "Bidón de gasolina", Fuel, Uncommon, 4f, 1, 10),
             new ItemDef("tools", "Caja de herramientas", Tool, Common, 3f, 1, 8),
@@ -35,12 +39,14 @@ namespace UltimoRefugio.Items
             new ItemDef("fan_belt", "Correa del motor", Mechanical, Rare, 0.3f, 3, 12),
             new ItemDef("car_battery", "Batería", Mechanical, Rare, 6f, 1, 18),
             new ItemDef("tyre", "Neumático", Mechanical, Uncommon, 7f, 1, 8),
+            new ItemDef("batteries", "Pilas", Electronic, Common, 0.1f, 12, 3),
             new ItemDef("wires", "Cables", Electronic, Common, 0.2f, 10, 2),
             new ItemDef("duct_tape", "Cinta americana", Tool, Common, 0.15f, 5, 2),
             new ItemDef("bolts", "Tornillería", Scrap, Common, 0.05f, 30, 1),
             new ItemDef("metal_sheet", "Chapa", Scrap, Common, 1.2f, 6, 2),
             new ItemDef("radio", "Radio", Electronic, Rare, 1f, 1, 15),
             new ItemDef("flashlight", "Linterna", Gear, Common, 0.3f, 1, 4),
+            new ItemDef("handcuffs", "Esposas", Gear, Uncommon, 0.3f, 2, 6),
             new ItemDef("lighter", "Mechero", Gear, Common, 0.05f, 5, 1),
             // Munición por calibre
             new ItemDef("ammo_pistol", "Munición de pistola", Ammo, Common, 0.01f, 120, 1),
