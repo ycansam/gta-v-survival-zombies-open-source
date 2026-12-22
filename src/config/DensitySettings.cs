@@ -43,8 +43,8 @@ namespace UltimoRefugio.Config
         /// <summary>Factor sobre todos los cupos (+20 % de infectados en todas partes).</summary>
         public const float Multiplier = 1.2f;
 
-        /// <summary>Reducción única de la población total de infectados (-25 %); afecta a cupos y grupos, y solo se aplica aquí.</summary>
-        public const float ZombieReduction = 0.75f;
+        /// <summary>Reducción única de la población total de infectados (-25 % y otro -20 % después: 0,75 x 0,80 = 0,60); afecta a cupos y grupos, y solo se aplica aquí.</summary>
+        public const float ZombieReduction = 0.60f;
 
         /// <summary>Factor global sobre los cupos de infectados normales (-20 % base, más la reducción), de día y de noche por igual.</summary>
         public const float ZombieCountScale = 0.80f * ZombieReduction;
