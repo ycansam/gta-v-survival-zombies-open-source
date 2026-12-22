@@ -32,11 +32,21 @@ namespace UltimoRefugio.Config
             }
         }
 
+        /// <summary>
+        /// Caos de autopista: por cada celda de 100 m con autopista se intentan ChaosWrecks coches/camiones/motos destrozados (vehículos reales,
+        /// ScenicCars) y ChaosProps objetos de accidente (conos, barreras, neumáticos, cajas); ChaosIntensity los multiplica.
+        /// ChaosCap limita las piezas por celda y ChaosLiveCap las vivas de toda la capa (dentro de MaxProps).
+        /// </summary>
+        public const int ChaosWrecks = 7, ChaosProps = 14, ChaosCap = 40, ChaosLiveCap = 140;
+        public const float ChaosIntensity = 1f;
+
+        public static bool Chaos = true;
+
         public static bool Flora = true, Rubble = true, Buildings = true, RoadGrowth = true, Trees = true, Vines = true, Meadows = true;
 
         private static int _step;
 
-        /// <summary>Apaga familias del decorado desde interruptores.txt (d_flora, d_escombros, d_edificios, d_calle, d_arboles, d_lianas, d_pradera) para bisecar cierres.</summary>
+        /// <summary>Apaga familias del decorado desde interruptores.txt (d_flora, d_escombros, d_edificios, d_calle, d_arboles, d_lianas, d_pradera, autopista_caos) para bisecar cierres.</summary>
         public static void ApplySwitches()
         {
             Flora = UltimoRefugio.Diagnostics.Switches.On("d_flora");
@@ -46,6 +56,7 @@ namespace UltimoRefugio.Config
             Trees = UltimoRefugio.Diagnostics.Switches.On("d_arboles");
             Vines = UltimoRefugio.Diagnostics.Switches.On("d_lianas");
             Meadows = UltimoRefugio.Diagnostics.Switches.On("d_pradera");
+            Chaos = UltimoRefugio.Diagnostics.Switches.On("autopista_caos");
         }
 
         /// <summary>Todo, Sin flora, Sin escombros, Sin edificios, Nada, Sin hierba en calles, Sin arboles grandes, Sin praderas.</summary>

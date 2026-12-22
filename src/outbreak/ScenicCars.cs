@@ -18,7 +18,7 @@ namespace UltimoRefugio.Scenario
     {
         public const float Reach = 450f;
         private const float Load = 110f, Unload = 150f, GridCell = 1.5f;
-        private const int MaxLive = 40, MaxEntries = 700, MaxTries = 5, TickMs = 400, MaxSpent = 3000;
+        private const int MaxLive = 60, MaxEntries = 1400, MaxTries = 5, TickMs = 400, MaxSpent = 3000;
 
         private sealed class Entry
         {
