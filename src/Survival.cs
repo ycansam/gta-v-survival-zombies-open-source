@@ -217,6 +217,7 @@ namespace UltimoRefugio
             _enterables = new Enterables.EnterableSystem(System.IO.Path.Combine(soundFolder, "interiores.csv"), _worldItems, _indoorHorde, () => _atmosphere.Jump());
             _interiorWatch = new Interiors.Registry.InteriorWatch(new Interiors.Registry.InteriorProbe(),
                 new Interiors.Registry.MloRegistry(soundFolder), new Interiors.Registry.DiscoveredFile(soundFolder));
+            _ambientLighting = new Lighting.AmbientLighting(_interiorWatch);
             _interiorWatch.Changed += w => Diagnostics.StuckLog.Trace($"[interior] {(w.Inside ? w.Name : "fuera")} tipo={w.Type} regla={w.Rule} hab={w.Room} handle={w.Handle}");
             _spawner = new HordeSpawner(_horde);
             _population = new Population(census, _horde, new Bodies(_models),
@@ -440,10 +441,13 @@ namespace UltimoRefugio
             }
             int camps = CampLights.Draw(player, _walls.Enclosures, LitPoints()) + SettlementLights.Draw(player, _blockades.Sites);
             int docks = _dockPosts.DrawLights();
+            if (_ambientLighting != null)
+                _ambientLighting.Frame(player, _forgotten.Seed, UltimoRefugio.Diagnostics.Switches.On("iluminacion_dinamica")
+                    && !_loading.Loading && !Screen.IsFadedOut && !Screen.IsFadingOut && !UltimoRefugio.Ui.UiModal.Active);
             if (Game.GameTime >= _nextLightLog)
             {
                 _nextLightLog = Game.GameTime + 60000;
-                Diagnostics.StuckLog.Add(player.Position, $"luces: dibujadas={camps} muelles={docks} hora={World.CurrentTimeOfDay.Hours} recintos={_walls.Enclosures.Count()} refugio={_refuge.Position.HasValue} campamentos de refugiados={_refugees.Centers.Count()}");
+                Diagnostics.StuckLog.Add(player.Position, $"luces: dibujadas={camps} muelles={docks} ambientales={_ambientLighting?.Drawn ?? 0}/{_ambientLighting?.Known ?? 0} hora={World.CurrentTimeOfDay.Hours} recintos={_walls.Enclosures.Count()} refugio={_refuge.Position.HasValue} campamentos de refugiados={_refugees.Centers.Count()}");
             }
             Convoys.StopCounter.Draw(player, _traffic.All);
             _freeze.Update(player, _loading.Loading, !Screen.IsFadedOut && !Screen.IsFadingIn, _horde.Members.Select(m => m.Ped));
@@ -465,6 +469,7 @@ namespace UltimoRefugio
         }
 
         private int _nextLightLog;
+        private Lighting.AmbientLighting _ambientLighting;
         private bool _decorSwitched;
         private readonly Infected.RunOver _runOver = new Infected.RunOver();
         private readonly Survivors.Defenders _defenders = new Survivors.Defenders();

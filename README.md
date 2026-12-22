@@ -20,6 +20,7 @@ Mod de supervivencia zombi para el modo historia de GTA V Legacy, inspirado en e
 | `src/audio/` | Voces de cada infectado (NAudio) |
 | `src/infected/` | Infectados, horda y ruido |
 | `src/outbreak/` | Fin de la civilización, ambiente, zonas y barricadas |
+| `src/lighting/` | Iluminación ambiental dinámica: farolas y lámparas reales con estado (buena, averiada, muerta); ajustes en `config/LightingSettings.cs`, interruptor `iluminacion_dinamica` |
 | `src/survivors/` | Bandos, puestos, comunidad y compañeros |
 | `src/companion/dog/` | Perro compañero (sigue, muerde infectados, invulnerable); ver `docs/sistemas/perro/CLAUDE.md` |
 | `src/events/` | Nidos, socorros y asaltos |
