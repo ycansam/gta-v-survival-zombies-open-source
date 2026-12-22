@@ -43,10 +43,13 @@ namespace UltimoRefugio.Enterables
             }
         }
 
-        /// <summary>Interiores sin puerta propia que sirven de destino a otras puertas del mismo tipo.</summary>
+        /// <summary>
+        /// Interiores sin puerta propia que sirven de destino a otras puertas del mismo tipo. Los que tienen puerta propia
+        /// (apartamentos, mansiones) solo se entran por ella: no se asignan a casas halladas en otra zona.
+        /// </summary>
         public static InteriorDef Shell(string type, int hash)
         {
-            var pool = All.Where(d => d.Playable && d.Type == type).ToList();
+            var pool = All.Where(d => d.Playable && d.Type == type && !d.Door.HasValue).ToList();
             return pool.Count == 0 ? Story[Math.Abs(hash) % Story.Length] : pool[Math.Abs(hash) % pool.Count];
         }
 

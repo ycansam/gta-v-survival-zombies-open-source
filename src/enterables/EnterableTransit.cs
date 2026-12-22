@@ -40,10 +40,15 @@ namespace UltimoRefugio.Enterables
             return ok;
         }
 
-        public void Exit(Ped player, EnterableState state, Action left)
+        // Último recurso si no hay vuelta, puerta ni calle cargada (plaza Legion).
+        private static readonly Vector3 Fallback = new Vector3(195f, -934f, 30.7f);
+
+        /// <summary>Saca al jugador del interior: vuelta guardada, si no la puerta del sitio, si no calle o suelo cercano. Nunca lo deja dentro.</summary>
+        public bool Exit(Ped player, EnterableState state, Action left, Vector3 door)
         {
             var to = state.Back;
-            if (to == Vector3.Zero && !Spawn.Road(player.Position, out to, out _heading)) return;
+            if (to == Vector3.Zero && !float.IsNaN(door.Z) && door != Vector3.Zero) to = door;
+            if (to == Vector3.Zero && !Spawn.Road(player.Position, out to, out _heading) && !Spawn.Ground(player.Position, out to)) to = Fallback;
             Screen.FadeOut(EnterableSettings.FadeMs);
             Script.Wait(EnterableSettings.FadeMs);
             Unpin();
@@ -52,6 +57,7 @@ namespace UltimoRefugio.Enterables
             left();
             Script.Wait(300);
             Screen.FadeIn(EnterableSettings.FadeMs);
+            return true;
         }
 
         public void Unpin()

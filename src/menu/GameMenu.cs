@@ -5,7 +5,7 @@ using GTA.Native;
 
 namespace UltimoRefugio.Menus
 {
-    internal enum MenuChoice { None, Save, Load, Customize, NewGame, Bag, PersonalCar, DogToRefuge, Help }
+    internal enum MenuChoice { None, Save, Load, Customize, NewGame, Bag, PersonalCar, DogToRefuge, LeaveInterior, Help }
 
     /// <summary>Menú de partida (cruceta arriba o H): acciones, confirmaciones y ayuda de controles.</summary>
     internal sealed class GameMenu

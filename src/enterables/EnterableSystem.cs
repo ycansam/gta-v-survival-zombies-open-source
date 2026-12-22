@@ -24,6 +24,7 @@ namespace UltimoRefugio.Enterables
         private readonly EnterableTransit _transit;
         private readonly EnterableLoot _loot;
         private readonly HouseScanner _scanner = new HouseScanner();
+        private readonly EmergencyExit _emergency = new EmergencyExit();
         private readonly Action _moved;
         private List<EnterableSite> _close = new List<EnterableSite>();
         private int _nextDirect;
@@ -112,7 +113,8 @@ namespace UltimoRefugio.Enterables
         /// <summary>Cada fotograma: la flecha sobre las puertas cercanas.</summary>
         public void Draw(Ped player)
         {
-            if (!On || _state.Current != null) return;
+            if (!On) return;
+            if (_state.Current != null) { DrawEmergency(player); return; }
             foreach (var site in _close)
                 if (!float.IsNaN(site.Door.Z) && site.Door.DistanceTo(player.Position) < EnterableSettings.MarkerRadius)
                     EnterableMarker.Draw(site.Door);
@@ -134,11 +136,9 @@ namespace UltimoRefugio.Enterables
             if (!On || player.IsInVehicle()) return false;
             if (_state.Current != null)
             {
-                if (!CanLeave(player)) return false;
-                _transit.Exit(player, _state, _moved);
-                _loot.Cancel();
-                _state.Current = null;
-                _anchor = Vector3.Zero;
+                string block = LeaveBlock(player);
+                if (block != null) { Trace(player, "bloqueado: " + block); return false; }
+                Leave(player);
                 return true;
             }
             var site = NearDoor(player);
@@ -168,8 +168,48 @@ namespace UltimoRefugio.Enterables
             if (_state.Current == null) _ipls.Clear();
         }
 
-        private bool CanLeave(Ped player) => Game.GameTime >= _lockUntil && _anchor != Vector3.Zero
-            && _anchor.DistanceTo(player.Position) < EnterableSettings.ExitReach;
+        private bool CanLeave(Ped player) => LeaveBlock(player) == null;
+
+        private string LeaveBlock(Ped player)
+        {
+            if (Game.GameTime < _lockUntil) return "recién entrado";
+            if (_anchor == Vector3.Zero) return "sin ancla";
+            return _anchor.DistanceTo(player.Position) < EnterableSettings.ExitReach ? null : "lejos del ancla";
+        }
+
+        /// <summary>Salida de emergencia (menú del mod): siempre disponible mientras se esté dentro de un sitio.</summary>
+        public bool ForceExit(Ped player)
+        {
+            if (!On || _state.Current == null) return false;
+            Leave(player);
+            return true;
+        }
+
+        // Mantener actuar lejos del ancla saca al jugador aunque el ancla sea incorrecta.
+        private void DrawEmergency(Ped player)
+        {
+            if (Ui.UiModal.Active || player.IsInVehicle() || CanLeave(player)) { _emergency.Reset(); return; }
+            Ui.WorldPrompt.Show("Mantén E para salir", player.Position + new Vector3(0f, 0f, 1.3f), _emergency.Progress, Controls.Name(Controls.Interact));
+            if (_emergency.Read()) { Trace(player, "emergencia (mantener)"); Leave(player); }
+        }
+
+        private void Leave(Ped player)
+        {
+            var site = Current;
+            bool ok = _transit.Exit(player, _state, _moved, site == null ? Vector3.Zero : site.Door);
+            Trace(player, ok ? "ok" : "bloqueado: sin destino");
+            if (!ok) return;
+            _loot.Cancel();
+            _state.Current = null;
+            _anchor = Vector3.Zero;
+            _emergency.Reset();
+        }
+
+        private void Trace(Ped player, string result)
+        {
+            var p = player.Position;
+            Diagnostics.StuckLog.Trace($"[sitios] salir id={_state.Current} desde=({p.X:0},{p.Y:0},{p.Z:0}) ancla=({_anchor.X:0},{_anchor.Y:0},{_anchor.Z:0}) {result}");
+        }
 
         private EnterableSite NearDoor(Ped player)
         {
