@@ -226,6 +226,7 @@ namespace UltimoRefugio.Bag
             int used = cells.Count(c => c.Slot >= 0 && c.Item != null);
             UiKit.Panel(PanelX, PanelY, PanelW, PanelH, "INVENTARIO", $"{used} / {_backpack.Capacity} huecos");
             UiKit.Box(EquipX, ContentY, EquipW, ContentH, "Equipo");
+            PointAtEquipment(equipment);
             EquipmentPanel.Draw(equipment, EquipX, ContentY + 24f, EquipW, _equip, _inEquipment);
 
             UiKit.Box(GridX - 14f, ContentY, 460f, ContentH, "Mochila");
@@ -234,12 +235,24 @@ namespace UltimoRefugio.Bag
             {
                 float x = GridX + i % Columns * (Cell + Gap), y = GridY + i / Columns * (Cell + Gap);
                 if (y + Cell > ContentY + ContentH - 6f) break;
+                if (Pointer.Hover(x, y, Cell, Cell) || Pointer.Click(x, y, Cell, Cell)) { _selected = i; _inEquipment = false; }
                 DrawCell(cells[i], x, y, !_inEquipment && i == _selected, cells[i].Slot >= 0 && cells[i].Slot == _moveFrom);
             }
             DrawInfo(_inEquipment ? equipment[_equip] : null, _inEquipment ? (BagItem?)null : cells[_selected].Item,
                 _inEquipment ? null : cells[_selected], player);
             if (Game.GameTime < _messageUntil) UiKit.Text(_message, GridX, ContentY + ContentH - 22f, 0.34f, UiTheme.Accent);
             DrawHints();
+        }
+
+        // El ratón sobre un hueco de equipo lo elige; el clic hace lo mismo que Aceptar.
+        private void PointAtEquipment(List<EquipSlot> equipment)
+        {
+            for (int i = 0; i < equipment.Count; i++)
+            {
+                var at = EquipmentPanel.Where(equipment[i], EquipX, ContentY + 24f, EquipW);
+                float s = EquipmentPanel.SlotSize;
+                if (Pointer.Hover(at.X, at.Y, s, s) || Pointer.Click(at.X, at.Y, s, s)) { _equip = i; _inEquipment = true; }
+            }
         }
 
         private void DrawWeight()
@@ -313,6 +326,6 @@ namespace UltimoRefugio.Bag
         }
 
         private static bool Pressed(GTA.Control control) =>
-            Function.Call<bool>(Hash.IS_DISABLED_CONTROL_JUST_PRESSED, 0, (int)control);
+            UltimoRefugio.Ui.Pointer.JustPressed(control);
     }
 }

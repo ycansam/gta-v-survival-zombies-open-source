@@ -65,6 +65,7 @@ namespace UltimoRefugio.Vehicles
             {
                 int n = _top + i;
                 float y = listY + i * Row;
+                if (Pointer.Hover(X + 12f, y, ListW, Row - 2f) || Pointer.Click(X + 12f, y, ListW, Row - 2f)) _index = n;
                 bool sel = n == _index, can = _shop.CanPay(list[n]);
                 if (sel) UiKit.Rect(X + 12f, y, ListW, Row - 2f, Color.FromArgb(70, UiTheme.Accent));
                 UiKit.Text(_shop.NameOf(list[n]), X + 22f, y + 5f, 0.34f, sel ? UiTheme.Accent : can ? UiTheme.Text : UiTheme.Muted);
@@ -91,6 +92,6 @@ namespace UltimoRefugio.Vehicles
         }
 
         private static bool Pressed(GTA.Control control) =>
-            Function.Call<bool>(Hash.IS_DISABLED_CONTROL_JUST_PRESSED, 0, (int)control);
+            UltimoRefugio.Ui.Pointer.JustPressed(control);
     }
 }

@@ -146,6 +146,7 @@ namespace UltimoRefugio
             UltimoRefugio.Ui.InteractionArbiter.Frame();
             UltimoRefugio.Ui.UiModal.Frame();
             UltimoRefugio.Ui.UiModal.Block();
+            UltimoRefugio.Ui.Pointer.Frame(_survival != null && !_survival.UiBlocked);
             _survival.Update(Game.Player.Character);
             player = Game.Player.Character;
             if (_survival.Creating) return;
