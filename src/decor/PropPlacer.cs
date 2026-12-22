@@ -32,8 +32,10 @@ namespace UltimoRefugio.Decor
             // Las carcasas del decorado son coches reales de escenario, no props (ScenicCars).
             if (spot.Kind == DecorKind.Wreck)
             {
-                UltimoRefugio.Scenario.ScenicCars.Offer(new Vector3(spot.X, spot.Y, spot.RoadZ), spot.Heading,
-                    spot.Prefix != null && spot.Prefix.Contains("bus") ? "prop_rub_buswreck_01" : "prop_rub_carwreck_2");
+                var at = new Vector3(spot.X, spot.Y, spot.RoadZ);
+                string prefix = spot.Prefix ?? "";
+                if (prefix.Contains("bike")) UltimoRefugio.Scenario.ScenicCars.OfferCar(at, spot.Heading, UltimoRefugio.Scenario.ScenicCars.BikeKind, 0, null);
+                else UltimoRefugio.Scenario.ScenicCars.Offer(at, spot.Heading, prefix.Contains("bus") ? "prop_rub_buswreck_01" : prefix.Contains("truk") ? "prop_rub_trukwreck_01" : "prop_rub_carwreck_2");
                 return null;
             }
             var biome =Biomes.UsesBiome(spot.Kind) ? Biomes.At(spot.X, spot.Y) : Biome.None;
