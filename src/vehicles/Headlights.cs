@@ -14,6 +14,8 @@ namespace UltimoRefugio.Vehicles
     internal sealed class Headlights
     {
         private const float Visible = 150f;
+        // Largas suaves: poco brillo y radio y alcance medios, para que no deslumbren ni dejen destellos en el suelo y las superficies.
+        private const float HighDistance = 60f, HighBrightness = 7f, HighRadius = 11f, LowDistance = 18f, LowBrightness = 5f, BeamGlow = 0.6f;
         private const int HoldEngineMs = 700;
         private int _pressedAt;
         private bool _held;
@@ -80,6 +82,8 @@ namespace UltimoRefugio.Vehicles
         private static void Shine(Vehicle vehicle, bool high)
         {
             Set(vehicle, 2, high);
+            // El juego dibuja además su propio halo de faros: se atenúa en las largas.
+            Function.Call(Hash.SET_VEHICLE_LIGHT_MULTIPLIER, vehicle, high ? BeamGlow : 1f);
             var min = new OutputArgument();
             var max = new OutputArgument();
             Function.Call(Hash.GET_MODEL_DIMENSIONS, vehicle.Model.Hash, min, max);
@@ -91,7 +95,7 @@ namespace UltimoRefugio.Vehicles
             {
                 var from = vehicle.Position + ahead * (size.Y + 0.1f) + vehicle.RightVector * (size.X * side);
                 Function.Call(Hash.DRAW_SPOT_LIGHT, from.X, from.Y, from.Z, beam.X, beam.Y, beam.Z,
-                    255, 240, 210, high ? 100f : 18f, high ? 22f : 6f, 0f, high ? 15f : 26f, 1f);
+                    255, 240, 210, high ? HighDistance : LowDistance, high ? HighBrightness : LowBrightness, 0f, high ? HighRadius : 26f, 1f);
             }
         }
     }
