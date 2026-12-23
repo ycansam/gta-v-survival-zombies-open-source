@@ -83,7 +83,7 @@ namespace UltimoRefugio.Vehicles
             else if (_inventory.TakeFuel()) amount = NeedsSettings.CanAmount;
             else return false;
             _tanks[vehicle.Handle] = Math.Min(100f, Level(vehicle) + amount);
-            GTA.UI.Notification.Show($"Depósito al {(int)_tanks[vehicle.Handle]} %.");
+            UltimoRefugio.Ui.Notices.Info($"Depósito al {(int)_tanks[vehicle.Handle]} %.");
             return true;
         }
 
@@ -96,11 +96,11 @@ namespace UltimoRefugio.Vehicles
             if (station == null || station.Stock < NeedsSettings.CanAmount) return false;
             if (!_inventory.Slots.TryAdd(new Items.ItemStack(Items.ItemCatalog.Get("fuel_can"), 1)))
             {
-                GTA.UI.Notification.Show("No te cabe otro bidón.");
+                UltimoRefugio.Ui.Notices.Fail("No te cabe otro bidón.");
                 return false;
             }
             _stations.Take(station, NeedsSettings.CanAmount);
-            GTA.UI.Notification.Show("Bidón lleno.");
+            UltimoRefugio.Ui.Notices.Good("Bidón lleno.");
             return true;
         }
 

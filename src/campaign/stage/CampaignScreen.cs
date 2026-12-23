@@ -100,8 +100,8 @@ namespace UltimoRefugio.Campaign.Stage
             if (_alpha > 0.01f) UiKit.Rect(-20f, -20f, 1320f, 760f, Color.FromArgb((int)(_alpha * 255f), 0, 0, 0));
             if (InScene)
             {
-                UiKit.Rect(0f, 0f, 1280f, 80f, Color.Black);
-                UiKit.Rect(0f, 640f, 1280f, 80f, Color.Black);
+                UiKit.Cover(0f, 80f, Color.Black);
+                UiKit.Cover(640f, 80f, Color.Black);
                 UiKit.Text("Mantén Intro / A para saltar", 1260f, 690f, 0.3f, Color.FromArgb(150, 255, 255, 255), Alignment.Right);
             }
             if (now < _titleUntil)

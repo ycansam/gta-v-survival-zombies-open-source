@@ -51,6 +51,9 @@ namespace UltimoRefugio.Camps
 
         public IEnumerable<Vector3> Centers => _camps.Where(c => c.Built).Select(c => c.Center);
 
+        /// <summary>Dónde están todos, estén montados o no.</summary>
+        public IEnumerable<Vector3> Sites => _camps.Select(c => c.Center);
+
         /// <summary>Los refugiados, sin quienes atienden los puestos.</summary>
         public IEnumerable<Ped> Neighbours => _camps.SelectMany(c => c.Neighbours).Where(p => p.Exists());
 
@@ -102,9 +105,10 @@ namespace UltimoRefugio.Camps
 
         public string Prompt(Ped player)
         {
-            if (BedAt(player) != null) return $"Pulsa ~INPUT_CONTEXT~ para dormir hasta las 7:00 ({Rest.Price} materiales)";
+            if (BedAt(player) != null) return $"Pulsa ~INPUT_CONTEXT~ para dormir hasta las 7:00 ({BedSpot.Cost} materiales)";
             if (Scenario.Night.Is && (StallAt(player) != null || At(player) != null))
-                return "Están durmiendo; vuelve por la mañana";
+                // En el vehículo este aviso cede ante dormir dentro.
+                return player.IsInVehicle() && Rest.Offered ? null : "Están durmiendo; vuelve por la mañana";
             if (StallAt(player) != null) return "Pulsa ~INPUT_CONTEXT~ para comerciar";
             if (!(At(player) is var (camp, service))) return null;
             if (_readyAt.TryGetValue((camp, service), out int ready) && Game.GameTime < ready) return "Aquí ya te han atendido; vuelve más tarde";
@@ -119,12 +123,12 @@ namespace UltimoRefugio.Camps
         /// <param name="refuel">Llena el depósito del vehículo dado.</param>
         public bool Use(Ped player, System.Action<Vehicle> refuel)
         {
-            if (BedAt(player) is RefugeeCamp inn)
+            if (BedAt(player) != null)
             {
-                Rest.Start(player, inn.Guest);
+                Rest.Start(player, new BedSpot(player.Position));
                 return true;
             }
-            if (Scenario.Night.Is) return StallAt(player) != null || At(player) != null;
+            if (Scenario.Night.Is) return !(player.IsInVehicle() && Rest.Offered) && (StallAt(player) != null || At(player) != null);
             if (StallAt(player) is var (kind, front))
             {
                 Trade.Open(kind, front);
@@ -136,14 +140,14 @@ namespace UltimoRefugio.Camps
             {
                 _inventory.Food += 3;
                 _inventory.Water += 3;
-                Notification.Show("Os dan comida y agua.");
+                UltimoRefugio.Ui.Notices.Good("Os dan comida y agua.");
             }
             else if (service == Service.Enfermeria)
             {
                 player.Health = player.MaxHealth;
                 player.ClearBloodDamage();
                 _inventory.Medicine += 1;
-                Notification.Show("Curado. Te llevas unas vendas.");
+                UltimoRefugio.Ui.Notices.Good("Curado. Te llevas unas vendas.");
             }
             else if (!Repair(player, refuel)) return true;
             _readyAt[(camp, service)] = Game.GameTime + CooldownMs;
@@ -161,13 +165,13 @@ namespace UltimoRefugio.Camps
         private bool Repair(Ped player, System.Action<Vehicle> refuel)
         {
             var vehicle = player.CurrentVehicle ?? World.GetClosestVehicle(player.Position, WorkshopReach);
-            if (vehicle == null) Notification.Show("Acerca un vehículo al taller.");
-            else if (!_inventory.TakeMaterials(RepairCost)) Notification.Show($"Hacen falta {RepairCost} materiales.");
+            if (vehicle == null) UltimoRefugio.Ui.Notices.Fail("Acerca un vehículo al taller.");
+            else if (!_inventory.TakeMaterials(RepairCost)) UltimoRefugio.Ui.Notices.Fail($"Hacen falta {RepairCost} materiales.");
             else
             {
                 vehicle.Repair();
                 refuel(vehicle);
-                Notification.Show("Vehículo reparado y con el depósito lleno.");
+                UltimoRefugio.Ui.Notices.Good("Vehículo reparado y con el depósito lleno.");
                 return true;
             }
             return false;

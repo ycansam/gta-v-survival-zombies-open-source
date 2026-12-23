@@ -31,22 +31,22 @@ namespace UltimoRefugio.Bag
         private bool TakeWeapon(ItemStack stack)
         {
             _oneWeapon.Equip(Game.Player.Character, WeaponData.FromStack(stack));
-            Notification.Show($"Coges {stack.Def.Name}.");
+            UltimoRefugio.Ui.Notices.Good($"Coges {stack.Def.Name}.");
             return true;
         }
 
         private bool TakeClothing(ItemStack stack)
         {
-            if (_closet.Full) { Notification.Show("No te cabe más ropa: tira alguna prenda."); return false; }
+            if (_closet.Full) { UltimoRefugio.Ui.Notices.Fail("No te cabe más ropa: tira alguna prenda."); return false; }
             var garment = stack.Def.Id == "garment" ? Garment.Parse((stack.Attachments ?? "").Replace('_', ':')) : null;
             if (garment == null) garment = GarmentPicker.Pick(stack.Def.Id, Game.Player.Character);
             if (garment == null)
             {
-                Notification.Show("No hay nada de tu talla.");
+                UltimoRefugio.Ui.Notices.Fail("No hay nada de tu talla.");
                 return false;
             }
             _closet.Add(garment);
-            Notification.Show($"Recoges {garment.Label}.");
+            UltimoRefugio.Ui.Notices.Good($"Recoges {garment.Label}.");
             return true;
         }
     }

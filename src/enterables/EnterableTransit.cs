@@ -41,7 +41,7 @@ namespace UltimoRefugio.Enterables
                 Unpin();
                 InteriorCheck.Land(player, state.Back, EnterableSettings.LoadMs);
                 state.Unavailable.Add(site.Id);
-                Notification.Show("No se puede entrar: el sitio no está disponible.");
+                UltimoRefugio.Ui.Notices.Fail("No se puede entrar: el sitio no está disponible.");
             }
             Screen.FadeIn(EnterableSettings.FadeMs);
             return ok;

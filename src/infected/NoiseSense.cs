@@ -16,6 +16,8 @@ namespace UltimoRefugio.Infected
             public Vector3 At;
             public float Radius;
             public int Until;
+            /// <summary>Interior donde suena; 0 en la calle.</summary>
+            public int Interior;
             public bool Urgent;
             /// <summary>Lo hace el jugador (no un tiroteo ajeno ni un grito).</summary>
             public bool Own;
@@ -25,12 +27,11 @@ namespace UltimoRefugio.Infected
 
         private readonly List<Noise> _noises = new List<Noise>();
         private readonly Noise _steady = new Noise();
-        private float _peak, _walk;
-        private int _peakUntil, _lastCar, _nextMelee;
-        private float _lastBody, _lastSpeed;
+        private float _pulse, _walk;
+        private int _pulseUntil;
 
         public Gunfights Shots { get; } = new Gunfights();
-        /// <summary>Último ruido suelto del jugador (tiro, golpe, claxon, choque).</summary>
+        /// <summary>Último ruido suelto del jugador (tiro, explosión, claxon, nido ardiendo).</summary>
         public int OwnPulseAt { get; private set; }
 
         /// <summary>Lo que hace sonar el jugador; llamada de cada fotograma.</summary>
@@ -41,13 +42,12 @@ namespace UltimoRefugio.Infected
             if (player.IsShooting)
             {
                 float radius = Loudness.Of(player) * NoiseSettings.PlayerShotScale;
-                if (radius > 0f) { Emit(player.Position, radius, true, true); Show(radius); }
+                if (radius > 0f) Emit(player.Position, radius, true, true);
             }
-            else if (Game.GameTime >= _nextMelee && Loudness.IsMelee(player) && Function.Call<bool>(Hash.IS_PED_PERFORMING_MELEE_ACTION, player))
-                Strike(player.Position, NoiseSettings.MeleeSwing);
             // Ruido continuo de coche (según la velocidad) o de carrera; andando casi no se oye y con sigilo nada.
             float steady = Presence.StepRadius(player);
             _steady.At = player.Position;
+            _steady.Interior = Indoors.At(player.Position);
             _steady.Radius = steady * StormCover.Hearing;
             _steady.Until = steady >= 2f ? Game.GameTime + 200 : 0;
             _steady.Own = true;
@@ -55,41 +55,9 @@ namespace UltimoRefugio.Infected
             var p = player.Position;
             // No hay coordenadas de la explosión: solo cuenta si es cerca y se sitúa en el jugador.
             if (Function.Call<bool>(Hash.IS_EXPLOSION_IN_SPHERE, -1, p.X, p.Y, p.Z, NoiseSettings.ExplosionWatch))
-            {
                 Emit(p, NoiseSettings.Explosion, true, true);
-                Show(NoiseSettings.Explosion);
-            }
-            if (player.CurrentVehicle is Vehicle car) Drive(car);
-            else _lastCar = 0;
-        }
-
-        private void Drive(Vehicle car)
-        {
-            if (Function.Call<bool>(Hash.IS_HORN_ACTIVE, car)) { Emit(car.Position, NoiseSettings.Horn, false, true); Show(NoiseSettings.Horn); }
-            float body = car.BodyHealth;
-            if (_lastCar == car.Handle && _lastSpeed > NoiseSettings.CrashSpeed && _lastBody - body >= NoiseSettings.CrashDent)
-            {
-                Emit(car.Position, NoiseSettings.Crash, false, true);
-                Show(NoiseSettings.Crash);
-            }
-            _lastCar = car.Handle;
-            _lastBody = body;
-            _lastSpeed = car.Speed;
-        }
-
-        /// <summary>Un golpe del jugador (al aire o contra un infectado), con enfriamiento para no llenar la lista.</summary>
-        public void Strike(Vector3 at, float radius)
-        {
-            if (Game.GameTime < _nextMelee) return;
-            _nextMelee = Game.GameTime + NoiseSettings.MeleeCooldownMs;
-            Emit(at, radius, false, true);
-            Show(radius);
-        }
-
-        private void Show(float radius)
-        {
-            _peak = radius;
-            _peakUntil = Game.GameTime + NoiseSettings.LingerMs;
+            if (player.CurrentVehicle is Vehicle car && Function.Call<bool>(Hash.IS_HORN_ACTIVE, car))
+                Emit(car.Position, NoiseSettings.Horn, false, true);
         }
 
         /// <summary>Hasta dónde se oye ahora al jugador (para dibujarlo en el minimapa).</summary>
@@ -97,11 +65,11 @@ namespace UltimoRefugio.Infected
         {
             get
             {
+                if (Indoors.Is(Game.Player.Character)) return 0f;
                 float carry = Night.Is ? NoiseSettings.NightCarry : 1f;
-                // El pulso (disparo, claxon) se entrega una sola vez: el radar lo ensancha y lo encoge solo.
-                float pulse = _peak;
-                _peak = 0f;
-                return System.Math.Max(_walk, pulse) * carry * StormCover.Hearing;
+                // El pulso ya lleva la lluvia descontada (Emit); el ruido continuo, no.
+                float pulse = Game.GameTime < _pulseUntil ? _pulse : 0f;
+                return System.Math.Max(_walk * StormCover.Hearing, pulse) * carry;
             }
         }
 
@@ -109,19 +77,30 @@ namespace UltimoRefugio.Infected
         {
             // La lluvia tapa lo que hace el jugador, no los tiroteos ajenos ni los gritos.
             if (own) radius *= StormCover.Hearing;
-            if (own && !pack) OwnPulseAt = Game.GameTime;
+            if (own && !pack)
+            {
+                OwnPulseAt = Game.GameTime;
+                // El círculo del minimapa mantiene un momento el ruido más fuerte.
+                if (Game.GameTime >= _pulseUntil || radius >= _pulse)
+                {
+                    _pulse = radius;
+                    _pulseUntil = Game.GameTime + NoiseSettings.PulseShownMs;
+                }
+            }
             int until = Game.GameTime + NoiseSettings.LingerMs;
+            int interior = Indoors.At(at);
             if (pack && _noises.Count(n => n.Pack) >= NoiseSettings.PackMaxNoises)
             {
                 // Las llamadas de grupo no desplazan a los ruidos de verdad: si no caben, se funde con la más cercana.
                 var near = _noises.Where(n => n.Pack).OrderBy(n => n.At.DistanceTo(at)).First();
                 near.At = at;
+                near.Interior = interior;
                 near.Until = until;
                 return;
             }
             foreach (var noise in _noises)
             {
-                if (noise.Pack != pack) continue;
+                if (noise.Pack != pack || noise.Interior != interior) continue;
                 if (noise.At.DistanceTo(at) >= NoiseSettings.Merge) continue;
                 noise.At = at;
                 noise.Radius = System.Math.Max(noise.Radius, radius);
@@ -135,7 +114,7 @@ namespace UltimoRefugio.Infected
                 int old = _noises.FindIndex(n => !n.Pack);
                 _noises.RemoveAt(old >= 0 ? old : 0);
             }
-            _noises.Add(new Noise { At = at, Radius = radius, Until = until, Urgent = urgent, Own = own, Pack = pack });
+            _noises.Add(new Noise { At = at, Interior = interior, Radius = radius, Until = until, Urgent = urgent, Own = own, Pack = pack });
         }
 
 
@@ -154,10 +133,11 @@ namespace UltimoRefugio.Infected
                 // Un ruido suelto (disparo, claxon…) llega a todo su alcance mientras dura (3 s): si se encogiera, los lejanos,
                 // que solo piensan de vez en cuando, nunca lo oirían a tiempo.
                 if (distance > noise.Radius * carry || distance >= best) continue;
+                if (!Acoustics.Reaches(noise.Interior, listener)) continue;
                 best = distance;
                 at = noise.At;
                 urgent = noise.Urgent;
-                // Fuerte: del jugador y de alcance grande (disparo, golpe, claxon, sprint, coche).
+                // Fuerte: del jugador y de alcance grande (disparo, explosión, claxon, sprint, coche).
                 strong = noise.Own && noise.Radius >= NoiseSettings.Strong;
                 pack = noise.Pack;
             }

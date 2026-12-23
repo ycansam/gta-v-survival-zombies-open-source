@@ -57,7 +57,8 @@ namespace UltimoRefugio.Infected
             foreach (var member in infected)
             {
                 var ped = member.Ped;
-                if (ped == null || !ped.Exists() || ped.IsDead) continue;
+                // A un criador no se le mata de un atropello: recibe solo el daño del golpe.
+                if (ped == null || !ped.Exists() || ped.IsDead || member.Kind.IsBreeder) continue;
                 foreach (var vehicle in _moving)
                 {
                     if (!vehicle.Exists()) continue;

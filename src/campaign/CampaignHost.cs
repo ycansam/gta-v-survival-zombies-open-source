@@ -25,6 +25,13 @@ namespace UltimoRefugio.Campaign
 
         public bool Resume(ResumeMark mark) => _runner.Resume(mark);
 
+        /// <summary>El paso leído de la partida que aún no se ha reanudado.</summary>
+        public ResumeMark Loaded => _runner.Saved;
+
+        /// <summary>Línea <c>campana_paso=</c>; vacío sin paso en curso.</summary>
+        public IEnumerable<string> StepLines =>
+            _runner.Saved is ResumeMark saved ? new[] { ResumeMarkText.Line(saved) } : new string[0];
+
         /// <summary>Una cinemática ocupa la pantalla y los controles.</summary>
         public bool InScene => _runner.InScene;
 
@@ -59,7 +66,7 @@ namespace UltimoRefugio.Campaign
             var progress = CampaignProgress.Parse(data.TryGetValue(CampaignProgress.Key, out var text) ? text : null);
             // Se marca ya: el mod escribe la partida nueva antes de que acabe la carga.
             if (newGame) progress.State = CampaignState.Waiting;
-            _runner.Load(progress);
+            _runner.Load(progress, newGame || !data.TryGetValue(ResumeMarkText.Key, out var step) ? null : ResumeMarkText.Parse(step));
         }
 
         /// <summary>Empezar (o repetir) la campaña en la partida actual.</summary>

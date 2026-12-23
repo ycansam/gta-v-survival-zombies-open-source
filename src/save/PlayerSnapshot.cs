@@ -78,6 +78,25 @@ namespace UltimoRefugio.Saves
                 && mark.Vehicles.Any(v => ride.StartsWith(Game.GenerateHash(v.Model) + ":"))) data.Remove("vehicle");
         }
 
+        /// <summary>Al cargar en un vehículo de la misión lo pone la campaña, donde se guardó: si no, saldrían dos.</summary>
+        public static void TakeRide(Dictionary<string, string> data, Campaign.ResumeMark mark, bool restoring)
+        {
+            if (mark == null) return;
+            mark.Riding = null;
+            var position = SaveFile.Point(data, "position");
+            // Sin devolver al jugador a su sitio, tampoco se le sube a ningún vehículo.
+            if (!restoring || !position.HasValue || !data.TryGetValue("vehicle", out var ride)) return;
+            int index = mark.Vehicles.FindIndex(v => ride.StartsWith(Game.GenerateHash(v.Model) + ":"));
+            if (index < 0) return;
+            float.TryParse(data.TryGetValue("heading", out var text) ? text : "", NumberStyles.Float, Invariant, out float heading);
+            var vehicle = mark.Vehicles[index];
+            var at = position.Value;
+            vehicle.At = new Campaign.Spot(at.X, at.Y, at.Z, heading);
+            mark.Vehicles[index] = vehicle;
+            mark.Riding = vehicle.Id;
+            data.Remove("vehicle");
+        }
+
         public void Restore(Ped player, Dictionary<string, string> data)
         {
             RideId = null;

@@ -78,7 +78,7 @@ namespace UltimoRefugio.Vehicles
         {
             if (progress >= 0f)
             {
-                UiKit.Rect(left + 8f * k, y + 10f * k, w - 16f * k, 5f * k, WorldPanel.Tint(Color.FromArgb(200, 12, 14, 18), fade));
+                UiKit.Rect(left + 8f * k, y + 10f * k, w - 16f * k, 5f * k, WorldPanel.Tint(Color.FromArgb(235, 22, 24, 28), fade));
                 UiKit.Rect(left + 8f * k, y + 10f * k, (w - 16f * k) * System.Math.Min(1f, progress), 5f * k, WorldPanel.Tint(UiTheme.Accent, fade));
                 return;
             }
@@ -86,7 +86,7 @@ namespace UltimoRefugio.Vehicles
             string key = InputGlyphs.Interact, icon = InputGlyphs.InteractIcon;
             float keyWidth = (icon != null ? 20f : 10f + key.Length * 7f) * k;
             UiKit.Rect(left + 8f * k, y + 3f * k, keyWidth, 20f * k, WorldPanel.Tint(UiTheme.Accent, fade));
-            var dark = WorldPanel.Tint(Color.FromArgb(255, 16, 19, 25), fade);
+            var dark = WorldPanel.Tint(UiTheme.Ink, fade);
             if (icon == null || !UiKit.Sprite(icon, left + 8f * k + (keyWidth - 18f * k) / 2f, y + 4f * k, 18f * k, 18f * k, dark))
                 UiKit.Text(key, left + 8f * k + keyWidth / 2f, y + 6f * k, 0.28f * k, dark, Alignment.Center, true);
             UiKit.Text(affordable ? "Reparar" : "Faltan piezas", left + 8f * k + keyWidth + 8f * k, y + 6f * k, 0.3f * k,

@@ -49,7 +49,7 @@ namespace UltimoRefugio.Survivors
             if (hunters.Count > 0) _calmAt = Game.GameTime + CalmMs;
             if (Game.GameTime >= _calmAt)
             {
-                Notification.Show("Les has dado esquinazo.");
+                UltimoRefugio.Ui.Notices.Good("Les has dado esquinazo.");
                 Calm();
                 return;
             }
@@ -99,7 +99,7 @@ namespace UltimoRefugio.Survivors
             {
                 Active = true;
                 _community.Cheer(-10);
-                Notification.Show("Has agredido o robado a los tuyos: ahora van a por ti.");
+                UltimoRefugio.Ui.Notices.Warn("Has agredido o robado a los tuyos: ahora van a por ti.");
             }
             _military = _military && Active || military;
         }

@@ -27,14 +27,14 @@ namespace UltimoRefugio.Interiors
                 _blip = World.CreateBlip(site.Inside);
                 _blip.Color = BlipColor.Yellow;
                 _blip.Name = "Llave: " + site.Name;
-                Notification.Show($"La llave es de {site.Name}: marcado en el mapa.");
+                UltimoRefugio.Ui.Notices.Info($"La llave es de {site.Name}: marcado en el mapa.");
                 return false;
             }
             var roller = new LootRoller(() => Spawn.Range(0f, 1f));
             var at = player.Position + player.ForwardVector * 0.9f - new Vector3(0f, 0f, 0.9f);
             for (int i = 0; i < Rolls; i++) _items.Drop(roller.Roll(site.Place, 0.9f), at);
             if (_blip != null && _blip.Exists()) _blip.Delete();
-            Notification.Show($"La llave abre una taquilla privada de {site.Name}.");
+            UltimoRefugio.Ui.Notices.Good($"La llave abre una taquilla privada de {site.Name}.");
             return true;
         }
     }

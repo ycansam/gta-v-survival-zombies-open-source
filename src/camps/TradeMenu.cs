@@ -25,6 +25,8 @@ namespace UltimoRefugio.Camps
             public int Price;
             /// <summary>Entrega lo comprado o retira lo vendido; falso si no se puede.</summary>
             public Func<Ped, bool> Do;
+            /// <summary>La venta retira un arma de las manos.</summary>
+            public bool TakesGun;
         }
 
         /// <summary>Lo fija el arranque: deja al día la vida que el mod lleva de cada vehículo.</summary>
@@ -84,16 +86,25 @@ namespace UltimoRefugio.Camps
         private void Strike(Deal deal, Ped player)
         {
             if (deal.Price > _inventory.Wealth)
-                Notification.Show($"Te faltan {deal.Price - _inventory.Wealth} de valor en objetos.");
-            else if (deal.Price > 0 && _left != null && _left() <= 0) Notification.Show("El camión se ha quedado sin existencias.");
-            else if (!deal.Do(player)) Notification.Show("No puedes hacer ese trato ahora.");
+                UltimoRefugio.Ui.Notices.Fail($"Te faltan {deal.Price - _inventory.Wealth} de valor en objetos.");
+            else if (deal.Price > 0 && _left != null && _left() <= 0) UltimoRefugio.Ui.Notices.Fail("El camión se ha quedado sin existencias.");
+            // Primero se cobra (o se entrega) y todo o nada: lo comprado no sirve para pagarse y lo que no cabe no se cobra.
+            else if (!Items.Exchange.Atomic(_inventory.Slots, () => Settle(deal, player)))
+                UltimoRefugio.Ui.Notices.Fail("No puedes hacer ese trato ahora: comprueba que te cabe.");
             else
             {
-                if (deal.Price > 0) _inventory.Pay(deal.Price);
-                else _inventory.Materials += -deal.Price;
                 if (deal.Price > 0) _use?.Invoke();
-                Notification.Show("Trato hecho.");
+                UltimoRefugio.Ui.Notices.Good("Trato hecho.");
             }
+        }
+
+        private bool Settle(Deal deal, Ped player)
+        {
+            if (deal.Price > 0) return _inventory.Pay(deal.Price) && deal.Do(player);
+            var pay = new Items.ItemStack(Items.ItemCatalog.Get("scrap"), -deal.Price);
+            // El arma vendida no se puede devolver: la chatarra tiene que caber antes de entregarla.
+            if (deal.TakesGun && !_inventory.Slots.CanAdd(pay)) return false;
+            return deal.Do(player) && (pay.Count == 0 || _inventory.Slots.TryAdd(pay));
         }
 
         private static string Title(Stall stall)
@@ -123,15 +134,15 @@ namespace UltimoRefugio.Camps
             };
             if (stall == Stall.Bar) return new List<Deal>
             {
-                Buy("Agua de lluvia hervida", 1, p => i.Water += 1),
-                Buy("Café de puchero (+1 comida, +1 agua)", 2, p => { i.Food++; i.Water++; }),
+                Stock("Agua de lluvia hervida", 1, ("water_bottle", 1)),
+                Stock("Café de puchero (+1 comida, +1 agua)", 2, ("food_can", 1), ("water_bottle", 1)),
                 new Deal { Label = "Licor casero (recupera algo de salud)", Price = 2, Do = p => Heal(p, 25) },
                 Trade("Vender 2 de agua", -1, () => i.Water >= 2, () => i.Water -= 2),
             };
             if (stall == Stall.Verduras) return new List<Deal>
             {
-                Buy("Fruta del día (1 ración)", 1, p => i.Food += 1),
-                Buy("Cesta del huerto (3 raciones)", 2, p => i.Food += 3),
+                Stock("Fruta del día (1 ración)", 1, ("food_can", 1)),
+                Stock("Cesta del huerto (3 raciones)", 2, ("food_can", 3)),
                 Trade("Vender 3 raciones", -1, () => i.Food >= 3, () => i.Food -= 3),
             };
             if (stall == Stall.Farmacia) return new List<Deal>
@@ -139,8 +150,8 @@ namespace UltimoRefugio.Camps
                 new Deal { Label = "Analgésicos (1)", Price = 4, Do = p => Give("painkillers") },
                 new Deal { Label = "Botiquín (1)", Price = 14, Do = p => Give("medkit") },
                 new Deal { Label = "Antibióticos (1)", Price = 30, Do = p => Give("antibiotics") },
-                Buy("Vendas (1 medicina)", 4, p => i.Medicine++),
-                Buy("Botiquín (3 medicinas)", 10, p => i.Medicine += 3),
+                Stock("Vendas (1 medicina)", 4, ("bandage", 1)),
+                Stock("Botiquín (3 medicinas)", 10, ("bandage", 3)),
                 new Deal { Label = "Cura completa", Price = 3, Do = p => Heal(p, p.MaxHealth) },
                 Trade("Vender 1 medicina", -2, () => i.Medicine >= 1, () => i.Medicine--),
             };
@@ -152,10 +163,10 @@ namespace UltimoRefugio.Camps
                 new Deal { Label = "Pintura apocalíptica (óxido y barro)", Price = 3, Do = Weather },
                 new Deal { Label = "Comprar una camioneta apocalíptica", Price = 45, Do = BuyTruck },
                 torch,
-                Buy("Bidón de gasolina", 3, p => i.Fuel++),
+                Stock("Bidón de gasolina", 3, ("fuel_can", 1)),
                 new Deal { Label = "Chapas de blindaje (chaleco)", Price = 6, Do = p => { if (p.Armor >= 50) return false; p.Armor = 50; return true; } },
                 Trade("Vender 1 bidón", -1, () => i.Fuel >= 1, () => i.Fuel--),
-                new Deal { Label = "Vender el arma blanca en la mano", Price = -1, Do = p => Sell(p, false) },
+                new Deal { Label = "Vender el arma blanca en la mano", Price = -1, TakesGun = true, Do = p => Sell(p, false) },
             };
             if (stall == Stall.Armas) return new List<Deal>
             {
@@ -164,21 +175,21 @@ namespace UltimoRefugio.Camps
                 Buy("Escopeta y 16 cartuchos", 14, p => p.Weapons.Give(WeaponHash.PumpShotgun, 16, false, true)),
                 Buy("Machete", 2, p => p.Weapons.Give(WeaponHash.Machete, 1, false, true)),
                 new Deal { Label = "Munición para el arma en la mano", Price = 3, Do = Refill },
-                new Deal { Label = "Vender el arma de fuego en la mano", Price = -5, Do = p => Sell(p, true) },
-                new Deal { Label = "Vender el arma blanca en la mano", Price = -1, Do = p => Sell(p, false) },
+                new Deal { Label = "Vender el arma de fuego en la mano", Price = -5, TakesGun = true, Do = p => Sell(p, true) },
+                new Deal { Label = "Vender el arma blanca en la mano", Price = -1, TakesGun = true, Do = p => Sell(p, false) },
             };
             if (stall == Stall.Comida) return new List<Deal>
             {
-                Buy("2 raciones", 2, p => i.Food += 2),
-                Buy("2 de agua", 2, p => i.Water += 2),
+                Stock("2 raciones", 2, ("food_can", 2)),
+                Stock("2 de agua", 2, ("water_bottle", 2)),
                 Trade("Vender 2 raciones", -1, () => i.Food >= 2, () => i.Food -= 2),
                 Trade("Vender 2 de agua", -1, () => i.Water >= 2, () => i.Water -= 2),
             };
             return new List<Deal>
             {
                 torch,
-                Buy("1 medicina", 4, p => i.Medicine++),
-                Buy("1 bidón de gasolina", 3, p => i.Fuel++),
+                Stock("1 medicina", 4, ("bandage", 1)),
+                Stock("1 bidón de gasolina", 3, ("fuel_can", 1)),
                 Trade("Vender 1 medicina", -2, () => i.Medicine >= 1, () => i.Medicine--),
                 Trade("Vender 1 bidón", -1, () => i.Fuel >= 1, () => i.Fuel--),
             };
@@ -186,6 +197,9 @@ namespace UltimoRefugio.Camps
 
         private static Deal Buy(string label, int price, Action<Ped> give) =>
             new Deal { Label = label, Price = price, Do = p => { give(p); return true; } };
+
+        private Deal Stock(string label, int price, params (string Id, int Count)[] items) =>
+            new Deal { Label = label, Price = price, Do = p => items.All(it => _inventory.Slots.TryAdd(new Items.ItemStack(Items.ItemCatalog.Get(it.Id), it.Count))) };
 
         private static Deal Trade(string label, int price, Func<bool> has, Action take) =>
             new Deal { Label = label, Price = price, Do = p => { if (!has()) return false; take(); return true; } };

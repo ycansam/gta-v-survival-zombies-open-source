@@ -18,6 +18,9 @@ namespace UltimoRefugio.Campaign
         // Tras cargar no queda reparto válido; al encadenar misiones sí, y no se borra.
         private bool _fresh = true;
         private ResumeMark _entry, _pending;
+        // Solo tras morir se devuelve al jugador; al cargar se queda donde guardó.
+        private bool _relocate;
+        private int _partial;
 
         public CampaignRunner(IReadOnlyList<Mission> missions, IStage stage)
         {
@@ -54,19 +57,54 @@ namespace UltimoRefugio.Campaign
         public bool DogAvailable => Progress.State == CampaignState.Off || Progress.State == CampaignState.Finished
             || Progress.Mission >= DogMission;
 
-        /// <summary>Cómo empezó el paso en curso; nulo sin misión en marcha.</summary>
-        public ResumeMark Mark => Progress.State == CampaignState.Running && _step >= 0 ? _entry : null;
-
-        /// <summary>Tras cargar: se seguirá en ese paso si es de la misión guardada y no anterior al punto de control.</summary>
-        public bool Resume(ResumeMark mark)
+        /// <summary>Para reaparecer: cómo empezó el paso, con lo ya hecho en él (enemigos abatidos, puntos registrados).</summary>
+        public ResumeMark Mark
         {
-            bool fits = mark != null && Progress.State == CampaignState.Running && mark.Mission == Progress.Mission
-                && mark.Step >= Progress.Checkpoint && mark.Step < Current.Steps.Count;
-            _pending = fits ? mark : null;
-            return fits;
+            get
+            {
+                if (Progress.State != CampaignState.Running) return null;
+                if (_step < 0) return _pending;
+                if (_entry == null || _entry.Step != _step) return _entry;
+                var now = new ResumeMark();
+                _stage.Capture(now);
+                _entry.Hostiles.Clear();
+                _entry.Hostiles.AddRange(now.Hostiles);
+                _entry.Done = Current.Steps[_step].Partial;
+                return _entry;
+            }
         }
 
-        public void Load(CampaignProgress progress)
+        /// <summary>Lo que se guarda para cargar: el paso en curso tal como está ahora; nulo sin paso en curso.</summary>
+        public ResumeMark Saved
+        {
+            get
+            {
+                if (Progress.State != CampaignState.Running) return null;
+                if (_step < 0) return _pending;
+                if (_entry == null || _entry.Step != _step) return null;
+                var now = new ResumeMark
+                {
+                    Mission = _entry.Mission, Step = _step, Player = _entry.Player, Done = Current.Steps[_step].Partial,
+                };
+                _stage.Capture(now);
+                return now;
+            }
+        }
+
+        /// <summary>Tras morir: se seguirá en ese paso si es de la misión guardada y no anterior al punto de control.</summary>
+        public bool Resume(ResumeMark mark)
+        {
+            if (!Fits(mark)) return false;
+            _pending = mark;
+            _relocate = true;
+            return true;
+        }
+
+        private bool Fits(ResumeMark mark) => mark != null && Progress.State == CampaignState.Running
+            && mark.Mission == Progress.Mission && mark.Step >= Progress.Checkpoint && mark.Step < Current.Steps.Count;
+
+        /// <param name="saved">El paso apuntado en la partida; sin él se sigue desde el punto de control.</param>
+        public void Load(CampaignProgress progress, ResumeMark saved = null)
         {
             Progress = progress;
             if (Progress.Mission >= _missions.Count && Progress.State != CampaignState.Off) Progress.State = CampaignState.Finished;
@@ -74,6 +112,8 @@ namespace UltimoRefugio.Campaign
             _announced = false;
             _fresh = true;
             _entry = _pending = null;
+            _relocate = false;
+            if (Fits(saved)) _pending = saved;
         }
 
         public void Begin()
@@ -139,7 +179,13 @@ namespace UltimoRefugio.Campaign
             // Las órdenes seguidas se ejecutan en el mismo fotograma.
             for (int guard = 0; guard < 64; guard++)
             {
-                if (!Current.Steps[_step].Update(_stage)) return;
+                var step = Current.Steps[_step];
+                if (!step.Update(_stage))
+                {
+                    // Algo hecho dentro del paso: se guarda ya.
+                    if (step.Partial != _partial) { _partial = step.Partial; Changed?.Invoke(); }
+                    return;
+                }
                 if (!Advance()) return;
             }
             WarnIfStuck();
@@ -159,6 +205,7 @@ namespace UltimoRefugio.Campaign
             var step = Current.Steps[index];
             _entered = _stage.Now;
             _warned = false;
+            _partial = 0;
             _stage.Log($"paso m{Current.Number}/{index} {step.GetType().Name} \"{step.Goal}\"");
             if (step is Do) return;
             _entry = new ResumeMark { Mission = Progress.Mission, Step = index, Player = _stage.Player };
@@ -174,6 +221,7 @@ namespace UltimoRefugio.Campaign
         }
 
         // Entra en la misión por el paso donde se murió o por el último punto de control, rehaciendo antes el reparto.
+        // Al cargar no se mueve al jugador: se queda donde guardó (el punto de control puede ser el destino del objetivo).
         private void Restore()
         {
             var steps = Current.Steps;
@@ -187,26 +235,28 @@ namespace UltimoRefugio.Campaign
             if (mark != null)
             {
                 _stage.Rebuild(mark);
-                _stage.Teleport(mark.Safe);
+                if (_relocate) _stage.Teleport(mark.Safe);
             }
-            else if (from > 0 && steps[from].Resume is Spot at) _stage.Teleport(at);
             _step = from;
             Entering(from);
             // Los vehículos aún no existen: vale la marca anterior, no una nueva.
             if (mark != null) _entry = mark;
             steps[from].Enter(_stage);
+            if (mark != null && mark.Done != 0)
+            {
+                steps[from].Recover(_stage, mark.Done);
+                _partial = steps[from].Partial;
+            }
         }
 
         private void Enter(int index)
         {
             var step = Current.Steps[index];
-            if (step.Resume.HasValue)
-            {
-                Progress.Checkpoint = index;
-                Changed?.Invoke();
-            }
+            if (step.Resume.HasValue) Progress.Checkpoint = index;
             Entering(index);
             step.Enter(_stage);
+            // Cada paso se guarda: lo ya hecho no se vuelve a pedir al cargar.
+            if (step.Resume.HasValue || !(step is Do)) Changed?.Invoke();
         }
 
         private void Complete()

@@ -21,7 +21,8 @@ namespace UltimoRefugio.Spawning
         private static int MaxHorde => System.Math.Min(HordeCeiling, MaxPeds - Reserved);
 
         /// <summary>Un 20 % menos de infectados que el máximo que admite el juego, de día y de noche.</summary>
-        public static int HordeCap => Config.DensitySettings.Reduced(MaxHorde * 80 / 100 * (IsNight ? 88 : 100) / 100);
+        public static int HordeCap => Config.DensitySettings.Increased(
+            Config.DensitySettings.Reduced(MaxHorde * 80 / 100 * (IsNight ? 88 : 100) / 100));
 
         /// <summary>De noche el tope de la horda es un 12 % menor que de día (antes 30 %; sube junto al +25 % de cupo nocturno).</summary>
         private static bool IsNight { get { int h = World.CurrentTimeOfDay.Hours; return h >= 21 || h < 6; } }

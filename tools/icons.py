@@ -488,6 +488,140 @@ def wpn_melee(i):
     part(i, line([(300, 200), (340, 240)], 40), ((70, 40, 20), (70, 40, 20)), 8, False)
 
 
+# ---------------------------------------------------------------- objetos especiales
+def gun_kit(i):
+    part(i, rrect((90, 200, 422, 410), 30), OLIVE)
+    part(i, rrect((190, 150, 322, 210), 22), DARK)
+    part(i, line([(150, 360), (360, 250)], 26), STEEL, 8, False)
+    part(i, ell((330, 225, 390, 285)), BRASS, 8, False)
+
+
+def gun_parts(i):
+    part(i, rrect((60, 150, 450, 230), 18), STEEL)
+    part(i, poly([(120, 260), (240, 260), (200, 440), (100, 420)]), BLACK)
+    part(i, ell((270, 270, 440, 440)), DARK)
+    part(i, ell((325, 325, 385, 385)), STEEL, 8, False)
+
+
+def gun_case(i):
+    part(i, rrect((56, 150, 456, 400), 30), BLACK)
+    part(i, rrect((196, 100, 316, 160), 20), DARK)
+    part(i, poly([(130, 230), (370, 230), (370, 290), (250, 290), (225, 360), (150, 360), (170, 290), (130, 290)]), STEEL, 8, False)
+
+
+def jewels(i):
+    part(i, poly([(256, 450), (60, 210), (140, 100), (372, 100), (452, 210)]), ((150, 230, 245), (50, 140, 200)))
+    part(i, poly([(150, 210), (362, 210), (256, 400)]), ((215, 250, 255), (120, 200, 235)), 0, False)
+
+
+def watch(i):
+    part(i, rrect((186, 40, 326, 470), 40), BROWN)
+    part(i, ell((106, 106, 406, 406)), BRASS)
+    part(i, ell((146, 146, 366, 366)), WHITE, 8, False)
+    part(i, line([(256, 256), (256, 176)], 20), BLACK, 0, False)
+    part(i, line([(256, 256), (320, 286)], 20), BLACK, 0, False)
+
+
+def figurine(i):
+    part(i, rrect((140, 400, 372, 466), 16), DARK)
+    part(i, poly([(200, 400), (230, 220), (282, 220), (312, 400)]), BRASS)
+    part(i, ell((200, 80, 312, 200)), BRASS)
+    part(i, poly([(230, 240), (110, 170), (130, 140), (256, 200), (382, 140), (402, 170), (282, 240)]), BRASS, 8)
+
+
+def photo(i):
+    part(i, rrect((70, 110, 442, 402), 14), WHITE)
+    part(i, rrect((100, 140, 412, 350), 6), BLUE, 8, False)
+    part(i, poly([(100, 350), (210, 230), (290, 310), (340, 260), (412, 350)]), GREEN, 0, False)
+    part(i, ell((320, 165, 375, 220)), YELLOW, 0, False)
+
+
+def briefcase(i):
+    part(i, rrect((186, 80, 326, 190), 36), DARK)
+    part(i, rrect((66, 150, 446, 420), 40), BROWN)
+    part(i, rrect((66, 250, 446, 285), 6), ((90, 56, 28), (70, 40, 20)), 0, False)
+    part(i, rrect((226, 232, 286, 304), 12), BRASS, 8, False)
+
+
+def _key(i, head, shaft):
+    part(i, ell((50, 150, 260, 360)), head)
+    part(i, ell((115, 215, 195, 295)), DARK, 8, False)
+    part(i, rrect((240, 225, 470, 285), 16), shaft)
+    part(i, rrect((370, 270, 405, 350), 8), shaft, 8)
+    part(i, rrect((430, 270, 465, 325), 8), shaft, 8)
+
+
+def car_key(i):
+    part(i, rrect((60, 150, 280, 362), 60), BLACK)
+    part(i, ell((110, 210, 180, 280)), RED, 8, False)
+    part(i, rrect((265, 228, 465, 284), 14), STEEL)
+    part(i, rrect((390, 270, 440, 310), 8), STEEL, 8)
+
+
+def safe_key(i):
+    _key(i, BRASS, BRASS)
+
+
+def key_site(i):
+    _key(i, RED, STEEL)
+
+
+def map_stash(i):
+    part(i, poly([(60, 130), (190, 90), (322, 130), (452, 90), (452, 390), (322, 430), (190, 390), (60, 430)]), TAN)
+    part(i, line([(190, 100), (190, 385)], 10), BROWN, 0, False)
+    part(i, line([(322, 135), (322, 420)], 10), BROWN, 0, False)
+    part(i, line([(350, 190), (420, 270)], 30), RED, 0, False)
+    part(i, line([(420, 190), (350, 270)], 30), RED, 0, False)
+
+
+def note(i):
+    part(i, poly([(110, 56), (340, 56), (410, 130), (410, 460), (110, 460)]), WHITE)
+    part(i, poly([(340, 56), (340, 130), (410, 130)]), STEEL, 8, False)
+    for y in (180, 240, 300, 360):
+        part(i, rrect((150, y, 370, y + 22), 8), DARK, 0, False)
+
+
+def unique_medal(i):
+    part(i, poly([(150, 40), (240, 40), (290, 220), (220, 240)]), RED)
+    part(i, poly([(362, 40), (272, 40), (222, 220), (292, 240)]), BLUE)
+    part(i, ell((146, 210, 366, 430)), BRASS)
+    part(i, poly([(256, 250), (278, 306), (338, 308), (290, 344), (308, 402), (256, 368), (204, 402), (222, 344), (174, 308), (234, 306)]), YELLOW, 8, False)
+
+
+def unique_violin(i):
+    part(i, rrect((238, 30, 274, 220), 10), BLACK)
+    part(i, ell((150, 170, 362, 330)), BROWN)
+    part(i, ell((120, 260, 392, 480)), BROWN)
+    part(i, rrect((244, 120, 268, 420), 6), BLACK, 0, False)
+    part(i, rrect((200, 370, 312, 394), 6), TAN, 6, False)
+
+
+def unique_compass(i):
+    part(i, ell((216, 30, 296, 110)), BRASS)
+    part(i, ell((66, 80, 446, 460)), BRASS)
+    part(i, ell((106, 120, 406, 420)), WHITE, 8, False)
+    part(i, poly([(256, 150), (300, 270), (212, 270)]), RED, 8, False)
+    part(i, poly([(256, 390), (300, 270), (212, 270)]), DARK, 8, False)
+
+
+def _mag(i, height, band):
+    part(i, poly([(160, 70), (320, 70), (380, 70 + height), (215, 70 + height)]), ((86, 92, 104), (40, 44, 52)))
+    part(i, rrect((160, 70, 320, 124), 8), BRASS, 8)
+    part(i, rrect((215, 60 + height, 395, 96 + height), 8), band, 8)
+
+
+def mag_pistol(i):
+    _mag(i, 270, DARK)
+
+
+def mag_smg(i):
+    _mag(i, 330, ORANGE)
+
+
+def mag_rifle(i):
+    _mag(i, 370, OLIVE)
+
+
 # ---------------------------------------------------------------- categorías (si falta el icono propio)
 def cat_generic(color_pair, shape):
     def draw(i):
@@ -507,6 +641,11 @@ ICONS = {
     "att_grip": att_grip, "att_light": att_light, "att_mag": att_mag, "garment": garment, "cloth_jacket": cloth_jacket,
     "cloth_vest": cloth_vest, "bag_small": bag_small, "bag_medium": bag_medium, "bag_large": bag_large,
     "keycard": keycard, "mil_case": mil_case,
+    "gun_kit": gun_kit, "gun_parts": gun_parts, "gun_case": gun_case, "jewels": jewels, "watch": watch,
+    "figurine": figurine, "photo": photo, "briefcase": briefcase, "car_key": car_key, "safe_key": safe_key,
+    "key_site": key_site, "map_stash": map_stash, "note": note, "unique_medal": unique_medal,
+    "unique_violin": unique_violin, "unique_compass": unique_compass, "mag_pistol": mag_pistol,
+    "mag_smg": mag_smg, "mag_rifle": mag_rifle,
     "wpn_pistol": wpn_pistol, "wpn_smg": wpn_smg, "wpn_rifle": wpn_rifle, "wpn_mg": wpn_mg,
     "wpn_shotgun": wpn_shotgun, "wpn_sniper": wpn_sniper, "wpn_heavy": wpn_heavy, "wpn_melee": wpn_melee,
     # Categorías: reutilizan un icono representativo.

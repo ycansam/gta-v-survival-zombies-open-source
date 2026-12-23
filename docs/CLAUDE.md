@@ -30,5 +30,8 @@
 - [sistemas/botin/equipo/CLAUDE.md](sistemas/botin/equipo/CLAUDE.md) — ropa, intemperie, desgaste de armas y linterna.
 - [sistemas/botin/mundo/CLAUDE.md](sistemas/botin/mundo/CLAUDE.md) — zonas, topes, cadáveres, sucesos y objetos especiales.
 - [sistemas/interfaz/CLAUDE.md](sistemas/interfaz/CLAUDE.md) — kit de interfaz, inventario con maniquí y menú de registro.
+- [sistemas/interfaz/estados/CLAUDE.md](sistemas/interfaz/estados/CLAUDE.md) — estados, avisos, barra de tareas y escalas.
+- [sistemas/interfaz/pantallas/CLAUDE.md](sistemas/interfaz/pantallas/CLAUDE.md) — mochila, rejillas, registro y paneles.
+- [plan/interfaz/CLAUDE.md](plan/interfaz/CLAUDE.md) — auditoría de interfaz y acciones y estado de cada hallazgo.
 - [sistemas/vehiculos/CLAUDE.md](sistemas/vehiculos/CLAUDE.md) — reparar motores, maleteros e interiores y coche personal.
 - [sistemas/mapas-externos/CLAUDE.md](sistemas/mapas-externos/CLAUDE.md) — mapas XML de Menyoo colocados solos por proximidad.

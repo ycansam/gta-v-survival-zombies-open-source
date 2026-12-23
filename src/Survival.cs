@@ -39,7 +39,6 @@ namespace UltimoRefugio
         private readonly NoiseRadar _noiseRadar = new NoiseRadar(BlipColor.Yellow, "Ruido: hasta aquí te oyen", 130);
         private readonly ZombieBlips _zombieBlips = new ZombieBlips();
         private readonly NoiseRadar _sightRadar = new NoiseRadar(BlipColor.Red, "Te ven hasta aquí", 70);
-        private readonly NoiseRadar _chaseRadar = new NoiseRadar(BlipColor.Orange, "Persecución: hasta aquí te siguen", 35);
         private readonly Civilization _civilization = new Civilization();
         private readonly Atmosphere _atmosphere = new Atmosphere();
         private readonly Scenario.WeatherCycle _weather = new Scenario.WeatherCycle();
@@ -88,6 +87,7 @@ namespace UltimoRefugio
         private readonly Sentries _sentries = new Sentries();
         private readonly Snipers _snipers = new Snipers();
         private readonly RefugeeCamps _refugees;
+        private readonly CarSleep _carSleep;
         private readonly Fortifications _walls;
         private readonly NamedSurvivors _people;
         private readonly Conversation _talk;
@@ -151,7 +151,7 @@ namespace UltimoRefugio
         public Vehicles.EngineSwitch Engine { get; } = new Vehicles.EngineSwitch();
         /// <summary>Apaga o enciende el motor del vehículo que conduce el jugador.</summary>
         public void ToggleEngine(Ped player) => Engine.Toggle(player, _fuel.Current(player));
-        private readonly Emergencies _emergencies;
+        private readonly Events.Rescue.RescueCall _rescue;
         private readonly Encounters _encounters;
         private readonly Campaign.CampaignHost _campaign;
         private readonly SaveFile _save;
@@ -254,6 +254,7 @@ namespace UltimoRefugio
             _alarm = new Alarm(_outposts, factions, _community);
             var sites = new SiteMemory(System.IO.Path.Combine(soundFolder, "partida", "sitios.txt"));
             _refugees = new RefugeeCamps(_inventory, _factions, sites);
+            _carSleep = new CarSleep(_refugees.Rest, _horde);
             Camps.TradeMenu.Repaired = v => _damage.Reset(v);
             _outposts.Sites = sites;
             _people = new NamedSurvivors(factions);
@@ -302,10 +303,10 @@ namespace UltimoRefugio
             _madMenu = new MadMaxMenu(_madShop, BuyMadMax);
             _madWorkshop = new MadMaxWorkshop(_madShop, () => _forgotten.Seed);
             _mods = new CarModsMenu(_upgradeService, _ledger, CarPaid, _madMenu.Open);
-            _search = new Search.SearchSession((at, radius) => _noise.Emit(at, radius, false, true));
+            _search = new Search.SearchSession();
             _search.Completed += Persist;
             _jam = new UltimoRefugio.Weapons.JamControl();
-            _supplies = new Events.Supply.SupplyEvents(_stories, (at, radius) => _noise.Emit(at, radius, false, true));
+            _supplies = new Events.Supply.SupplyEvents(_stories);
             _carWork = new CarWork(_inventory, _cars, _damage, _storage, _mods, () => _personal.Id, _upgradeService.ArmorOf);
             Storage = new StorageMenu(_inventory, _pickup.Take, _pickup.CanTakeAll);
             // Nada aparece bajo un camión y su escolta: un camión mide veinte metros.
@@ -328,10 +329,14 @@ namespace UltimoRefugio
             Scenario.ScenicCars.Avoid = underTruck;
             _refugeServices = new UltimoRefugio.Refuges.RefugeServices(_refuge, _refugees.Trade);
             _nests = new Nests(_inventory, _community, _horde, _noise, (stack, at) => _worldItems.Drop(stack, at));
-            _emergencies = new Emergencies(_community, _inventory, _horde, _noise, _refuge);
+            _nests.Changed += () => SaveBelongings(Game.Player.Character);
+            _rescue = new Events.Rescue.RescueCall(new Events.Rescue.RescueSurvivor(() => factions.Survivors),
+                new Events.Rescue.RescueShelters(() => _refuge.Position, () => _refugees.Sites),
+                new Events.Rescue.RescueRewards(_inventory, _community, (stack, at) => _worldItems.Drop(stack, at)));
+            _rescue.Changed += Persist;
             _encounters = new Encounters(factions, _noise);
             _campaign = Campaign.Stage.CampaignFactory.Create(factions, _horde, _noise, _mixer, _music, soundFolder, _inventory, _worldItems, _fuel, roads);
-            Journal = new Journal.JournalPanel(new Journal.JournalBuilder(_campaign, _emergencies, _talk));
+            Journal = new Journal.JournalPanel(new Journal.JournalBuilder(_campaign, _rescue, _talk));
         }
 
         /// <param name="resume">Solo al entrar al juego: devuelve al jugador a donde guardó.</param>
@@ -344,6 +349,7 @@ namespace UltimoRefugio
             _campaign.Load(data, data.Count == 0);
             // Muerto en plena misión: se vuelve donde empezó el paso, no donde se guardó.
             if (_campaign.Resume(mission)) PlayerSnapshot.MoveTo(data, mission);
+            else PlayerSnapshot.TakeRide(data, _campaign.Loaded, resume);
             // Antes de vestir y restaurar nada: en una partida nueva no se hereda lo de la anterior.
             if (data.Count == 0) UltimoRefugio.Saves.FreshStart.Apply(player);
             // Partida nueva: no hereda las muertes de la que ocupara antes esa carpeta de mundo.
@@ -367,7 +373,6 @@ namespace UltimoRefugio
             _banditBlips.Clear();
             _noiseRadar.Clear();
             _sightRadar.Clear();
-            _chaseRadar.Clear();
             _zombieBlips.Clear();
             _dockBlips.Clear();
             Diagnostics.StuckLog.Add(Game.Player.Character.Position, $"muelles: {Convoys.DockBlips.Purge()} iconos huérfanos de recargas anteriores borrados");
@@ -436,13 +441,14 @@ namespace UltimoRefugio
             _nests.Mark();
             _strongholds.Restore(SaveFile.List(data, "bandos").ToList());
             _strongholds.Mark();
+            _rescue.Restore(SaveFile.List(data, "socorro"));
             // Partida sin semilla (nueva o antigua): se apunta ya para que no cambie.
             if (seed == 0) Persist();
             _ready = true;
             TraceWorld("cargado");
             Diagnostics.StuckLog.Trace($"guardado: cargado resume={resume} objetos={SaveFile.List(data, "slots").Length} " +
                 $"armas guardadas={SaveFile.List(data, "weapons").Length} en mano={PlayerSnapshot.Weapons(Game.Player.Character).Count}");
-            Notification.Show("Último Refugio. ~INPUT_CONTEXT~ actuar. Ayuda y controles: H o cruceta arriba.");
+            UltimoRefugio.Ui.Notices.Info($"Último Refugio. {UltimoRefugio.Ui.InputGlyphs.Interact} actuar. Ayuda y controles: {UltimoRefugio.Config.Controls.Name(UltimoRefugio.Config.Controls.Menu)} o cruceta arriba.");
         }
 
         /// <summary>Un personaje propio se da por muerto antes de morir de verdad.</summary>
@@ -462,11 +468,11 @@ namespace UltimoRefugio
         public Journal.JournalPanel Journal { get; }
 
         /// <summary>La conversación ocupa los controles.</summary>
-        public bool Talking => _talk.IsOpen || _refugees.Trade.IsOpen || _refugees.Rest.Busy;
+        public bool Talking => _talk.IsOpen || _refugees.Trade.IsOpen || _refugees.Rest.Busy && !_refugees.Rest.Settling;
 
         /// <summary>Un panel que no es la mochila está abierto (botín, cadáver, maletero, contratar, mejoras, tienda, conversación, creador).</summary>
         public bool OtherPanelOpen => Creating || Talking || Loot.IsOpen || Corpse.IsOpen || Storage.IsOpen
-            || _hireDialog.IsOpen || _mods.IsOpen || _madMenu.IsOpen || Journal.IsOpen;
+            || _hireDialog.IsOpen || _rescue.DialogOpen || _mods.IsOpen || _madMenu.IsOpen || Journal.IsOpen;
 
         /// <summary>Cualquier panel abierto o pantalla de carga: la entrada es del panel, no del mundo.</summary>
         public bool ModalOpen => Bag.IsOpen || OtherPanelOpen || UiBlocked || _campaign.InScene;
@@ -474,15 +480,53 @@ namespace UltimoRefugio
         /// <summary>Durante la pantalla de carga del mod no se muestra ni se acciona ninguna interfaz.</summary>
         public bool UiBlocked => _loading.Loading;
 
-        /// <summary>Cierra los paneles abiertos (mochila, botín, cadáver, maletero) sin perder su contenido.</summary>
+        /// <summary>Lo abierto y lo que está en marcha, para el gestor de estados.</summary>
+        public Actions.StateFlags Flags() => new Actions.StateFlags
+        {
+            Loading = UiBlocked, Creating = _creator?.IsOpen == true, Cinematic = _campaign?.InScene == true,
+            Sleeping = _refugees?.Rest.Busy == true && !_refugees.Rest.Settling, Resting = _refugees?.Rest.Settling == true,
+            Unjamming = _jam?.Working == true, Upgrading = _mods?.IsOpen == true || _madMenu?.IsOpen == true,
+            Hiring = _hireDialog?.IsOpen == true || _rescue?.DialogOpen == true, Talking = _talk?.IsOpen == true, Trading = _refugees?.Trade.IsOpen == true,
+            Looting = Loot?.IsOpen == true || Corpse?.IsOpen == true || Storage?.IsOpen == true, Inventory = Bag?.IsOpen == true,
+            Journal = Journal?.IsOpen == true, Searching = _search?.Working == true,
+            Repairing = _carWork?.Repair.Working == true, Armoring = _mods?.Working == true,
+        };
+
+        // Reparar, blindar y registrar: una sola a la vez y con la misma cancelación.
+        private Actions.LongActions _work;
+
+        private Actions.LongActions Work
+        {
+            get
+            {
+                if (_work != null || _search == null || _carWork == null || _mods == null) return _work;
+                _work = new Actions.LongActions();
+                _work.Add(_search);
+                _work.Add(_carWork.Repair);
+                _work.Add(_mods.Work);
+                if (_jam != null) _work.Add(_jam);
+                if (_refugees != null) _work.Add(_refugees.Rest);
+                return _work;
+            }
+        }
+
+        /// <summary>Cierra todos los paneles y cancela lo que esté en marcha, sin perder contenido.</summary>
         public void CloseUi()
         {
-            if (Bag.IsOpen) Bag.Toggle();
-            if (Loot.IsOpen) Loot.Close();
-            if (Corpse.IsOpen) Corpse.Close();
-            if (Storage.IsOpen) Storage.Close();
-            _search.Cancel(Game.Player.Character);
-            Journal.Close();
+            if (Bag?.IsOpen == true) Bag.Toggle();
+            if (Loot?.IsOpen == true) Loot.Close();
+            if (Corpse?.IsOpen == true) Corpse.Close();
+            if (Storage?.IsOpen == true) Storage.Close();
+            Journal?.Close();
+            _talk?.Close();
+            _refugees?.Trade.Close();
+            _refugees?.Rest.Abort();
+            _hireDialog?.Close();
+            _rescue?.CloseDialog();
+            _mods?.Dismiss();
+            if (_madMenu?.IsOpen == true) _madMenu.Close();
+            Work?.AbortAll();
+            UltimoRefugio.Ui.InputFocus.Reset();
         }
 
         /// <summary>Lo de cada fotograma; lo llama <see cref="Menus.FrameOverlay"/> aunque el mod esté esperando.</summary>
@@ -529,6 +573,7 @@ namespace UltimoRefugio
             if (!UltimoRefugio.Ui.UiModal.Open)
                 _hud.Draw(_fuel.Current(player), ride == null ? (float?)null : _damage.Life(ride), _alarm.Banner);
             if (HireOn) { _companions.TickLeaving(player); _hireDialog.Update(player); }
+            _rescue.Frame(player);
             ShowPrompt(player);
             _enterables.Draw(player);
         }
@@ -561,18 +606,16 @@ namespace UltimoRefugio
             if (_refugees.Rest.Update(player)) SaveGame(player, true);
             _noise.Listen(player);
             if (UltimoRefugio.Diagnostics.Switches.On("blips")) _noiseRadar.Update(player.Position, _noise.Reach);
-            // El minimapa dice la verdad: círculos con la vista, la persecución y el ruido reales, y puntos solo dentro de lo que alcanzan.
-            float chase = Leash.Reach(player, Night.Is);
+            // El minimapa dice la verdad: círculos con la vista y el ruido reales, y puntos solo dentro de lo que alcanzan.
             if (UltimoRefugio.Diagnostics.Switches.On("blips"))
             {
                 _sightRadar.Update(player.Position, Senses.SightRange(player));
-                _chaseRadar.Update(player.Position, chase);
                 _zombieBlips.Update(_horde.Members, player.Position);
             }
             _timer.Start();
             if (!_campaign.MusicBusy) _music.Update(SafeZones.Contains(player.Position), player.IsShooting || player.IsInCombat);
             _fuel.UpdateEveryFrame(player);
-            _nests.Strike(player);
+            _nests.Frame(player);
             if (_loading.GroundReady)
             {
                 if (!_decorSwitched) { _decorSwitched = true; DecorSettings.ApplySwitches(); }
@@ -581,11 +624,13 @@ namespace UltimoRefugio
                 CountReport(player);
                 _perf.Sample();
                 _timer.Mark("decorado");
+                // Abrir cualquier panel cancela la tarea en marcha: nada avanza por detrás de un menú.
+                if (Actions.StateTable.CancelsWork(UltimoRefugio.Ui.UiModal.State) && Work?.AbortAll() == true)
+                    UltimoRefugio.Ui.Notices.Warn("Dejas lo que estabas haciendo.");
                 _mods.Update(player);
                 _madMenu.Update();
                 if (!_loading.Loading && !ModalOpen) _carWork.UpdateEveryFrame(player);
-                if (ModalOpen) _search.Cancel(player);
-                else _search.Update(player);
+                if (!ModalOpen) _search.Update(player);
                 if (!ModalOpen) _jam.Update(player);
             }
                         if (Game.GameTime >= _nextFast)
@@ -755,7 +800,7 @@ namespace UltimoRefugio
             _needs.Update(player);
             _nests.Update(player);
             _timer.Mark("nidos");
-            _emergencies.Update(player);
+            if (!warming) _rescue.Update(player);
             _timer.Mark("radio y refugio");
             if (!warming) _encounters.Update(player, () => _horde.Members.Where(m => !m.IsGone).Select(m => m.Ped.Position).ToList());
             _timer.Mark("encuentros");
@@ -763,7 +808,7 @@ namespace UltimoRefugio
                         _spawner.Convert(player, Zones.Eased(Zones.Quota(player.Position), player.Position), _refuge.Position);
             _timer.Mark("peatones");
             _horde.Update(player, _outposts.Members.Concat(_companions.Peds).Concat(_traffic.Soldiers)
-                .Concat(_encounters.People).Concat(_people.Peds).Concat(_strongholds.People).Concat(_campGuards.People).Concat(_refugees.People).ToList(), _traffic.Gunners);
+                .Concat(_encounters.People).Concat(_people.Peds).Concat(_strongholds.People).Concat(_campGuards.People).Concat(_refugees.People).Concat(_rescue.Peds).ToList(), _traffic.Gunners);
             _timer.Mark("horda");
         }
 
@@ -782,13 +827,13 @@ namespace UltimoRefugio
             // Los cercos se levantan de nuevo en la siguiente pasada.
             _walls.Clear();
             _campGuards.Clear();
-            Screen.ShowSubtitle(Config.CampMaterials.ThroughBus ? "Entrada: autobús que se cruza" : "Entrada: paso entre dos autobuses", 5000);
+            UltimoRefugio.Ui.Notices.Status(Config.CampMaterials.ThroughBus ? "Entrada: autobús que se cruza" : "Entrada: paso entre dos autobuses", 5000);
         }
 
         public void NextNightLook()
         {
             if (_atmosphere.Look == null) return;
-            Screen.ShowSubtitle(_atmosphere.Look.Next(), 6000);
+            UltimoRefugio.Ui.Notices.Status(_atmosphere.Look.Next(), 6000);
             _atmosphere.Preview();
         }
 
@@ -798,7 +843,7 @@ namespace UltimoRefugio
             var vehicle = player.CurrentVehicle ?? World.GetClosestVehicle(player.Position, 5f);
             if (vehicle == null || !vehicle.Exists())
             {
-                Screen.ShowSubtitle("No hay ningún vehículo que reparar.");
+                UltimoRefugio.Ui.Notices.Status("No hay ningún vehículo que reparar.");
                 return;
             }
             vehicle.IsPositionFrozen = false;
@@ -807,18 +852,21 @@ namespace UltimoRefugio
             _damage.Reset(vehicle);
             // Además del arreglo, el depósito se llena.
             _fuel.Set(vehicle, 100f);
-            Screen.ShowSubtitle("Vehículo reparado y con el depósito lleno.");
+            UltimoRefugio.Ui.Notices.Status("Vehículo reparado y con el depósito lleno.");
         }
 
         public void Interact(Ped player)
         {
             if (Talking || _mods.Busy || _madMenu.Busy) return;
+            // Con una tarea en marcha, actuar solo la cancela.
             if (_search.Working) { _search.Cancel(player, "Dejas de buscar."); return; }
+            if (Work?.AbortAll() == true) { UltimoRefugio.Ui.Notices.Warn("Dejas lo que estabas haciendo."); return; }
             if (_people.InReach(player) is var (person, ped))
             {
                 _talk.Open(person, ped);
                 return;
             }
+            if (_rescue.Use(player)) return;
             var survivor = Candidate(player);
             if (HireOn && _companions.Nearest(player, UltimoRefugio.Config.HireCost.Reach) is var (hired, hiredPed)) _hireDialog.OpenManage(hired, hiredPed);
             else if (HireOn && survivor != null) _hireDialog.OpenHire(survivor);
@@ -829,7 +877,7 @@ namespace UltimoRefugio
             else if (_chatter.Talk(player, Townsfolk, _campGuards.People.Concat(_strongholds.Towns.Escorts), _horde.Members.Select(m => m.Ped))) return;
             else if (_refugeServices.Use(player)) { }
             else if (_madWorkshop.Near(player)) OpenWorkshop();
-            else if (_nests.Burn(player)) { }
+            else if (_nests.ClaimsInteraction(player)) { }
             else if (_worldWeapons.PickUp(player, _oneWeapon)) { }
             else if (_worldItems.PickUp(_inventory, _pickup.Take)) { }
             else if (_scavenging.InReach(player)) _scavenging.Loot(player, Loot, _search, () => Garment(player, 25));
@@ -839,7 +887,8 @@ namespace UltimoRefugio
             else if (_supplies.Use(player, Storage, _search)) { }
             else if (_containers.Use(player, Storage, _search)) { }
             else if (_carWork.Use(player, Storage, _search)) { }
-            else _fuel.Refuel(player);
+            else if (_fuel.Prompt(player) != null) _fuel.Refuel(player);
+            else _carSleep.Use(player);
             Persist();
         }
 
@@ -850,7 +899,7 @@ namespace UltimoRefugio
         private void Garment(Ped player, int percent)
         {
             if (_backpack.Free(player) > 0 && _closet.Find(player, percent) is string found)
-                Notification.Show($"También encuentras ropa: {found}.");
+                UltimoRefugio.Ui.Notices.Info($"También encuentras ropa: {found}.");
         }
 
         // Habla con el mecánico del taller Mad Max: mejoras de su coche (si lo tiene a mano) o directamente la tienda.
@@ -908,7 +957,7 @@ namespace UltimoRefugio
         /// <summary>Salida de emergencia de un sitio entrable (opción del menú).</summary>
         public void LeaveInterior(Ped player)
         {
-            if (!_enterables.ForceExit(player)) Screen.ShowSubtitle("No estás dentro de ningún sitio.");
+            if (!_enterables.ForceExit(player)) UltimoRefugio.Ui.Notices.Status("No estás dentro de ningún sitio.");
         }
 
         /// <summary>Vehículo a menos de 3 m, a pie, que se puede hacer propio; nulo si no hay.</summary>
@@ -916,9 +965,9 @@ namespace UltimoRefugio
         public void SendDogToRefuge(Ped player)
         {
             string why = _dog.WhyCannotSend(player);
-            if (why != null) { Notification.Show(why); return; }
+            if (why != null) { UltimoRefugio.Ui.Notices.Info(why); return; }
             _dog.SendToRefuge();
-            Notification.Show("El perro corre al refugio. Lo encontrarás allí.");
+            UltimoRefugio.Ui.Notices.Info("El perro corre al refugio. Lo encontrarás allí.");
             Persist();
         }
 
@@ -1041,23 +1090,23 @@ namespace UltimoRefugio
             int point = RefugePointExact(player);
             if (point == -1)
             {
-                if (RefugePointHere(player) >= 0) Notification.Show("Acércate al marcador para fijar el refugio.");
+                if (RefugePointHere(player) >= 0) UltimoRefugio.Ui.Notices.Info("Acércate al marcador para fijar el refugio.");
                 return;
             }
             if (_horde.CountNear(player.Position, SurvivalSettings.RefugeClearRadius) > 0)
             {
-                Notification.Show("Despeja la zona antes de fijar el refugio.");
+                UltimoRefugio.Ui.Notices.Fail("Despeja la zona antes de fijar el refugio.");
                 return;
             }
             if (_enterables.InsideNotRefuge)
             {
-                Notification.Show("Este interior no sirve de refugio: busca una vivienda, garaje u oficina.");
+                UltimoRefugio.Ui.Notices.Fail("Este interior no sirve de refugio: busca una vivienda, garaje u oficina.");
                 return;
             }
             if (!_refugeMaterials.CanPay())
             {
                 _refugePanel.Flash();
-                Notification.Show("Te faltan materiales para quedarte este refugio.");
+                UltimoRefugio.Ui.Notices.Fail("Te faltan materiales para quedarte este refugio.");
                 return;
             }
             _refugeMaterials.Pay();
@@ -1072,7 +1121,7 @@ namespace UltimoRefugio
             if (point >= 0) _refugePoints.Celebrate(spot);
             _enterables.ClaimIfInside();
             Persist();
-            Notification.Show("Refugio establecido.");
+            UltimoRefugio.Ui.Notices.Good("Refugio establecido.");
         }
 
         /// <summary>Lo que haría mantener la cruceta aquí («para fijar el refugio»), o nulo si no vale (infectados cerca, refugio completo).</summary>
@@ -1085,7 +1134,7 @@ namespace UltimoRefugio
         public void UpgradeRefuge(Ped player)
         {
             if (player.IsInVehicle()) return;
-            Notification.Show(_refuge.Contains(player.Position) ? _refuge.Upgrade() : "Solo se mejora desde el refugio.");
+            UltimoRefugio.Ui.Notices.Info(_refuge.Contains(player.Position) ? _refuge.Upgrade() : "Solo se mejora desde el refugio.");
             Persist();
         }
 
@@ -1150,6 +1199,8 @@ namespace UltimoRefugio
         /// <param name="aborted">Recarga del mod: ya no se puede esperar.</param>
         public void Stop(Ped player, bool undress = true, bool aborted = false)
         {
+            // Lo que quede en una caja o un cadáver abiertos se devuelve antes de guardar.
+            if (_ready) CloseUi();
             // Antes de capturar: si no, se guardaría el sitio del creador.
             _creator.Close(aborted);
             // Recargado a media carga: escribir ahora borraría lo que aún no se ha leído.
@@ -1184,6 +1235,12 @@ namespace UltimoRefugio
         /// <param name="died">Descarte tras morir: los zombis vuelven al reparto inicial de la semilla.</param>
         public void Discard(bool undress = true, bool died = false)
         {
+            // Descartar también ocurre tras un fallo: cerrar paneles no puede impedir el resto de la limpieza.
+            try { CloseUi(); }
+            catch (System.Exception error) when (!(error is System.Threading.ThreadAbortException))
+            {
+                Diagnostics.Breadcrumb.Step("cerrar interfaz: " + error.Message);
+            }
             _campaign.Clear();
             Config.SafeZones.Scene = null;
             _refugePoints.ClearBlips();
@@ -1231,7 +1288,6 @@ namespace UltimoRefugio
             _banditBlips.Clear();
             _noiseRadar.Clear();
             _sightRadar.Clear();
-            _chaseRadar.Clear();
             _zombieBlips.Clear();
             _layout.Clear();
             _decor.Clear();
@@ -1260,7 +1316,7 @@ namespace UltimoRefugio
             _nests.Clear();
             _campGuards.Clear();
             _strongholds.Clear();
-            _emergencies.Clear();
+            _rescue.Clear();
             _encounters.Clear();
             // Después de todo lo que suelta personajes.
             Spawning.Leftovers.Clear();
@@ -1315,7 +1371,7 @@ namespace UltimoRefugio
             RefundHire();
             _hireDialog.StartCooldown();
             Persist();
-            Notification.Show($"{member.Name} ha sido despedido.");
+            UltimoRefugio.Ui.Notices.Info($"{member.Name} ha sido despedido.");
         }
 
         private void RefundHire()
@@ -1343,8 +1399,9 @@ namespace UltimoRefugio
                 && p.Position.DistanceTo(player.Position) < SurvivalSettings.InteractRadius);
 
         private void Persist() =>
-            _save.Write(_inventory, _needs, _community, _refuge.Position, _refuge.Level, _nests.Burned, _snapshot.Lines.Concat(new[] { _nests.SaveLine, _scavenging.SaveLine, _worldWeapons.SaveLine, _worldItems.SaveLine, _interiorLootState.SaveLine, _packGear.SaveLine, _areaLoot.SaveLine, _areaLoot.RareLine, _stories.SaveLine, _supplies.SaveLine, _bunkers.SaveLine, Diagnostics.Discovery.SaveLine, _talk.SaveLine, _cars.SaveLine, _cars.CurrentLine, _moved.PropsLine, _closet.SaveLine, _closet.WornLine, UltimoRefugio.Bag.Clothing.GarmentWear.SaveLine, UltimoRefugio.Bag.Clothing.GarmentWear.StainLine, _strongholds.SaveLine, "seed=" + _forgotten.Seed, "world=" + WorldVersion,
+            _save.Write(_inventory, _needs, _community, _refuge.Position, _refuge.Level, _nests.Burned, _snapshot.Lines.Concat(new[] { _nests.SaveLine, _scavenging.SaveLine, _rescue.SaveLine, _worldWeapons.SaveLine, _worldItems.SaveLine, _interiorLootState.SaveLine, _packGear.SaveLine, _areaLoot.SaveLine, _areaLoot.RareLine, _stories.SaveLine, _supplies.SaveLine, _bunkers.SaveLine, Diagnostics.Discovery.SaveLine, _talk.SaveLine, _cars.SaveLine, _cars.CurrentLine, _moved.PropsLine, _closet.SaveLine, _closet.WornLine, UltimoRefugio.Bag.Clothing.GarmentWear.SaveLine, UltimoRefugio.Bag.Clothing.GarmentWear.StainLine, _strongholds.SaveLine, "seed=" + _forgotten.Seed, "world=" + WorldVersion,
                 _people.SaveLine, _outposts.SaveLine, _fuel.SaveLine, _refugees.SaveLine, _personal.SaveLine, _upgrades.SaveLine, _dog.SaveLine, _campaign.SaveLine, _talk.HeardLine, _layout.SaveLine, Scenario.ScenicCars.SaveLine })
+                .Concat(_campaign.StepLines)
                 .Concat(_storage.SaveLines)
                 .Concat(_containerStore.SaveLines)
                 .Concat(_enterables.SaveLines)
@@ -1365,6 +1422,7 @@ namespace UltimoRefugio
             }
             const int svc = UltimoRefugio.Ui.InteractionArbiter.Service, loot = UltimoRefugio.Ui.InteractionArbiter.Loot, door = UltimoRefugio.Ui.InteractionArbiter.Door, veh = UltimoRefugio.Ui.InteractionArbiter.Vehicle;
             if (_people.InReach(player) is var (person, npc)) Say($"Pulsa ~INPUT_CONTEXT~ para hablar con {person.Name}", svc, npc.Position + new GTA.Math.Vector3(0f, 0f, 1.1f));
+            else if (_rescue.Prompt(player) is var (helpText, helpAt) && helpText != null) Say(helpText, svc, helpAt);
             else if (HireOn && _companions.Nearest(player, UltimoRefugio.Config.HireCost.Reach) is var (mate, matePed)) Say($"Pulsa ~INPUT_CONTEXT~ para hablar con {mate.Name}", svc, matePed.Position + new GTA.Math.Vector3(0f, 0f, 1.1f));
             else if (Candidate(player) is Ped recruit) Say(HireOn ? "Pulsa ~INPUT_CONTEXT~ para contratar" : "Pulsa ~INPUT_CONTEXT~ para reclutar", svc, recruit.Position + new GTA.Math.Vector3(0f, 0f, 1.1f));
             else if (_refugees.Prompt(player) is string service) Say(service, svc);
@@ -1372,7 +1430,6 @@ namespace UltimoRefugio
             else if (_chatter.CanTalk(player, Townsfolk)) Say("Pulsa ~INPUT_CONTEXT~ para hablar", svc);
             else if (_refugeServices.Prompt(player) is string aid) Say(aid, svc);
             else if (_madWorkshop.Prompt(player) is string shop) Say(shop, svc, _madWorkshop.Center + new GTA.Math.Vector3(0f, 0f, 1.1f));
-            else if (_nests.InReach(player)) Say("Pulsa ~INPUT_CONTEXT~ para quemar el nido", veh);
             else if (_worldWeapons.Prompt is string weapon) Say(weapon, loot);
             else if (_worldItems.Prompt is string thing) Say(thing, loot, _worldItems.PromptAt);
             else if (_scavenging.InReach(player)) Say("Pulsa ~INPUT_CONTEXT~ para saquear", loot, _scavenging.PromptAt(player));
@@ -1383,6 +1440,7 @@ namespace UltimoRefugio
             else if (_containers.Prompt(player) is var (boxText, boxAt) && boxText != null) Say(boxText, loot, boxAt);
             else if (_carWork.Prompt(player) is var (carText, carAt) && carText != null) Say(carText, veh + 10, carAt);
             else if ((fuel = _fuel.Prompt(player)) != null) Say(fuel, loot);
+            else if (_carSleep.Prompt(player) is string nap) Say(nap, UltimoRefugio.Ui.InteractionArbiter.Nap);
         }
 
         /// <summary>Id del candidato único de «actuar» en el árbitro de accionables.</summary>

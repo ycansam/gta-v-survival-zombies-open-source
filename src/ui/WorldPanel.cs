@@ -1,7 +1,6 @@
 using System;
 using System.Drawing;
 using GTA.Math;
-using GTA.Native;
 
 namespace UltimoRefugio.Ui
 {
@@ -11,16 +10,7 @@ namespace UltimoRefugio.Ui
         private const float FullUntil = 2.5f, GoneAt = 7f;
 
         /// <summary>Punto del mundo en el lienzo de 1280x720; falso si queda fuera de la pantalla.</summary>
-        public static bool Project(Vector3 at, out float sx, out float sy)
-        {
-            var x = new OutputArgument();
-            var y = new OutputArgument();
-            sx = sy = 0f;
-            if (!Function.Call<bool>(Hash.GET_SCREEN_COORD_FROM_WORLD_COORD, at.X, at.Y, at.Z, x, y)) return false;
-            sx = x.GetResult<float>() * 1280f;
-            sy = y.GetResult<float>() * 720f;
-            return true;
-        }
+        public static bool Project(Vector3 at, out float sx, out float sy) => UiKit.Project(at, out sx, out sy);
 
         /// <summary>Opacidad de 0 a 1: entera hasta 2,5 m y bajando en línea recta hasta 7 m. Bajo 0,05 no se dibuja.</summary>
         public static float Fade(float distance) =>

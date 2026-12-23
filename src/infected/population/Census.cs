@@ -54,7 +54,9 @@ namespace UltimoRefugio.Infected
 
         /// <summary>Cuántos caben en esa zona, con el alivio tras muertes repetidas.</summary>
         public static int Capacity((int X, int Y) id) =>
-            Zones.Eased(FullCapacity(id), Middle(id, 30f), Hash(id, 19349663, 83492791) % 1000 / 1000f);
+            Zones.Eased(
+            DensitySettings.Increased(FullCapacity(id), Hash(id, 83492791, 40499) % 1000 / 1000f),
+            Middle(id, 30f), Hash(id, 19349663, 83492791) % 1000 / 1000f);
 
         /// <summary>Cuántos caben de fábrica en esa zona; varía de una a otra.</summary>
         private static int FullCapacity((int X, int Y) id)

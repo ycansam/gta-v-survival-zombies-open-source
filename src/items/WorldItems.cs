@@ -103,10 +103,10 @@ namespace UltimoRefugio.Items
             bool wasSpecial = false;
             if (!GroundRules.Take(item.Stack, s => wasSpecial = special(s), inventory.Slots))
             {
-                GTA.UI.Notification.Show("No te cabe: tira algo o usa una mochila mayor.");
+                UltimoRefugio.Ui.Notices.Fail("No te cabe: tira algo o usa una mochila mayor.");
                 return true;
             }
-            if (!wasSpecial) GTA.UI.Notification.Show($"Recoges {Label(item.Stack)}.");
+            if (!wasSpecial) UltimoRefugio.Ui.Notices.Info($"Recoges {Label(item.Stack)}.");
             Forget(item);
             RaiseTaken(item);
             return true;

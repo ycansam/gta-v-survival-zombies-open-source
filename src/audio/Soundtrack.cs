@@ -90,7 +90,7 @@ namespace UltimoRefugio.Audio
             }
             catch (IOException) { }
             catch (UnauthorizedAccessException) { }
-            GTA.UI.Screen.ShowSubtitle(_off.Value ? "Música ambiente apagada" : "Música ambiente encendida", 1500);
+            UltimoRefugio.Ui.Notices.Status(_off.Value ? "Música ambiente apagada" : "Música ambiente encendida", 1500);
         }
 
         private void Start(bool inCamp)

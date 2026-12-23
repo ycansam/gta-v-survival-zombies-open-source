@@ -92,7 +92,7 @@ namespace UltimoRefugio.Campaign.Stage
             if (distance > radius + 0.8f || System.Math.Abs(player.Position.Z - at.Z) > 6f || player.IsInVehicle()) return false;
             if (!Ui.InteractionArbiter.Claim("campana", Ui.InteractionArbiter.Service + 5, distance)) return false;
             _screen.Prompt(prompt, at + new Vector3(0f, 0f, 1.1f));
-            return Game.IsControlJustPressed(GTA.Control.Context);
+            return Ui.InteractInput.JustPressed;
         }
 
         public bool SkipRequested()
@@ -214,7 +214,7 @@ namespace UltimoRefugio.Campaign.Stage
 
         public void Marker(Spot? at) => _screen.Marker(at.HasValue ? CastDirector.Vec(at.Value) : (Vector3?)null);
 
-        public void Notice(string text) => Notification.Show("~y~" + text);
+        public void Notice(string text) => UltimoRefugio.Ui.Notices.Info("~y~" + text);
 
         public void Say(string lineId, string speaker, string text, float seconds)
         {

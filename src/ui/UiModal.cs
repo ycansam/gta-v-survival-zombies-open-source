@@ -1,28 +1,41 @@
 using System;
 using GTA;
 using GTA.Native;
+using UltimoRefugio.Actions;
 
 namespace UltimoRefugio.Ui
 {
     /// <summary>
-    /// Punto único de «hay una interfaz modal abierta»: la entrada es del elemento superior (desplegable, después panel, después juego).
-    /// <see cref="Open"/> dice si hay un desplegable con foco o un panel abierto (el sondeo lo registra el script con <see cref="Register"/>);
-    /// <see cref="Active"/> añade unos fotogramas tras cerrarse, para que la pulsación que cerró no dispare otra acción.
-    /// Con Active no actúan teclas ni mando del mundo, ni avisos flotantes, ni mantener, ni la tira de controles.
+    /// Gestor único de estados: con lo que hay abierto o en marcha (<see cref="Register"/>) decide el estado
+    /// (<see cref="State"/>) y qué acciones valen (<see cref="Allows"/>, tabla en <see cref="StateTable"/>).
+    /// <see cref="Open"/> dice si la entrada es de la interfaz; <see cref="Active"/> añade unos fotogramas tras cerrarse,
+    /// para que la pulsación que cerró no dispare otra acción.
     /// </summary>
     internal static class UiModal
     {
         private const int SettleFrames = 6;
-        private static Func<bool> _probe;
+        private static Func<StateFlags> _probe;
         private static int _lastOpenFrame = -100;
 
-        public static void Register(Func<bool> panelOpen) => _probe = panelOpen;
+        public static void Register(Func<StateFlags> probe) => _probe = probe;
 
-        /// <summary>Hay un panel o un desplegable abierto ahora mismo.</summary>
-        public static bool Open => InputFocus.Active || (_probe != null && _probe());
+        public static GameState State
+        {
+            get
+            {
+                var flags = _probe != null ? _probe() : default(StateFlags);
+                flags.Dropdown |= InputFocus.Held;
+                return StateResolver.Resolve(flags);
+            }
+        }
+
+        /// <summary>Hay un panel, un desplegable o una pantalla que se queda la entrada.</summary>
+        public static bool Open => InputFocus.Active || StateTable.IsModal(State);
 
         /// <summary>Abierto, o cerrado hace muy poco: la entrada del mundo sigue bloqueada.</summary>
         public static bool Active => Open || Game.FrameCount - _lastOpenFrame < SettleFrames;
+
+        public static bool Allows(ActionId action) => StateTable.Allows(State, action);
 
         /// <summary>Una vez por fotograma, al principio: anota si hubo modal.</summary>
         public static void Frame()

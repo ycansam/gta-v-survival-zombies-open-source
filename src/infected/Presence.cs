@@ -12,8 +12,10 @@ namespace UltimoRefugio.Infected
         public static float StepRadius(Ped ped)
         {
             if (ped.IsInVehicle()) return ped.CurrentVehicle.IsEngineRunning ? System.Math.Min(125f, 10f + ped.CurrentVehicle.Speed * 3.75f) * UltimoRefugio.Config.NoiseSettings.VehicleEngineNoiseScale : 0f;
+            // Parado no se hace ruido.
+            if (ped.Speed < 0.2f) return 0f;
             if (Function.Call<bool>(Hash.GET_PED_STEALTH_MOVEMENT, ped)) return 1f;
-            return ped.IsSprinting ? 22.5f : ped.IsRunning ? 15f : ped.IsWalking ? 3.1f : 1.25f;
+            return ped.IsSprinting ? 14f : ped.IsRunning ? 8f : ped.IsWalking ? 2.2f : 0f;
         }
 
         /// <summary>A esta distancia te notan sin verte (distinto del ruido que haces, que atrae desde más lejos).</summary>

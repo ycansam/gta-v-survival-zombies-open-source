@@ -73,7 +73,7 @@ namespace UltimoRefugio.Infected
                 if (Game.GameTime >= shooter.Until || !ped.Exists() || ped.IsDead) continue;
                 var at = ped.Position;
                 float distance = listener.DistanceTo(at);
-                if (distance > reach || SafeZones.Contains(at)) continue;
+                if (distance > reach || SafeZones.Contains(at) || !Acoustics.Carries(at, listener)) continue;
                 if (current != null && ped == current) return ped;
                 if (distance < best) { best = distance; found = ped; }
             }

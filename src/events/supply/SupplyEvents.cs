@@ -12,26 +12,21 @@ using UltimoRefugio.Vehicles;
 
 namespace UltimoRefugio.Events.Supply
 {
-    /// <summary>De vez en cuando aparece en una carretera cercana un suceso con suministros: atrae infectados y caduca.</summary>
+    /// <summary>De vez en cuando aparece en una carretera cercana un suceso con suministros: caduca.</summary>
     internal sealed class SupplyEvents
     {
         private const string Crate = "prop_box_ammo03a";
         private const float Reach = 2f, MinDistance = 150f, MaxDistance = 320f;
 
         private readonly StoryLedger _stories;
-        private readonly Action<Vector3, float> _noise;
         private Prop _crate;
         private Vehicle _wreck;
         private Blip _blip;
         private SlotInventory _box;
         private SupplyKind _kind;
-        private int _nextAt, _expiresAt, _noiseAt;
+        private int _nextAt, _expiresAt;
 
-        public SupplyEvents(StoryLedger stories, Action<Vector3, float> noise)
-        {
-            _stories = stories;
-            _noise = noise;
-        }
+        public SupplyEvents(StoryLedger stories) => _stories = stories;
 
         /// <summary>Lo que falta para el siguiente: así cargar la partida no trae un suceso gratis.</summary>
         public string SaveLine => "suceso=" + Math.Max(0, (_nextAt - Game.GameTime) / 1000);
@@ -53,11 +48,6 @@ namespace UltimoRefugio.Events.Supply
             {
                 bool far = _crate.Position.DistanceTo(player.Position) > 60f;
                 if (!_crate.Exists() || Game.GameTime >= _expiresAt && far) Clear();
-                else if (Game.GameTime >= _noiseAt && _crate.Position.DistanceTo(player.Position) < 200f)
-                {
-                    _noiseAt = Game.GameTime + 20000;
-                    _noise(_crate.Position, _kind.Noise);
-                }
                 return;
             }
             if (Game.GameTime < _nextAt || SafeZones.Contains(player.Position)) return;
@@ -118,7 +108,7 @@ namespace UltimoRefugio.Events.Supply
             _blip.Color = BlipColor.Yellow;
             _blip.Name = _kind.Name;
             _expiresAt = Game.GameTime + SupplyCatalog.LifeSeconds * 1000;
-            GTA.UI.Notification.Show("La radio habla de algo: " + _kind.Name.ToLowerInvariant() + ".");
+            UltimoRefugio.Ui.Notices.Info("La radio habla de algo: " + _kind.Name.ToLowerInvariant() + ".");
             return true;
         }
 

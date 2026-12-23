@@ -11,6 +11,7 @@ namespace UltimoRefugio.Character.FirstPerson
         private readonly CameraImpact _camera = new CameraImpact();
         private readonly BlowSensor _blows = new BlowSensor();
         private readonly AgileMovement _movement = new AgileMovement();
+        private readonly StickRun _run = new StickRun();
         private int _ped;
         private bool _active;
 
@@ -18,6 +19,8 @@ namespace UltimoRefugio.Character.FirstPerson
         {
             _settings.Reload();
             if (player.Handle != _ped) { Reset(); _ped = player.Handle; }
+            // Correr por defecto vale en cualquier cámara.
+            if (!player.IsDead && !player.IsInVehicle()) _run.Apply(player, _settings.RunFrom);
             if (player.IsDead || player.IsInVehicle()
                 || Function.Call<int>(Hash.GET_FOLLOW_PED_CAM_VIEW_MODE) != FirstPersonView)
             {

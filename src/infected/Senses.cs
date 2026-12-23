@@ -13,8 +13,12 @@ namespace UltimoRefugio.Infected
         private const float HalfView = 0.57f;
 
         /// <summary>Hasta dónde te ven ahora (sin obstáculos, de frente), sin pasar de la correa.</summary>
-        public static float SightRange(Ped player) =>
-            System.Math.Min((Night.Is ? NightSight : DaySight) * Presence.SightFactor(player) * StormCover.Sight, Leash.Reach(player, Night.Is));
+        public static float SightRange(Ped player)
+        {
+            if (VehicleConcealment.Unseen(player)) return 0f;
+            float range = (Night.Is ? NightSight : DaySight) * Presence.SightFactor(player) * StormCover.Sight;
+            return System.Math.Min(System.Math.Min(range, VehicleConcealment.SightCap(player)), Leash.Reach(player, Night.Is));
+        }
 
         /// <param name="quiet">Solo le ha notado de cerca: no da la voz a los demás.</param>
         public Ped Prey(InfectedPed hunter, Ped player, IReadOnlyList<Ped> survivors, Attention attention, out bool quiet)
@@ -40,9 +44,12 @@ namespace UltimoRefugio.Infected
                 // Ciego (el jugador acaba de bajarse del coche): solo lo nota muy cerca o si lo tiene casi encima.
                 bool blind = trail.Blind && candidate.Handle == player.Handle;
                 float range = System.Math.Min(sight * Presence.SightFactor(candidate), VehicleConcealment.SightCap(candidate));
-                bool close = distance <= (blind ? 3f : Presence.NoticeRadius(candidate));
+                // Notar sin ver y localizar un disparo son oído: las paredes de un interior los cortan.
+                bool close = distance <= (blind ? 3f : Presence.NoticeRadius(candidate))
+                    && Acoustics.Carries(candidate.Position, hunter.Ped.Position);
                 bool seen = Sees(hunter.Ped, candidate, distance, blind ? System.Math.Min(range, 6f) : range);
-                bool heard = distance <= Attention.ShotReach * StormCover.Hearing && attention.Shooting(candidate);
+                bool heard = distance <= Attention.ShotReach * StormCover.Hearing && attention.Shooting(candidate)
+                    && Acoustics.Carries(candidate.Position, hunter.Ped.Position);
                 bool touch = candidate.Handle == player.Handle && distance <= Trail.Touch;
                 if (!seen && !close && !heard && !touch && !aware) continue;
                 // Solo "notarlo" (sin verlo) da una pista con error; verlo, tocarlo o recibir un disparo, la posición exacta.

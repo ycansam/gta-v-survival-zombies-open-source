@@ -18,8 +18,8 @@ namespace UltimoRefugio.Vehicles
     {
         private const float PanelX = 70f, PanelY = 60f, PanelW = 1140f, PanelH = 600f;
         private const float LeftX = 90f, RightX = 670f, BoxY = 130f, BoxW = 520f, BoxH = 400f;
-        private const float GridY = 170f, Cell = 64f, Gap = 8f, StripY = 548f;
-        private const int Columns = 6, VisibleRows = 4;
+        private const float GridY = 162f, CellW = ItemCell.W, CellH = ItemCell.H, Gap = 6f, StripY = 548f;
+        private const int Columns = 4, VisibleRows = 3;
 
         private readonly Inventory _inventory;
         private readonly Func<ItemStack, bool> _special;
@@ -174,26 +174,28 @@ namespace UltimoRefugio.Vehicles
         private void DrawSide(int side, string title, SlotInventory inv, float boxX)
         {
             UiKit.Box(boxX, BoxY, BoxW, BoxH, title);
-            float gx = boxX + 14f;
+            float gx = boxX + 32f;
             int first = _firstRow[side] * Columns;
             for (int i = first; i < inv.Size && i < first + VisibleRows * Columns; i++)
             {
                 int local = i - first;
-                float cx = gx + local % Columns * (Cell + Gap), cy = GridY + local / Columns * (Cell + Gap);
-                if (Pointer.Hover(cx, cy, Cell, Cell) || Pointer.Click(cx, cy, Cell, Cell)) { _side = side; _selected[side] = i; }
-                DrawCell(inv[i], gx + local % Columns * (Cell + Gap), GridY + local / Columns * (Cell + Gap), side == _side && i == _selected[side]);
+                float cx = gx + local % Columns * (CellW + Gap), cy = GridY + local / Columns * (CellH + Gap);
+                if (Pointer.Hover(cx, cy, CellW, CellH) || Pointer.Click(cx, cy, CellW, CellH)) { _side = side; _selected[side] = i; }
+                DrawCell(inv[i], cx, cy, side == _side && i == _selected[side]);
             }
             float fraction = inv.MaxWeight <= 0f ? 0f : inv.Weight / inv.MaxWeight;
-            UiKit.Text($"{inv.Weight:0.#} / {inv.MaxWeight:0.#} kg", gx + 424f, BoxY + 332f, 0.36f, UiTheme.Text, Alignment.Right);
-            UiKit.Bar(gx, BoxY + 360f, 424f, 5f, fraction, fraction > 0.9f ? UiTheme.Bad : UiTheme.Accent);
+            int rows = (inv.Size + Columns - 1) / Columns;
+            if (rows > VisibleRows)
+                UiKit.Text($"Filas {_firstRow[side] + 1}-{_firstRow[side] + VisibleRows} de {rows}", boxX + BoxW - 10f, BoxY + 8f, 0.3f, UiTheme.Muted, Alignment.Right);
+            UiKit.Text($"Peso {inv.Weight:0.#} / {inv.MaxWeight:0.#} kg", gx + 450f, BoxY + 340f, 0.36f, fraction > 0.9f ? UiTheme.Bad : UiTheme.Text, Alignment.Right);
+            UiKit.Bar(gx, BoxY + 368f, 450f, 5f, fraction, fraction > 0.9f ? UiTheme.Bad : UiTheme.Accent);
         }
 
         private static void DrawCell(ItemStack stack, float x, float y, bool selected)
         {
-            UiKit.Slot(x, y, Cell, selected, false, stack == null ? (Color?)null : RarityInfo.Color(stack.Def.Rarity), stack == null);
-            if (stack == null) return;
-            ItemGlyphs.Icon(ItemIcons.Of(stack.Def), stack.Def.Category, x + 9f, y + 7f, Cell - 18f, UiTheme.Text);
-            if (stack.Count > 1) UiKit.Text("x" + stack.Count, x + Cell - 6f, y + Cell - 20f, 0.32f, UiTheme.Text, Alignment.Right);
+            if (stack == null) { ItemCell.Draw(x, y, selected, false, true); return; }
+            ItemCell.Draw(x, y, selected, false, false, LootEntry.Of(stack).Name, ItemIcons.Of(stack.Def), stack.Def.Category, stack.Def.Rarity,
+                stack.Count, stack.Condition >= 75 ? null : ItemCondition.Name(stack));
         }
 
         private static void DrawStrip(ItemStack stack)

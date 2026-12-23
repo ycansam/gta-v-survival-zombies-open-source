@@ -62,7 +62,7 @@ namespace UltimoRefugio.Companion
 
         public void Update(Ped player)
         {
-            _spawner.PollLook();
+            if (Ui.UiModal.Allows(Actions.ActionId.DogLook)) _spawner.PollLook();
             if (Game.GameTime < _nextAt) return;
             _nextAt = Game.GameTime + ThinkMs;
             if (!player.Exists() || player.IsDead) return;

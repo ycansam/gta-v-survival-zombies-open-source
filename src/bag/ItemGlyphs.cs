@@ -1,5 +1,5 @@
 using System.Drawing;
-using GTA.Native;
+using UltimoRefugio.Ui;
 using UltimoRefugio.Items;
 
 namespace UltimoRefugio.Bag
@@ -21,25 +21,16 @@ namespace UltimoRefugio.Bag
             if (path != null)
             {
                 if (!Exists.TryGetValue(path, out bool found)) Exists[path] = found = System.IO.File.Exists(path);
-                if (found && UltimoRefugio.Diagnostics.Switches.On("hud_imagenes") && !UltimoRefugio.Ui.UiKit.IsOccluded(x, y, size, size))
-                {
-                    var sprite = new GTA.UI.CustomSprite(path, new SizeF(size, size), new PointF(x, y));
-                    if (alpha < 255) sprite.Color = Color.FromArgb(alpha, 255, 255, 255);
-                    sprite.Draw();
-                    return;
-                }
+                if (found && UiKit.Image(path, x, y, size, size, Color.FromArgb(alpha, 255, 255, 255))) return;
             }
             Draw(category, x, y, size, alpha < 255 ? Color.FromArgb(ink.A * alpha / 255, ink) : ink);
         }
-
-        public static void Rect(float x, float y, float w, float h, Color c) =>
-            Function.Call(Hash.DRAW_RECT, (x + w / 2f) / 1280f, (y + h / 2f) / 720f, w / 1280f, h / 720f, c.R, c.G, c.B, c.A);
 
         /// <summary>Dibuja el icono dentro de una casilla de <paramref name="size"/> píxeles.</summary>
         public static void Draw(ItemCategory category, float x, float y, float size, Color ink)
         {
             float u = size / 16f;
-            void R(float rx, float ry, float rw, float rh) => Rect(x + rx * u, y + ry * u, rw * u, rh * u, ink);
+            void R(float rx, float ry, float rw, float rh) => UiKit.Rect(x + rx * u, y + ry * u, rw * u, rh * u, ink);
             switch (category)
             {
                 case ItemCategory.Weapon: R(2, 6, 11, 3); R(4, 9, 3, 5); R(11, 4, 2, 2); break;

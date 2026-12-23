@@ -16,7 +16,6 @@ namespace UltimoRefugio.Config
             ("dificultad", 1f, "1 normal; 2 encuentras la mitad; 0.5 el doble (tiradas en coches, muebles e interiores)"),
             ("vacios", 1f, "probabilidad de que un mueble o compartimento esté vacío"),
             ("tiempo_busqueda", 1f, "duración de cada registro"),
-            ("ruido_busqueda", 1f, "alcance del ruido al registrar"),
             ("reposicion", 1f, "tiempo hasta que el mundo exterior se repone"),
             ("sucesos", 1f, "tiempo entre sucesos con suministros; 0 los apaga"),
             ("peso_comun", 1f, "frecuencia de cada rareza"),

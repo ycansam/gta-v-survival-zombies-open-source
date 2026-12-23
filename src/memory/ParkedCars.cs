@@ -58,7 +58,7 @@ namespace UltimoRefugio.Memory
         public void Load(IEnumerable<string> used, string current)
         {
             _slots.Load();
-            if (!_slots.Loaded) GTA.UI.Notification.Show("Falta el archivo de plazas: no habrá coches aparcados.");
+            if (!_slots.Loaded) UltimoRefugio.Ui.Notices.Info("Falta el archivo de plazas: no habrá coches aparcados.");
             foreach (var record in used.Select(CarRecord.Parse).Where(r => r != null)) _records[record.Id] = record;
             var ride = Game.Player.Character.CurrentVehicle;
             if (ride != null && !string.IsNullOrEmpty(current) && _records.ContainsKey(current))

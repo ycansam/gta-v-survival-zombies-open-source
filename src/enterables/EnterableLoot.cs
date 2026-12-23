@@ -44,7 +44,8 @@ namespace UltimoRefugio.Enterables
                 int index = i;
                 _work.Enqueue(() => DropOne(site.Place, quality, inside, index));
             }
-            for (int i = 0; i < site.Infected; i++) _work.Enqueue(() => _population.PlaceOne(inside));
+            int infected = Config.DensitySettings.Increased(site.Infected, Spawn.Range(0f, 1f));
+            for (int i = 0; i < infected; i++) _work.Enqueue(() => _population.PlaceOne(inside));
             return true;
         }
 

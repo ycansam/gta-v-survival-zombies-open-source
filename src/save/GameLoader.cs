@@ -24,7 +24,7 @@ namespace UltimoRefugio.Saves
             community.Cheer(SaveFile.Number(data, "morale", community.Morale) - community.Morale);
             foreach (var entry in SaveFile.List(data, "nests"))
                 if (int.TryParse(entry, out int nest) && nest >= 0 && nest < UltimoRefugio.Config.NestSites.Count) nests.Burned.Add(nest);
-            nests.RestoreEggs(SaveFile.List(data, "nestegs"));
+            nests.RestoreBreeders(SaveFile.List(data, "nestbreeders"));
             var home = SaveFile.Point(data, "refuge");
             if (home.HasValue) refuge.Place(home.Value, SaveFile.Number(data, "level", 0));
         }

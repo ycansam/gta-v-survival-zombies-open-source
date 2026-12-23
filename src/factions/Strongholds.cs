@@ -142,7 +142,7 @@ namespace UltimoRefugio.Rivals
         {
             _angry[side] = true;
             _factions.Turn(side);
-            Notification.Show($"~r~{_sides[side].Name}: ahora eres su enemigo.");
+            UltimoRefugio.Ui.Notices.Warn($"~r~{_sides[side].Name}: ahora eres su enemigo.");
         }
 
         // Cada cierto tiempo, el otro bando ataca la fortaleza que tengas cerca.
@@ -184,7 +184,7 @@ namespace UltimoRefugio.Rivals
                 _raiders.Add(ped);
                 March(ped, goal);
             }
-            Notification.Show($"Disparos: asaltan {_sides[target].Name}.");
+            UltimoRefugio.Ui.Notices.Warn($"Disparos: asaltan {_sides[target].Name}.");
         }
     }
 }

@@ -65,6 +65,8 @@ namespace UltimoRefugio.Vehicles
 
         private bool IsMine(Vehicle vehicle) => vehicle != null && _personalId() != null && _parked.IdOf(vehicle) == _personalId();
 
+        public Actions.ILongAction Repair => _repair;
+
         /// <summary>Acción con la tecla de actuar. Falso si aquí no hay nada que hacer con un vehículo.</summary>
         public bool Use(Ped player, StorageMenu menu, SearchSession search)
         {
@@ -95,7 +97,7 @@ namespace UltimoRefugio.Vehicles
                     {
                         // Con herramientas, de un motor averiado que no se puede arreglar se sacan piezas.
                         if (!IsMine(vehicle) && _inventory.Slots.Count("tools") > 0) return Look(player, vehicle, VehicleZone.Engine, menu, search);
-                        Notification.Show("Faltan piezas: míralas en el panel del motor.");
+                        UltimoRefugio.Ui.Notices.Fail("Faltan piezas: míralas en el panel del motor.");
                         return true;
                     }
                     _repair.Begin(player, vehicle, _anchor, _zones.EngineSign(vehicle), _needs);

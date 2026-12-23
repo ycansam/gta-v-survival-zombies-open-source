@@ -17,7 +17,7 @@ namespace UltimoRefugio.Bag
     /// </summary>
     internal sealed class CorpseMenu
     {
-        private const float X = 380f, Y = 170f, W = 520f, H = 360f, Cell = 56f, Gap = 10f;
+        private const float X = 260f, Y = 160f, W = 760f, H = 400f, CellW = ItemCell.W, CellH = ItemCell.H, Gap = 6f;
         private const int Cols = 4, Rows = 2;
 
         private readonly Backpack _backpack;
@@ -109,29 +109,27 @@ namespace UltimoRefugio.Bag
             _entries.Clear();
             UltimoRefugio.Diagnostics.Breadcrumb.Step("cadáver: cerrar, quedan " + rest.Count);
             _onClose?.Invoke(rest);
-            if (rest.Count > 0) Notification.Show("Lo demás se queda en el cadáver.");
+            if (rest.Count > 0) UltimoRefugio.Ui.Notices.Info("Lo demás se queda en el cadáver.");
         }
 
         private void Draw(Ped player)
         {
             UiKit.Panel(X, Y, W, H, "CADÁVER", $"{_entries.Count} objetos");
-            float gridW = Cols * Cell + (Cols - 1) * Gap;
-            UiKit.Box(X + 14f, Y + 62f, gridW + 28f, 216f, "Contenido");
+            float gridW = Cols * CellW + (Cols - 1) * Gap;
+            UiKit.Box(X + 14f, Y + 62f, gridW + 28f, 256f, "Contenido");
             float gx = X + 28f, gy = Y + 92f;
             for (int i = 0; i < Cols * Rows; i++)
             {
                 int index = _firstRow * Cols + i;
-                float x = gx + i % Cols * (Cell + Gap), y = gy + i / Cols * (Cell + Gap);
-                if (index >= _entries.Count) { UiKit.Slot(x, y, Cell, false, false, null, true); continue; }
-                if (Pointer.Hover(x, y, Cell, Cell) || Pointer.Click(x, y, Cell, Cell)) _selected = index;
+                float x = gx + i % Cols * (CellW + Gap), y = gy + i / Cols * (CellH + Gap);
+                if (index >= _entries.Count) { ItemCell.Draw(x, y, false, false, true); continue; }
+                if (Pointer.Hover(x, y, CellW, CellH) || Pointer.Click(x, y, CellW, CellH)) _selected = index;
                 var entry = _entries[index];
-                UiKit.Slot(x, y, Cell, index == _selected, false, RarityInfo.Color(entry.Rarity), false);
-                ItemGlyphs.Icon(entry.Icon, entry.Category, x + 8f, y + 8f, Cell - 16f, UiTheme.Text);
-                if (entry.Count > 1) UiKit.Text("x" + entry.Count, x + Cell - 4f, y + Cell - 18f, 0.28f, UiTheme.Text, Alignment.Right);
+                ItemCell.Draw(x, y, index == _selected, false, false, entry.Name, entry.Icon, entry.Category, entry.Rarity, entry.Count);
             }
-            if (_entries.Count == 0) UiKit.Text("Vacío", gx, gy + 2 * (Cell + Gap) + 6f, 0.36f, UiTheme.Muted);
+            if (_entries.Count == 0) UiKit.Text("Vacío", gx, gy + 2 * (CellH + Gap) + 2f, 0.36f, UiTheme.Muted);
             else if (_entries.Count > Cols * Rows)
-                UiKit.Text($"Fila {_firstRow + 1}/{(_entries.Count + Cols - 1) / Cols}", gx, gy + 2 * (Cell + Gap) + 6f, 0.28f, UiTheme.Muted);
+                UiKit.Text($"Fila {_firstRow + 1}/{(_entries.Count + Cols - 1) / Cols}", gx, gy + 2 * (CellH + Gap) + 2f, 0.28f, UiTheme.Muted);
             DrawSide(player, X + gridW + 56f, W - gridW - 70f);
             if (Game.GameTime < _messageUntil) UiKit.Text(_message, X + 24f, Y + H - 66f, 0.32f, UiTheme.Accent);
             float hx = X + 20f, hy = Y + H - 34f;
@@ -142,7 +140,7 @@ namespace UltimoRefugio.Bag
 
         private void DrawSide(Ped player, float x, float w)
         {
-            UiKit.Box(x, Y + 62f, w, 216f, "Seleccionado");
+            UiKit.Box(x, Y + 62f, w, 256f, "Seleccionado");
             if (_entries.Count > 0)
             {
                 var entry = _entries[_selected];

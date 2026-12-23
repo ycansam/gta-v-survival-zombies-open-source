@@ -14,6 +14,7 @@ namespace UltimoRefugio.Infected
 
         public void Convert(Ped player, int quota, Vector3? safeZone)
         {
+            quota = DensitySettings.Increased(quota);
             foreach (var ped in World.GetNearbyPeds(player, InfectedSettings.DespawnRadius))
             {
                 // Los personajes de misión y los del mod son persistentes: se respetan.

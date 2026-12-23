@@ -181,7 +181,7 @@ namespace UltimoRefugio.Enterables
             if (site == null) return false;
             if (_state.Unavailable.Contains(site.Id))
             {
-                GTA.UI.Notification.Show("No se puede entrar: el sitio no está disponible.");
+                UltimoRefugio.Ui.Notices.Fail("No se puede entrar: el sitio no está disponible.");
                 return true;
             }
             Go(player, site);
@@ -259,7 +259,7 @@ namespace UltimoRefugio.Enterables
         {
             if (Ui.UiModal.Active || player.IsInVehicle() || CanLeave(player)
                 || !Ui.InteractionArbiter.Claim("salir_emergencia", Ui.InteractionArbiter.Rest, 0f)) { _emergency.Reset(); return; }
-            Ui.WorldPrompt.Show("Mantén E para salir", player.Position + new Vector3(0f, 0f, 1.3f), _emergency.Progress, Controls.Name(Controls.Interact));
+            Ui.WorldPrompt.Show($"Mantén {Ui.InputGlyphs.Interact} para salir", player.Position + new Vector3(0f, 0f, 1.3f), _emergency.Progress, Controls.Name(Controls.Interact));
             if (_emergency.Read()) { Trace(player, "emergencia (mantener)"); Leave(player); }
         }
 

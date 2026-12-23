@@ -123,7 +123,7 @@ namespace UltimoRefugio.Convoys
                 if (convoy.Cargo.Stall is Camps.Stall stall && convoy.Stock > 0)
                     trade.OpenTruck(stall, player.Position, "Camión: " + convoy.Cargo.Name, () => convoy.Stock,
                         () => convoy.Stock--, () => convoy.Stopped && convoy.Body != null);
-                else GTA.UI.Notification.Show(convoy.Cargo.Stall == null ? "Llevan gente, no mercancía." : "Ya no le queda nada que vender.");
+                else UltimoRefugio.Ui.Notices.Info(convoy.Cargo.Stall == null ? "Llevan gente, no mercancía." : "Ya no le queda nada que vender.");
                 return true;
             }
             return false;
@@ -291,7 +291,7 @@ namespace UltimoRefugio.Convoys
             {
                 convoy.Wrecked = true;
                 body.OnDestroyed();
-                GTA.UI.Notification.Show($"Un transporte de {convoy.Cargo.Name.ToLower()} ha caído.");
+                UltimoRefugio.Ui.Notices.Info($"Un transporte de {convoy.Cargo.Name.ToLower()} ha caído.");
                 _replace.Add(Game.GameTime + ConvoySettings.ReplaceMs);
             }
             if (body.TakeOnward() is Vector3 onward)

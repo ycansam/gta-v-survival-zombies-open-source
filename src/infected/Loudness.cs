@@ -7,13 +7,6 @@ namespace UltimoRefugio.Infected
     /// <summary>Hasta dónde se oye un disparo según el arma.</summary>
     internal static class Loudness
     {
-        /// <summary>Va con las manos o un arma blanca.</summary>
-        public static bool IsMelee(Ped ped)
-        {
-            var group = ped.Weapons.Current.Group;
-            return group == WeaponGroup.Unarmed || group == WeaponGroup.Melee;
-        }
-
         public static float Of(Ped shooter)
         {
             if (Function.Call<bool>(Hash.IS_PED_CURRENT_WEAPON_SILENCED, shooter)) return NoiseSettings.Silenced;

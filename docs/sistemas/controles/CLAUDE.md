@@ -1,6 +1,11 @@
 # Controles
 
-Definidos en `src/config/Controls.cs`; no usar teclas sueltas en otro sitio.
+Cada acción se declara en `src/actions/KeyBindings` (nombre, tecla, mantener, repetir) y se lee por `src/config/Controls.cs`; no usar teclas sueltas en otro sitio. La tabla muestra las de serie.
+
+- `scripts/UltimoRefugio/teclas.ini` (se crea solo; Insert recarga): `accion=Tecla` y `mando_actuar|mochila|faros|linterna|menu=Control`. Teclas repetidas, reservadas o inválidas se rechazan y se anotan.
+- Mantener una tecla no repite (salvo altura de tiendas). En qué estado vale cada una: [interfaz/estados](../interfaz/estados/CLAUDE.md).
+- Choques con GTA: `actions/GtaClashes` (por tecla) y `ui/KeyShield` anulan el control del juego que la comparte: cambiar de personaje (F5-F8), soltar arma/munición (F9, F10), señalar (B), faros (H), radar (Z), etc. Los de E solo con algo que actuar delante; la granada (G) solo junto a un coche. Con mando, la rueda de personajes (cruceta abajo).
+- El nido y la campaña usan `ui/InteractInput` (la misma tecla de actuar).
 
 | Acción | Teclado | Mando | En GTA además |
 |---|---|---|---|
@@ -16,7 +21,7 @@ Definidos en `src/config/Controls.cs`; no usar teclas sueltas en otro sitio.
 
 Guardar con la cruceta izquierda se quitó: choca con la rueda de radio. Al guardar sale el indicador de la esquina (`ui/SaveIndicator`). Cargar y Nueva partida piden mantener Aceptar (barra) y Atrás cancela. Refugio con mando: el aviso con barra sale sobre el jugador solo si la acción vale (sin infectados a 30 m; dentro del refugio, mientras falten mejoras).
 
-En menú: cruceta o flechas, aceptar y cancelar. En la mochila (rejilla): flechas o cruceta moverse, Aceptar usar, X (Espacio) tirar uno, Y (Tab) dividir un montón, LB (Q) mover o fundir (dos pulsaciones).
+En menú: cruceta o flechas, aceptar y cancelar. En la mochila (rejilla): flechas o cruceta moverse, Aceptar usar, X (Espacio) tirar uno, Y (Tab) dividir un montón, LB (Q) mover o fundir (dos pulsaciones), RB (E) filtrar, RT (RePág) ordenar.
 - E junto a un vehículo sin conductor: abre maletero o interior, o repara el motor (E o Atrás cancelan); en el menú de ayuda, «Hacer mío este vehículo».
 - Fin: muestra los autobuses de entrada uno a uno; Mayús+Fin cambia entre autobús que se cruza y paso entre dos.
 - L (cruceta derecha en vehículo): faros en ciclo apagadas → cortas → largas. Alumbran aunque el coche esté destrozado.

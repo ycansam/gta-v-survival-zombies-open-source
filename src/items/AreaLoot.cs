@@ -76,7 +76,7 @@ namespace UltimoRefugio.Items
                 var blip = World.CreateBlip(new Vector3(Special[i].X, Special[i].Y, Special[i].Z));
                 blip.Color = BlipColor.Yellow;
                 blip.Name = "Escondite: " + Special[i].Name;
-                GTA.UI.Notification.Show("El mapa señala: " + Special[i].Name + ".");
+                UltimoRefugio.Ui.Notices.Info("El mapa señala: " + Special[i].Name + ".");
                 return true;
             }
             return false;

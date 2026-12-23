@@ -57,7 +57,7 @@ namespace UltimoRefugio.Vehicles
             if (Id == null || Game.GameTime < _graceUntil) return;
             if (HasValid) return;
             UltimoRefugio.Diagnostics.Breadcrumb.Step("coche: liberar vehiculo personal perdido");
-            Notification.Show("Tu vehículo se ha perdido: puedes elegir otro.");
+            UltimoRefugio.Ui.Notices.Warn("Tu vehículo se ha perdido: puedes elegir otro.");
             Id = null;
         }
 
@@ -74,7 +74,7 @@ namespace UltimoRefugio.Vehicles
             _pending = null;
             _graceUntil = 0;
             Clear();
-            Notification.Show("Este vehículo ya no es tuyo.");
+            UltimoRefugio.Ui.Notices.Info("Este vehículo ya no es tuyo.");
         }
 
         /// <summary>Marca el vehículo en el que va el jugador, sustituyendo al anterior.</summary>
@@ -83,7 +83,7 @@ namespace UltimoRefugio.Vehicles
             var vehicle = player.CurrentVehicle;
             if (vehicle == null || !vehicle.Exists())
             {
-                Notification.Show("Tienes que ir subido a un vehículo.");
+                UltimoRefugio.Ui.Notices.Fail("Tienes que ir subido a un vehículo.");
                 return;
             }
             Claim(vehicle);
@@ -96,7 +96,7 @@ namespace UltimoRefugio.Vehicles
             if (vehicle == null || !vehicle.Exists()) return;
             if (!force && !VehicleCondition.IsWorking(vehicle, out string reason))
             {
-                Notification.Show("No puedes hacerlo tuyo: " + reason);
+                UltimoRefugio.Ui.Notices.Fail("No puedes hacerlo tuyo: " + reason);
                 return;
             }
             UltimoRefugio.Diagnostics.Breadcrumb.Step("coche: asignar vehiculo personal");
@@ -106,11 +106,11 @@ namespace UltimoRefugio.Vehicles
             // Un coche de plaza ya tiene id pero no registro: sin él se perdería al cargar.
             else _parked.Keep(vehicle);
             UltimoRefugio.Diagnostics.StuckLog.Trace($"coche personal: {Id ?? "ninguno"} -> {id ?? "pendiente"}");
-            if (Id != null && Id != id) Notification.Show("Sueltas tu vehículo anterior: ya no es tuyo.");
+            if (Id != null && Id != id) UltimoRefugio.Ui.Notices.Info("Sueltas tu vehículo anterior: ya no es tuyo.");
             if (id == null) _pending = vehicle;
             else { Id = id; _pending = null; }
             _bike = vehicle.Model.IsBike || vehicle.Model.IsBicycle;
-            Notification.Show("Este es ahora tu vehículo: aparece siempre en el mapa.");
+            UltimoRefugio.Ui.Notices.Good("Este es ahora tu vehículo: aparece siempre en el mapa.");
             _next = 0;
         }
 

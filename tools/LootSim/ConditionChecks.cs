@@ -64,8 +64,7 @@ namespace LootSim
 
             foreach (SearchKind kind in Enum.GetValues(typeof(SearchKind)))
             {
-                var (ms, noise) = SearchSettings.Of(kind);
-                Check(ms > 0 && (noise >= 22f) == (kind == SearchKind.Safe), "búsqueda " + kind);
+                Check(SearchSettings.Ms(kind) == 0, "búsqueda " + kind);
             }
         }
     }

@@ -1,5 +1,4 @@
 using System;
-using System.Drawing;
 using GTA;
 using GTA.Math;
 using GTA.Native;
@@ -9,19 +8,16 @@ using UltimoRefugio.Ui;
 
 namespace UltimoRefugio.Search
 {
-    /// <summary>La búsqueda en curso: tiempo, animación, ruido, interrupciones y barra de progreso.</summary>
-    internal sealed class SearchSession
+    /// <summary>La búsqueda en curso: tiempo, animación, interrupciones y barra de progreso.</summary>
+    internal sealed class SearchSession : Actions.ILongAction
     {
         private const string Dict = "mini@repair";
         private static readonly string[] Clips = { "fixing_a_player", "fixing_a_ped" };
         private const int CancelControl = 177, MoveX = 30, MoveY = 31, GraceMs = 500;
 
-        private readonly Action<Vector3, float> _noise;
         private SearchRequest _request;
         private int _startedAt, _endAt, _health, _clip, _checkAt;
         private bool _playing;
-
-        public SearchSession(Action<Vector3, float> noise) => _noise = noise;
 
         /// <summary>Se ha terminado una búsqueda y ya se ha repartido lo encontrado.</summary>
         public event Action Completed;
@@ -34,7 +30,7 @@ namespace UltimoRefugio.Search
         public void Begin(Ped player, SearchRequest request)
         {
             if (Working) return;
-            var (ms, noise) = SearchSettings.Of(request.Kind);
+            int ms = SearchSettings.Ms(request.Kind);
             _request = request;
             _startedAt = Game.GameTime;
             _endAt = _startedAt + ms;
@@ -45,16 +41,16 @@ namespace UltimoRefugio.Search
             var to = request.At - player.Position;
             if (to.Length() > 0.3f) player.Heading = (float)(Math.Atan2(-to.X, to.Y) * 180.0 / Math.PI);
             Function.Call(Hash.REQUEST_ANIM_DICT, Dict);
-            _noise(request.At, noise);
-            Function.Call(Hash.PLAY_SOUND_FRONTEND, -1, "TIMER_STOP", "HUD_MINI_GAME_SOUNDSET", true);
         }
 
         public void Cancel(Ped player, string reason = null)
         {
             if (!Working) return;
             Stop(player);
-            if (reason != null) Notification.Show(reason);
+            if (reason != null) Notices.Warn(reason);
         }
+
+        public void Abort() => Cancel(Game.Player.Character);
 
         public void Update(Ped player)
         {
@@ -63,11 +59,10 @@ namespace UltimoRefugio.Search
             if (player.Health < _health) { Cancel(player, "Te han herido: dejas de buscar."); return; }
             if (!_request.Valid()) { Cancel(player, "Ya no puedes registrar eso."); return; }
             if (Function.Call<bool>(Hash.IS_CONTROL_JUST_PRESSED, 0, CancelControl) || Moving()) { Cancel(player); return; }
-            Animate(player);
-            if (Game.GameTime < _endAt) { Draw(); return; }
+            // Sin espera no hay animación ni barra: se entrega en el fotograma siguiente a la pulsación.
+            if (Game.GameTime < _endAt) { Animate(player); Draw(); return; }
             var done = _request.Done;
             Stop(player);
-            Function.Call(Hash.PLAY_SOUND_FRONTEND, -1, "CONFIRM_BEEP", "HUD_MINI_GAME_SOUNDSET", true);
             done();
             Completed?.Invoke();
         }
@@ -99,12 +94,7 @@ namespace UltimoRefugio.Search
             _checkAt = Game.GameTime + 400;
         }
 
-        private void Draw()
-        {
-            float left = Math.Max(0, _endAt - Game.GameTime) / 1000f;
-            UiKit.Text($"{_request.Title}  ·  {left:0.0} s", 640f, 576f, 0.32f, Color.White, Alignment.Center);
-            UiKit.Bar(540f, 602f, 200f, 8f, Progress, Color.FromArgb(230, 200, 190, 160));
-        }
+        private void Draw() => ActionBar.Draw(_request.Title, Math.Max(0, _endAt - Game.GameTime) / 1000f, Progress);
 
         private void Stop(Ped player)
         {

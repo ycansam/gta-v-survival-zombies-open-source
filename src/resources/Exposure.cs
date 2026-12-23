@@ -28,13 +28,13 @@ namespace UltimoRefugio.Resources
             if (_wet >= Wetness.Soaked) Function.Call(Hash.SET_PED_WETNESS_HEIGHT, player, 2f);
             else if (before >= Wetness.Soaked) Function.Call(Hash.CLEAR_PED_WETNESS, player);
             // La lluvia lava la sangre; llevarla encima revuelve el estómago.
-            if (rain && exposed && _wet >= Wetness.Soaked && Bag.Clothing.GarmentWear.Wash()) Notification.Show("La lluvia limpia tu ropa.");
+            if (rain && exposed && _wet >= Wetness.Soaked && Bag.Clothing.GarmentWear.Wash()) UltimoRefugio.Ui.Notices.Info("La lluvia limpia tu ropa.");
             else if (Bag.Clothing.GarmentWear.AnyBloody) _needs.Food = System.Math.Max(0f, _needs.Food - ClothingSettings.ExposureFood / 2f);
             if (!exposed) return;
             if (Wetness.Warmth(Covered(player), _wet) >= (snow ? ClothingSettings.SnowNeeds : ClothingSettings.RainNeeds)) return;
             _needs.Food = System.Math.Max(0f, _needs.Food - ClothingSettings.ExposureFood);
             if (snow) player.ApplyDamage(ClothingSettings.SnowDamage);
-            Notification.Show(snow ? "Te congelas: abrígate o busca techo." : "Estás empapado: abrígate o busca techo.");
+            UltimoRefugio.Ui.Notices.Warn(snow ? "Te congelas: abrígate o busca techo." : "Estás empapado: abrígate o busca techo.");
         }
 
         // Partes del cuerpo vestidas: torso, piernas, pies, cabeza y manos o máscara.

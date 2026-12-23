@@ -17,8 +17,8 @@ namespace UltimoRefugio.Startup
         {
             Function.Call(Hash.HIDE_HUD_AND_RADAR_THIS_FRAME);
             Function.Call(Hash.SET_SCRIPT_GFX_DRAW_ORDER, 7);
-            UiKit.Rect(0f, 0f, 1280f, 720f, Color.FromArgb(255, 7, 8, 10));
-            UiKit.Rect(0f, 0f, 1280f, 8f, UiTheme.Accent);
+            UiKit.Cover(0f, 720f, Color.FromArgb(255, 7, 8, 10));
+            UiKit.Cover(0f, 8f, UiTheme.Accent);
             UiKit.Text("ÚLTIMO REFUGIO", 640f, 70f, 1.5f, UiTheme.Accent, Alignment.Center, true);
             UiKit.Text("Los Santos ha caído", 640f, 150f, 0.5f, UiTheme.Muted, Alignment.Center);
         }

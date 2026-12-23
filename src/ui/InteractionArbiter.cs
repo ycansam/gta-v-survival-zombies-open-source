@@ -11,7 +11,7 @@ namespace UltimoRefugio.Ui
     /// </summary>
     internal static class InteractionArbiter
     {
-        public const int Service = 90, Loot = 80, Door = 70, Vehicle = 60, RefugePoint = 40, Rest = 20;
+        public const int Service = 90, Loot = 80, Door = 70, Vehicle = 60, RefugePoint = 40, Rest = 20, Nap = 10;
         private const int HysteresisMs = 300;
 
         private struct Candidate { public string Id; public int Priority; public float Distance; }

@@ -5,6 +5,7 @@ Mod de supervivencia zombi para el modo historia de GTA V Legacy, inspirado en e
 | Comando | Qué hace |
 |---|---|
 | `dotnet build -c Release` | Compila `UltimoRefugio.dll` en la carpeta de salida de `bin` |
+| `dotnet run -c Release --project tools/ActionSim` | Comprueba estados, teclas, cancelaciones, mochila, trueque y lienzo |
 
 ## Estructura
 | Carpeta o archivo | Qué hace |
@@ -12,6 +13,7 @@ Mod de supervivencia zombi para el modo historia de GTA V Legacy, inspirado en e
 | `src/SurvivalScript.cs` | Arranque automático, misiones y teclas |
 | `src/Survival.cs` | Composición y orden de actualización |
 | `src/config/` | Constantes de ajuste |
+| `src/actions/` | Estados del jugador, tabla de permisos, teclas y tareas cancelables |
 | `src/camps/` | Campamentos de refugiados y sus servicios |
 | `src/campaign/` | Campaña de 18 misiones; ver `docs/sistemas/campana/CLAUDE.md` |
 | `src/character/` | Creador y aspecto del personaje |
@@ -46,6 +48,8 @@ Mod de supervivencia zombi para el modo historia de GTA V Legacy, inspirado en e
 | `tools/LootSim/` | Comprueba tablas, límites, guardado y duplicación del botín fuera del juego |
 
 ## Controles
+Teclas reasignables en `scripts/UltimoRefugio/teclas.ini`; escala de interfaz y texto en `interfaz.ini` (se crean solos).
+
 Los ajustes del botín están en `scripts/UltimoRefugio/botin.ini` (se crea solo; Insert recarga).
 
 Arranca solo. Insert recarga el mod sin cerrar el juego. H o cruceta arriba: menú (guardar, cargar, personaje, nueva partida, ayuda); cruceta abajo: mochila. E: saquear, reclutar o quemar un nido. B: fijar refugio. N: mejorarlo. Mando: cruceta derecha para actuar; mantenerla (con aviso y barra) fija o mejora el refugio. F5 guardar, F9 cargar (mando: desde el menú; autoguardado cada 3 min). F10: apagar o encender el mod.

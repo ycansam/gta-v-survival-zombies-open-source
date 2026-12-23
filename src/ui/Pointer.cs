@@ -40,8 +40,8 @@ namespace UltimoRefugio.Ui
             if (!show) { _shown = false; return; }
             Function.Call(Hash.SET_MOUSE_CURSOR_THIS_FRAME);
             Function.Call(Hash.SET_MOUSE_CURSOR_STYLE, 1);
-            var now = new PointF(Function.Call<float>(Hash.GET_DISABLED_CONTROL_NORMAL, 0, CursorX) * 1280f,
-                Function.Call<float>(Hash.GET_DISABLED_CONTROL_NORMAL, 0, CursorY) * 720f);
+            var now = new PointF(UiKit.Canvas.DesignX(Function.Call<float>(Hash.GET_DISABLED_CONTROL_NORMAL, 0, CursorX) * 1280f),
+                UiKit.Canvas.DesignY(Function.Call<float>(Hash.GET_DISABLED_CONTROL_NORMAL, 0, CursorY) * 720f));
             // Al aparecer no cuenta como movimiento: no pisa la selección con la que se abrió el panel.
             Moved = _shown && (System.Math.Abs(now.X - _last.X) > MoveThreshold || System.Math.Abs(now.Y - _last.Y) > MoveThreshold);
             _last = Position = now;
@@ -79,6 +79,14 @@ namespace UltimoRefugio.Ui
         }
 
         public static bool Click(RectangleF r, bool top = false) => Click(r.X, r.Y, r.Width, r.Height, top);
+
+        /// <summary>Clic en un botón propio (filtro, orden): se consume sin contar como Aceptar.</summary>
+        public static bool Tap(float x, float y, float w, float h)
+        {
+            if (!LeftClicked || _consumed || !Over(x, y, w, h)) return false;
+            _consumed = true;
+            return true;
+        }
 
         /// <summary>Clic izquierdo en cualquier sitio sin zona que lo reclame (p. ej. «cualquier clic vuelve»).</summary>
         public static bool ClickAnywhere()

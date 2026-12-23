@@ -13,7 +13,11 @@ namespace UltimoRefugio.Config
         public const float Boost = 1.3f;
         /// <summary>Antes: 25000-60000 ms entre encuentros; ahora /Boost.</summary>
         public const int MaxActive = 10;
-        public const int MinMs = (int)(25000 / Boost), MaxMs = (int)(60000 / Boost);
+        /// <summary>Fracción de bandidos que queda en cada grupo y en el tope (1 = grupos completos, de 2 a 8).</summary>
+        public const float Share = 1f;
+        /// <summary>Frecuencia de aparición de grupos (-25 %): los intervalos se dividen por esto. Cambiar aquí.</summary>
+        public const float Frequency = 0.75f;
+        public const int MinMs = (int)(25000 / Boost / Frequency), MaxMs = (int)(60000 / Boost / Frequency);
         /// <summary>Icono propio de los bandidos (antes Enemy/rojo, que se confundía con los infectados rojos): distinto sprite y color que los puntos de infectados.</summary>
         public const BlipSprite MarkSprite = BlipSprite.Enemy;
         public const BlipColor MarkColor = BlipColor.Orange;
@@ -23,7 +27,7 @@ namespace UltimoRefugio.Config
         public const int BanditShare = (int)(75 * Boost); // 97; tope sensato abajo
         public const int BanditShareCap = 95;
         /// <summary>Tope de rendimiento: bandidos vivos y vehículos de bandidos a la vez.</summary>
-        public const int MaxBanditPeds = (int)(40 * Boost), MaxBanditVehicles = (int)(8 * Boost);
+        public const int MaxBanditPeds = 30,MaxBanditVehicles = (int)(8 * Boost);
         public const int AmbushMin = 5, AmbushMax = 9;
         public const int RaidMin = 3, RaidMax = 4;     // el coche tiene 4 plazas
         public const int DangerBonusHigh = 3, DangerBonusMid = 1; // ciudades (cupo alto): un bandido más por grupo

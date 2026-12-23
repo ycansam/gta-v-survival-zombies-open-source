@@ -8,13 +8,13 @@ namespace UltimoRefugio.Journal
     internal sealed class JournalBuilder
     {
         private readonly CampaignHost _campaign;
-        private readonly Emergencies _emergencies;
+        private readonly Events.Rescue.RescueCall _rescue;
         private readonly Conversation _talk;
 
-        public JournalBuilder(CampaignHost campaign, Emergencies emergencies, Conversation talk)
+        public JournalBuilder(CampaignHost campaign, Events.Rescue.RescueCall rescue, Conversation talk)
         {
             _campaign = campaign;
-            _emergencies = emergencies;
+            _rescue = rescue;
             _talk = talk;
         }
 
@@ -63,15 +63,7 @@ namespace UltimoRefugio.Journal
 
         private void Side(JournalData data)
         {
-            if (_emergencies.Active)
-            {
-                int left = _emergencies.SecondsLeft;
-                data.Side.Add(new SideLine
-                {
-                    Title = "Llamada de socorro",
-                    Detail = "Ve al punto rojo del mapa · quedan " + left / 60 + ":" + (left % 60).ToString("00"),
-                });
-            }
+            if (_rescue.Active) data.Side.Add(new SideLine { Title = "Llamada de socorro", Detail = _rescue.Detail });
             foreach (var person in _talk.Pending)
                 data.Side.Add(new SideLine
                 {

@@ -38,6 +38,9 @@ namespace CampaignSim
             // 2b. Morir en cada paso: se reaparece en ese mismo paso, apartado de los enemigos, y se puede terminar.
             int deaths = DieEverywhere(missions);
 
+            // 2c. Guardar en cada paso y cargar (o morir): ni se repite nada ni se pierde ni se duplica equipo.
+            int steps = Reloads.Check(missions, New, (r, s, label, after) => Play(r, s, label, after: after), Errors);
+
             // 3. Saltando todas las cinemáticas.
             var (skipper, quick) = New(null, default);
             skipper.Begin();
@@ -70,7 +73,7 @@ namespace CampaignSim
                     .Select(l => l.Split(new[] { '|' }, 2)).Select(p => p[0] + ".wav;" + p[1].Replace(";", ","))), System.Text.Encoding.UTF8);
 
             foreach (var error in Errors.Distinct().Take(40)) Console.WriteLine("FALLO " + error);
-            Console.WriteLine($"{missions.Length} misiones, {missions.Sum(m => m.Steps.Count)} pasos, {spoken} frases, {saves.Distinct().Count()} guardados probados, {deaths} muertes probadas, {Errors.Distinct().Count()} fallos");
+            Console.WriteLine($"{missions.Length} misiones, {missions.Sum(m => m.Steps.Count)} pasos, {spoken} frases, {saves.Distinct().Count()} guardados probados, {deaths} muertes probadas, {steps} pasos guardados y recargados, {Errors.Distinct().Count()} fallos");
             return Errors.Count == 0 ? 0 : 1;
         }
 

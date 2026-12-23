@@ -10,7 +10,7 @@ namespace UltimoRefugio.Ui
     internal static class HudWidgets
     {
         private const float R = 10f;
-        public static readonly Color CardColor = Color.FromArgb(190, 14, 17, 23);
+        public static readonly Color CardColor = Color.FromArgb(215, 38, 41, 47);
         public static readonly Color Warn = Color.FromArgb(255, 232, 86, 72);
 
         public static void Card(float x, float y, float w, float h)

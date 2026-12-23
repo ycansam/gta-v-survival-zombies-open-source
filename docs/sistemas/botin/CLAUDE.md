@@ -16,7 +16,7 @@ Qué se encuentra, con qué rareza y estado, y cómo se ajusta. Subtemas:
 - Lugares (`LootProfile.cs`, valores nuevos al final del enum): cada fila suma 100. Sorteo en `LootRoller.cs`, objetos por lugar en `LootPools.cs`.
 
 ## Ajustes
-- `scripts/UltimoRefugio/botin.ini` (`config/LootTuning.cs`), se crea solo e Insert lo recarga. Multiplicadores: `dificultad`, `vacios`, `tiempo_busqueda`, `ruido_busqueda`, `reposicion`, `sucesos`, `peso_<rareza>`, `grupo_<grupo>`, `tiempo_<registro>`, `vacio_<mueble>`, `zona_<zona>`, `cadaveres`, `vehiculos`, `botin_sucesos`, `conjuntos`.
+- `scripts/UltimoRefugio/botin.ini` (`config/LootTuning.cs`), se crea solo e Insert lo recarga. Multiplicadores: `dificultad`, `vacios`, `tiempo_busqueda`, `reposicion`, `sucesos`, `peso_<rareza>`, `grupo_<grupo>`, `tiempo_<registro>`, `vacio_<mueble>`, `zona_<zona>`, `cadaveres`, `vehiculos`, `botin_sucesos`, `conjuntos`.
 - Valores base en código: `config/BalanceSettings`, `SearchSettings`, `ClothingSettings`, `InteriorLootSettings`, `containers/ContainerProfile`, `items/zones/ZoneProfile`.
 
 ## Comprobación

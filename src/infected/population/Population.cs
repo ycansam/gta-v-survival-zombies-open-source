@@ -58,7 +58,7 @@ namespace UltimoRefugio.Infected
         public void Save()
         {
             if (_seed == 0) return;
-            _file.Save(_census, _seed, _horde.Members.Where(m => !m.IsGone).Select(Census.Snapshot));
+            _file.Save(_census, _seed, _horde.Members.Where(m => !m.IsGone && !m.Kind.IsBreeder && !m.Nested).Select(Census.Snapshot));
         }
 
         /// <summary>Borra el censo en disco: la siguiente carga reparte de nuevo con la semilla.</summary>

@@ -41,11 +41,11 @@ namespace UltimoRefugio.Vehicles
             if (car == null || !car.Exists() || car.Model.IsBicycle || car.Driver != player) return;
             if (_off.ContainsKey(car.Handle))
             {
-                if (fuel.HasValue && fuel.Value <= 0f) { GTA.UI.Screen.ShowSubtitle("Sin gasolina", 1500); return; }
-                if (!car.IsDriveable || car.EngineHealth <= VehicleCondition.MinEngine) { GTA.UI.Screen.ShowSubtitle("Motor roto", 1500); return; }
+                if (fuel.HasValue && fuel.Value <= 0f) { UltimoRefugio.Ui.Notices.Status("Sin gasolina", 1500); return; }
+                if (!car.IsDriveable || car.EngineHealth <= VehicleCondition.MinEngine) { UltimoRefugio.Ui.Notices.Status("Motor roto", 1500); return; }
                 _off.Remove(car.Handle);
                 Function.Call(Hash.SET_VEHICLE_ENGINE_ON, car, true, false, true);
-                GTA.UI.Screen.ShowSubtitle("Motor encendido", 1200);
+                UltimoRefugio.Ui.Notices.Status("Motor encendido", 1200);
             }
             else if (car.IsEngineRunning)
             {
@@ -53,15 +53,15 @@ namespace UltimoRefugio.Vehicles
                 Function.Call(Hash.SET_VEHICLE_NEEDS_TO_BE_HOTWIRED, car, false);
                 Function.Call(Hash.SET_VEHICLE_KEEP_ENGINE_ON_WHEN_ABANDONED, car, false);
                 Function.Call(Hash.SET_VEHICLE_ENGINE_ON, car, false, true, true);
-                GTA.UI.Screen.ShowSubtitle("Motor apagado", 1200);
+                UltimoRefugio.Ui.Notices.Status("Motor apagado", 1200);
             }
             else
             {
                 // Parado por avería o sin gasolina (no por el jugador): intenta arrancarlo.
-                if (fuel.HasValue && fuel.Value <= 0f) { GTA.UI.Screen.ShowSubtitle("Sin gasolina", 1500); return; }
-                if (!car.IsDriveable || car.EngineHealth <= VehicleCondition.MinEngine) { GTA.UI.Screen.ShowSubtitle("Motor roto", 1500); return; }
+                if (fuel.HasValue && fuel.Value <= 0f) { UltimoRefugio.Ui.Notices.Status("Sin gasolina", 1500); return; }
+                if (!car.IsDriveable || car.EngineHealth <= VehicleCondition.MinEngine) { UltimoRefugio.Ui.Notices.Status("Motor roto", 1500); return; }
                 Function.Call(Hash.SET_VEHICLE_ENGINE_ON, car, true, false, true);
-                GTA.UI.Screen.ShowSubtitle("Motor encendido", 1200);
+                UltimoRefugio.Ui.Notices.Status("Motor encendido", 1200);
             }
         }
     }

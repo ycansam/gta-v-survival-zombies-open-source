@@ -151,10 +151,8 @@ namespace UltimoRefugio.Refuges
 
         private static void Label(string text, Vector3 at)
         {
-            var x = new OutputArgument();
-            var y = new OutputArgument();
-            if (!Function.Call<bool>(Hash.GET_SCREEN_COORD_FROM_WORLD_COORD, at.X, at.Y, at.Z, x, y)) return;
-            UiKit.Text(text, x.GetResult<float>() * 1280f, y.GetResult<float>() * 720f, 0.32f, UiTheme.Text, GTA.UI.Alignment.Center, true);
+            if (!UiKit.Project(at, out float x, out float y)) return;
+            UiKit.Text(text, x, y, 0.32f, UiTheme.Text, GTA.UI.Alignment.Center, true);
         }
 
         private void SyncBlips(Vector3 player)

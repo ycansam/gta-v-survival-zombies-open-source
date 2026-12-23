@@ -118,7 +118,7 @@ namespace UltimoRefugio.Vehicles
             if (state.Doors[door] < DoorToughness * (Max(vehicle) / MaxLife)) return;
             Function.Call(Hash.SET_VEHICLE_DOOR_BROKEN, vehicle, door, false);
             if (occupant.Handle == Game.Player.Character.Handle && door == (int)occupant.SeatIndex + 1)
-                Notification.Show("~r~¡Te han arrancado la puerta!");
+                UltimoRefugio.Ui.Notices.Warn("~r~¡Te han arrancado la puerta!");
         }
 
         private static void Apply(Vehicle vehicle, State state, Vector3 attacker)
@@ -137,7 +137,7 @@ namespace UltimoRefugio.Vehicles
             state.Dead = true;
             vehicle.IsEngineRunning = false;
             vehicle.IsDriveable = false;
-            if (Game.Player.Character.CurrentVehicle == vehicle) Notification.Show("~r~El vehículo ya no funciona.");
+            if (Game.Player.Character.CurrentVehicle == vehicle) UltimoRefugio.Ui.Notices.Warn("~r~El vehículo ya no funciona.");
         }
 
         // El ocupante solo está expuesto por el hueco de su puerta o su ventanilla.

@@ -18,6 +18,8 @@ namespace CampaignSim
         public int Mission;
         public bool FirstShot, HasObjective, HasMarker;
         public int Firearms;
+        /// <summary>Equipo recibido: tras cargar o morir no puede faltar ni repetirse.</summary>
+        public readonly Dictionary<string, int> Gear = new Dictionary<string, int>();
         public readonly HashSet<string> Seated = new HashSet<string>();
         public readonly List<(string Id, Spot At)> Vehicles = new List<(string, Spot)>();
         public readonly List<(string Id, Spot At)> Groupings = new List<(string, Spot)>();
@@ -103,8 +105,13 @@ namespace CampaignSim
 
         public void Teleport(Spot at) { Position = at; Vehicle = null; }
         public void Clock(int hour) { }
-        public void Give(string item, int count) { }
-        public void Arm(string weapon, int ammo) { if (weapon != "WEAPON_BAT" && weapon != "WEAPON_KNIFE") Firearms++; }
+        public void Give(string item, int count) => Receive(item, count);
+        public void Arm(string weapon, int ammo)
+        {
+            if (weapon != "WEAPON_BAT" && weapon != "WEAPON_KNIFE") Firearms++;
+            Receive(weapon, ammo);
+        }
+        public void Receive(string what, int count) => Gear[what] = Gear.TryGetValue(what, out int had) ? had + count : count;
         public void PlayerAct(Act act) { }
 
         public void Objective(string text) => HasObjective = !string.IsNullOrEmpty(text);

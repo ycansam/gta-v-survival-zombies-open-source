@@ -21,7 +21,8 @@ namespace UltimoRefugio.Events
         public void Restore(IEnumerable<string> entries, int next)
         {
             _restoring = GroupRecord.List(entries).Where(g => g.Head.Length == 6 && g.Actors.Count > 0).ToList();
-            if (next > 0) _next = Game.GameTime + next;
+            // Tras cargar, ningún grupo nuevo encima de los repuestos.
+            _next = Game.GameTime + Math.Max(next, FirstMs);
         }
 
         /// <summary>Con el suelo ya cargado.</summary>

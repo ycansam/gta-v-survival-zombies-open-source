@@ -1,14 +1,63 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 using System.Windows.Forms;
+using UltimoRefugio.Actions;
 using Pad = GTA.Control;
 
 namespace UltimoRefugio.Config
 {
     /// <summary>
-    /// Todas las teclas y botones que usa el mod. Antes de asignar uno nuevo, mirar aquí y en
-    /// docs/sistemas/controles/CLAUDE.md, y apuntarlo en los dos.
+    /// Todas las teclas y botones que usa el mod. Las acciones se declaran en <see cref="KeyBindings"/> y se pueden cambiar
+    /// en scripts/UltimoRefugio/teclas.ini (Insert lo vuelve a leer). Los menús usan los controles Frontend del juego.
     /// </summary>
     internal static class Controls
     {
+        public static KeyBindings Bindings { get; private set; } = new KeyBindings();
+
+        private static readonly Dictionary<string, Pad> PadDefaults = new Dictionary<string, Pad>
+        {
+            ["mando_actuar"] = Pad.Context,             // cruceta derecha; mantener = refugio
+            ["mando_mochila"] = Pad.FrontendDown,       // cruceta abajo
+            ["mando_faros"] = Pad.VehicleHeadlight,     // cruceta derecha, en vehículo (mantener: motor)
+            ["mando_linterna"] = Pad.FrontendLeft,      // cruceta izquierda
+            ["mando_menu"] = Pad.Phone,                 // cruceta arriba (el móvil queda anulado)
+        };
+
+        private static Dictionary<string, Pad> _pad = new Dictionary<string, Pad>(PadDefaults);
+
+        /// <summary>Lee teclas.ini (lo crea si falta); devuelve lo que no se ha podido aplicar.</summary>
+        public static List<string> Read(string folder)
+        {
+            string path = Path.Combine(folder, "teclas.ini");
+            if (!File.Exists(path))
+            {
+                Directory.CreateDirectory(folder);
+                File.WriteAllLines(path, new[] { "# Teclas de Último Refugio. Cambia lo que quieras y pulsa Insert en el juego." }
+                    .Concat(KeyBindings.Defaults.Select(d => d.Name + "=" + d.Default))
+                    .Concat(new[] { "# Botones del mando (nombres de control de GTA)." })
+                    .Concat(PadDefaults.Select(p => p.Key + "=" + p.Value)));
+            }
+            var lines = File.ReadAllLines(path);
+            Bindings = KeyBindings.Parse(lines);
+            var problems = Bindings.Problems.ToList();
+            _pad = new Dictionary<string, Pad>(PadDefaults);
+            foreach (var parts in lines.Select(l => l.Trim().Split(new[] { '=' }, 2)).Where(p => p.Length == 2 && p[0].StartsWith("mando_")))
+            {
+                string name = parts[0].Trim();
+                if (!PadDefaults.ContainsKey(name) || !Enum.TryParse(parts[1].Trim(), true, out Pad control) || !Enum.IsDefined(typeof(Pad), control))
+                    problems.Add("botón no válido: " + name);
+                // Actuar y faros comparten botón a propósito (a pie / en vehículo).
+                else if (_pad.Any(p => p.Key != name && p.Value == control && !(Shared(p.Key) && Shared(name))))
+                    problems.Add($"botón repetido: {name} se queda en {PadDefaults[name]}");
+                else _pad[name] = control;
+            }
+            return problems;
+        }
+
+        private static bool Shared(string name) => name == "mando_actuar" || name == "mando_faros";
+
         /// <summary>Nombre corto de una tecla para mostrarla en la interfaz.</summary>
         public static string Name(Keys key)
         {
@@ -25,47 +74,44 @@ namespace UltimoRefugio.Config
         }
 
         // Teclado
-        public const Keys Interact = Keys.E;
-        public const Keys PlaceRefuge = Keys.B;
-        public const Keys UpgradeRefuge = Keys.N;
-        public const Keys Menu = Keys.H;
-        public const Keys Backpack = Keys.I;
+        public static Keys Interact => Bindings.Of(ActionId.Interact);
+        public static Keys PlaceRefuge => Bindings.Of(ActionId.PlaceRefuge);
+        public static Keys UpgradeRefuge => Bindings.Of(ActionId.UpgradeRefuge);
+        public static Keys Menu => Bindings.Of(ActionId.Menu);
+        public static Keys Backpack => Bindings.Of(ActionId.Backpack);
         /// <summary>Registro de misiones (con mando, desde el menú).</summary>
-        public const Keys Journal = Keys.M;
-        public const Keys Music = Keys.K;
-        public const Keys Save = Keys.F5;
-        public const Keys Load = Keys.F9;
-        public const Keys Toggle = Keys.F10;
-        public const Keys RaiseTents = Keys.PageUp;
-        public const Keys LowerTents = Keys.PageDown;
-        public const Keys Headlights = Keys.L;
+        public static Keys Journal => Bindings.Of(ActionId.Journal);
+        public static Keys Save => Bindings.Of(ActionId.Save);
+        public static Keys Headlights => Bindings.Of(ActionId.Headlights);
         /// <summary>Encender o apagar la linterna (solo si se tiene).</summary>
-        public const Keys Flashlight = Keys.T;
-        public const Keys NightFilter = Keys.J;
-        public const Keys Debug = Keys.U;
-        public const Keys Repair = Keys.O;
+        public static Keys Flashlight => Bindings.Of(ActionId.Flashlight);
+        public static Keys Repair => Bindings.Of(ActionId.Repair);
         /// <summary>Apagar y encender el motor del vehículo que conduces.</summary>
-        public const Keys Engine = Keys.Z;
+        public static Keys Engine => Bindings.Of(ActionId.Engine);
         /// <summary>Mantener junto a un vehículo, a pie, para hacerlo propio.</summary>
-        public const Keys ClaimCar = Keys.G;
+        public static Keys ClaimCar => Bindings.Of(ActionId.ClaimCar);
         /// <summary>Mantener junto al perro en el refugio (teclado) para llamarlo; con mando, mantener la cruceta derecha.</summary>
-        public const Keys DogCall = Keys.Y;
-        public const Keys DayNight = Keys.F6;
-        /// <summary>Decorado: cambia de capa; Mayús = re-verificar modelos; Ctrl = anotar la posición como edificio.</summary>
-        public const Keys Decor = Keys.F7;
-        /// <summary>Depuración: cicla el aspecto del perro y lo guarda en perro.txt.</summary>
-        public const Keys DogLook = Keys.OemPeriod;
+        public static Keys DogCall => Bindings.Of(ActionId.DogCall);
+        public static Keys DogLook => Bindings.Of(ActionId.DogLook);
+        public static Keys Load => Bindings.Of(ActionId.Load);
+        public static Keys Toggle => Bindings.Of(ActionId.Toggle);
+        public static Keys NightFilter => Bindings.Of(ActionId.NightFilter);
+        public static Keys Debug => Bindings.Of(ActionId.Debug);
+        public static Keys RaiseTents => Bindings.Of(ActionId.RaiseTents);
+        public static Keys LowerTents => Bindings.Of(ActionId.LowerTents);
         // F4 (consola) e Insert (recargar) están cogidas por ScriptHookVDotNet.ini.
 
         // Mando
-        public const Pad PadInteract = Pad.Context;            // cruceta derecha; mantener = refugio
-        public const Pad PadBag = Pad.FrontendDown;            // cruceta abajo: mochila (sin comprobar si el juego la usa)
-        public const Pad PadHeadlights = Pad.VehicleHeadlight; // cruceta derecha, en vehículo
+        public static Pad PadInteract => _pad["mando_actuar"];
+        public static Pad PadBag => _pad["mando_mochila"];
+        public static Pad PadHeadlights => _pad["mando_faros"];
         public const Pad PadEngine = Pad.Duck;                 // en desuso: el motor va en mantener la cruceta de los faros
-        public const Pad PadFlashlight = Pad.FrontendLeft;    // cruceta izquierda: encender o apagar la linterna
-        public const Pad PadMenu = Pad.Phone;                  // cruceta arriba (el móvil queda anulado)
+        public static Pad PadFlashlight => _pad["mando_linterna"];
+        public static Pad PadMenu => _pad["mando_menu"];
 
-        /// <summary>Probar los autobuses de la entrada; con Mayús, cambiar el tipo de entrada.</summary>
-        public const System.Windows.Forms.Keys TestGate = System.Windows.Forms.Keys.End;
+        /// <summary>Nombre del botón para la interfaz: el de serie en cristiano, otro con el nombre del control.</summary>
+        public static string PadName(Pad control) =>
+            control == Pad.Context || control == Pad.VehicleHeadlight ? "Cruceta der." : control == Pad.FrontendDown ? "Cruceta abajo"
+            : control == Pad.FrontendLeft ? "Cruceta izq." : control == Pad.Phone ? "Cruceta arriba" : control.ToString();
     }
 }

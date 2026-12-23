@@ -100,14 +100,10 @@ namespace UltimoRefugio.Survivors.Hire
         // El desplegable se ancla junto a la persona en pantalla; sin posición, al centro.
         private void Show()
         {
-            var x = new OutputArgument();
-            var y = new OutputArgument();
-            var at = _ped.Position + new Vector3(0f, 0f, 0.5f);
-            float sx = 640f, sy = 300f;
-            if (Function.Call<bool>(Hash.GET_SCREEN_COORD_FROM_WORLD_COORD, at.X, at.Y, at.Z, x, y))
+            if (!UiKit.Project(_ped.Position + new Vector3(0f, 0f, 0.5f), out float sx, out float sy))
             {
-                sx = x.GetResult<float>() * 1280f;
-                sy = y.GetResult<float>() * 720f;
+                sx = 640f;
+                sy = 300f;
             }
             _menu.Open(Title(), Options(), sx, sy, 0f);
         }
@@ -127,7 +123,7 @@ namespace UltimoRefugio.Survivors.Hire
                 new DropdownOption { Id = "cancel", Text = "Cancelar" },
             };
 
-        private void Close()
+        public void Close()
         {
             _menu.Close();
             _mode = Mode.None;

@@ -57,7 +57,7 @@ namespace UltimoRefugio.Diagnostics
                 if (!Found.Contains(mark.Key) && mark.Position.DistanceTo(player) < FindRadius)
                 {
                     Found.Add(mark.Key);
-                    GTA.UI.Notification.Show("Lugar descubierto: " + (string.IsNullOrEmpty(mark.Blip.Name) ? "sitio" : mark.Blip.Name));
+                    UltimoRefugio.Ui.Notices.Info("Lugar descubierto: " + (string.IsNullOrEmpty(mark.Blip.Name) ? "sitio" : mark.Blip.Name));
                 }
                 Apply(mark, debug);
             }

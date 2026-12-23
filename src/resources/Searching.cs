@@ -70,7 +70,7 @@ namespace UltimoRefugio.Resources
             }).ToList();
             var entries = carried.Concat(_drops.Take(body.Handle)).ToList();
             if (_rewarded.Add(body.Handle) && _community.Has(Skill.Saqueador)) _inventory.Materials += 1;
-            if (entries.Count == 0) { GTA.UI.Notification.Show("No queda nada útil."); return; }
+            if (entries.Count == 0) { UltimoRefugio.Ui.Notices.Info("No queda nada útil."); return; }
             menu.Open(entries, rest =>
             {
                 if (rest.Count == 0) return;

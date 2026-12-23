@@ -46,17 +46,17 @@ namespace UltimoRefugio.Vehicles
         /// <summary>Cobra y entrega el coche delante del taller. Falso (sin cobrar) si no se puede crear o faltan materiales.</summary>
         public bool Buy(MadMaxEntry entry, Vector3 at, float heading)
         {
-            if (!CanPay(entry)) { Notification.Show("Te faltan materiales."); return false; }
-            if (!Spawn.Ground(at, out var ground)) { Notification.Show("El taller aún no está listo: acércate."); return false; }
+            if (!CanPay(entry)) { UltimoRefugio.Ui.Notices.Fail("Te faltan materiales."); return false; }
+            if (!Spawn.Ground(at, out var ground)) { UltimoRefugio.Ui.Notices.Fail("El taller aún no está listo: acércate."); return false; }
             var model = new Model(entry.Model);
-            if (!model.IsValid || !model.Request(1500)) { Notification.Show("Ese vehículo no está disponible."); return false; }
+            if (!model.IsValid || !model.Request(1500)) { UltimoRefugio.Ui.Notices.Fail("Ese vehículo no está disponible."); return false; }
             var vehicle = World.CreateVehicle(model, ground + new Vector3(0f, 0f, 0.6f), heading);
             model.MarkAsNoLongerNeeded();
-            if (vehicle == null || !vehicle.Exists()) { Notification.Show("No hay sitio para el vehículo."); return false; }
+            if (vehicle == null || !vehicle.Exists()) { UltimoRefugio.Ui.Notices.Fail("No hay sitio para el vehículo."); return false; }
             vehicle.IsPersistent = true;
             _ledger.Pay(entry.Cost);
             _deliver(vehicle);
-            Notification.Show($"Compras {NameOf(entry)}: te espera delante del taller.");
+            UltimoRefugio.Ui.Notices.Good($"Compras {NameOf(entry)}: te espera delante del taller.");
             return true;
         }
     }

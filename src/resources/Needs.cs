@@ -35,12 +35,12 @@ namespace UltimoRefugio.Resources
             {
                 Eat(ration, player);
                 _community.Cheer(2);
-                GTA.UI.Notification.Show("Coméis una ración.");
+                UltimoRefugio.Ui.Notices.Good("Coméis una ración.");
             }
             if (Water < NeedsSettings.ConsumeBelow && _inventory.TakeWater() is ItemStack drink)
             {
                 Drink(drink, player);
-                GTA.UI.Notification.Show("Bebéis agua.");
+                UltimoRefugio.Ui.Notices.Good("Bebéis agua.");
             }
             Suffer(player);
         }
@@ -58,7 +58,7 @@ namespace UltimoRefugio.Resources
             if (damage > 0)
             {
                 player.ApplyDamage(damage);
-                GTA.UI.Notification.Show("Estaba en mal estado: te sienta mal.");
+                UltimoRefugio.Ui.Notices.Warn("Estaba en mal estado: te sienta mal.");
             }
             return portion;
         }
@@ -69,7 +69,7 @@ namespace UltimoRefugio.Resources
             _nextDamage = Game.GameTime + NeedsSettings.DamageIntervalMs;
             player.ApplyDamage(NeedsSettings.Damage);
             _community.Cheer(-1);
-            GTA.UI.Notification.Show(Water <= 0f ? "Te mueres de sed." : "Te mueres de hambre.");
+            UltimoRefugio.Ui.Notices.Warn(Water <= 0f ? "Te mueres de sed." : "Te mueres de hambre.");
         }
     }
 }

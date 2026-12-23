@@ -21,7 +21,7 @@ namespace UltimoRefugio.Camps
             _shown = Spawn.Standing(name, Spawn.Ground(at, out var ground) ? ground : at, player.Heading);
             if (_shown == null)
             {
-                Screen.ShowSubtitle(name + ": no se puede crear aquí", 5000);
+                UltimoRefugio.Ui.Notices.Status(name + ": no se puede crear aquí", 5000);
                 return;
             }
             PropKeeper.Watch(_shown, name);
@@ -29,7 +29,7 @@ namespace UltimoRefugio.Camps
             var max = new OutputArgument();
             Function.Call(Hash.GET_MODEL_DIMENSIONS, _shown.Model.Hash, min, max);
             var size = max.GetResult<Vector3>() - min.GetResult<Vector3>();
-            Screen.ShowSubtitle($"{name}  {size.X:0.0} x {size.Y:0.0} x {size.Z:0.0} m  (autobús {(_next - 1) % CampMaterials.GateBuses.Length + 1})", 8000);
+            UltimoRefugio.Ui.Notices.Status($"{name}  {size.X:0.0} x {size.Y:0.0} x {size.Z:0.0} m  (autobús {(_next - 1) % CampMaterials.GateBuses.Length + 1})", 8000);
         }
 
         public void Clear()

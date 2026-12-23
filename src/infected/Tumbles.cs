@@ -25,7 +25,7 @@ namespace UltimoRefugio.Infected
                 && m.Ped.Position.DistanceTo(player.Position) < Nearby).ToList();
             var runners = active.Where(m => m.Target != null && m.Ped.Speed > Running).ToList();
             Trample(runners, people, player);
-            Trip(runners, player);
+            Trip(runners.Where(m => !m.Kind.IsBreeder).ToList(), player);
         }
 
         // El que corre se lleva por delante a quien pille, menos al jugador.

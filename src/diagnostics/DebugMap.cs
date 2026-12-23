@@ -39,7 +39,7 @@ namespace UltimoRefugio.Diagnostics
             File.WriteAllText(_path, On ? "1" : "0");
             _next = 0;
             if (!On) Clear();
-            GTA.UI.Screen.ShowSubtitle(On ? "Depuración: ~g~sí" : "Depuración: ~r~no");
+            UltimoRefugio.Ui.Notices.Status(On ? "Depuración: ~g~sí" : "Depuración: ~r~no");
         }
 
         public void Update(Ped player, IEnumerable<InfectedPed> horde, Census census, IReadOnlyList<Convoy> convoys)

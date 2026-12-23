@@ -25,6 +25,12 @@ namespace UltimoRefugio.Campaign
 
         public abstract bool Update(IStage stage);
 
+        /// <summary>Lo ya hecho dentro del paso, para guardarlo; cero si no lleva cuenta.</summary>
+        public virtual int Partial => 0;
+
+        /// <summary>Tras <see cref="Enter"/>, devuelve lo que ya estaba hecho.</summary>
+        public virtual void Recover(IStage stage, int done) { }
+
         /// <summary>Lo que hay que dejar hecho si el jugador salta el objetivo desde el menú.</summary>
         public virtual void Skip(IStage stage) { }
     }
@@ -102,6 +108,30 @@ namespace UltimoRefugio.Campaign
             stage.Marker(Clues[0].At);
         }
 
+        public override int Partial
+        {
+            get
+            {
+                int mask = 0;
+                for (int i = 0; _done != null && i < _done.Length; i++)
+                    if (_done[i]) mask |= 1 << i;
+                return mask;
+            }
+        }
+
+        public override void Recover(IStage stage, int done)
+        {
+            for (int i = 0; i < Clues.Length; i++) _done[i] = (done & 1 << i) != 0;
+            stage.Objective(Goal + " (" + Found() + "/" + Clues.Length + ")");
+        }
+
+        private int Found()
+        {
+            int found = 0;
+            foreach (var done in _done) if (done) found++;
+            return found;
+        }
+
         public override bool Update(IStage stage)
         {
             int next = Nearest(stage.Player);
@@ -112,8 +142,7 @@ namespace UltimoRefugio.Campaign
             if (!stage.UsePressed(at, clue.Prompt, Radius)) return false;
             _done[next] = true;
             if (clue.Text != null) stage.Say(clue.LineId, clue.Speaker, clue.Text, Reading.Seconds(clue.Text));
-            int found = 0;
-            foreach (var done in _done) if (done) found++;
+            int found = Found();
             stage.Objective(Goal + " (" + found + "/" + Clues.Length + ")");
             return found == Clues.Length;
         }

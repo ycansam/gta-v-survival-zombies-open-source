@@ -23,7 +23,7 @@ namespace UltimoRefugio.Scenario
             bool now = Is;
             if (now == _announced) return;
             _announced = now;
-            Notification.Show(now ? "~r~Cae la noche.~s~ Ven mejor, corren más y son más." : "Amanece. Vuelven a estar torpes.");
+            UltimoRefugio.Ui.Notices.Info(now ? "~r~Cae la noche.~s~ Ven mejor, corren más y son más." : "Amanece. Vuelven a estar torpes.");
         }
     }
 }

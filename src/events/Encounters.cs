@@ -19,8 +19,8 @@ namespace UltimoRefugio.Events
     {
         private static bool Smart => Switches.On(BanditSettings.Switch);
         private static int MaxActive => Smart ? BanditSettings.MaxActive : 3;
-        private static int MinMs => Smart ? BanditSettings.MinMs : 70000;
-        private static int MaxMs => Smart ? BanditSettings.MaxMs : 140000;
+        private static int MinMs => Smart ? BanditSettings.MinMs : (int)(70000 / BanditSettings.Frequency);
+        private static int MaxMs => Smart ? BanditSettings.MaxMs : (int)(140000 / BanditSettings.Frequency);
         private const int FirstMs = 40000;
         private static readonly string[] Thugs =
             { "g_m_y_lost_01", "g_m_y_ballaeast_01", "g_m_y_famca_01", "g_m_y_mexgoon_01", "g_m_y_salvagoon_01" };
@@ -76,6 +76,7 @@ namespace UltimoRefugio.Events
         {
             foreach (var encounter in _active) encounter.End(true);
             _active.Clear();
+            _next = 0;
         }
 
         private Encounter Create(Ped player)
@@ -106,7 +107,7 @@ namespace UltimoRefugio.Events
             var crew = Seated(car, Spawn.Next(2, 4), () => Survivor(road));
             if (crew.Count == 0) return Discard(car);
             Function.Call(Hash.TASK_VEHICLE_DRIVE_WANDER, crew[0], car, 18f, 786603);
-            Notification.Show("Se oye un motor: hay supervivientes en la carretera.");
+            UltimoRefugio.Ui.Notices.Info("Se oye un motor: hay supervivientes en la carretera.");
             return new Encounter(false, crew, car, BlipColor.Blue, "Supervivientes en coche");
         }
 
@@ -115,11 +116,11 @@ namespace UltimoRefugio.Events
             var models = new[] { VehicleHash.Rebel2, VehicleHash.GBurrito, VehicleHash.Dubsta3 };
             var car = Car(models[Spawn.Next(0, models.Length)], road, heading);
             if (car == null) return null;
-            int size = Smart ? Spawn.Next(BanditSettings.RaidMin, BanditSettings.RaidMax + 1) : Spawn.Next(2, 4);
+            int size = BanditSpawner.Thinned(Smart ? Spawn.Next(BanditSettings.RaidMin, BanditSettings.RaidMax + 1) : Spawn.Next(2, 4));
             var crew = Seated(car, 1, () => Bandit(road));
             if (crew.Count == 0) return Discard(car);
             Function.Call(Hash.TASK_VEHICLE_CHASE, crew[0], player);
-            if (BanditSettings.Warnings) Notification.Show("¡Bandidos! Vienen en coche a por ti.");
+            if (BanditSettings.Warnings) UltimoRefugio.Ui.Notices.Warn("¡Bandidos! Vienen en coche a por ti.");
             var raid = new Encounter(true, crew, car, BlipColor.Red, "Bandidos");
             for (int seat = 0; seat < size - 1; seat++)
             {
@@ -140,11 +141,11 @@ namespace UltimoRefugio.Events
 
         private Encounter Ambush(Ped player, Vector3 road)
         {
-            int size = Smart ? Spawn.Next(BanditSettings.AmbushMin, BanditSettings.AmbushMax + 1) + DangerBonus(road) : Spawn.Next(3, 6);
+            int size = BanditSpawner.Thinned(Smart ? Spawn.Next(BanditSettings.AmbushMin, BanditSettings.AmbushMax + 1) + DangerBonus(road) : Spawn.Next(3, 6));
             var crew = Group(road, 1, Bandit);
             if (crew.Count == 0) return null;
             crew[0].Task.FightAgainst(player);
-            if (BanditSettings.Warnings) Notification.Show("Cuidado: bandidos armados cerca.");
+            if (BanditSettings.Warnings) UltimoRefugio.Ui.Notices.Warn("Cuidado: bandidos armados cerca.");
             var ambush = new Encounter(true, crew, null, BlipColor.Red, "Bandidos");
             for (int i = 1; i < size; i++)
                 ambush.Enqueue(() =>
@@ -163,7 +164,7 @@ namespace UltimoRefugio.Events
             if (crew.Count == 0) return null;
             foreach (var ped in crew) ped.Task.GuardCurrentPosition();
             _noise.Emit(road, NoiseSettings.Gunfire);
-            Notification.Show("Disparos: unos supervivientes están acorralados.");
+            UltimoRefugio.Ui.Notices.Info("Disparos: unos supervivientes están acorralados.");
             return new Encounter(false, crew, null, BlipColor.Blue, "Supervivientes acorralados");
         }
 

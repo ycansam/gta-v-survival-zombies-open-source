@@ -116,6 +116,11 @@ namespace UltimoRefugio.Items
             foreach (var item in items) TryAddIgnoringWeight(item);
         }
 
+        /// <summary>Copia de los huecos, para deshacer un cambio a medias.</summary>
+        public ItemStack[] Snapshot() => _slots.Select(s => s?.With(s.Count)).ToArray();
+
+        public void Restore(ItemStack[] snapshot) => Array.Copy(snapshot, _slots, _slots.Length);
+
         public void Clear() => Array.Clear(_slots, 0, _slots.Length);
 
         public int Count(string id) => _slots.Where(s => s != null && s.Def.Id == id).Sum(s => s.Count);

@@ -11,6 +11,7 @@
 | 6 | Cambiar de personaje | Pendiente: cambiar el modelo del jugador puede colgar el juego al morir |
 | 7 | Campaña DEAD CITY (18 misiones) | Compila y pasa la simulación; sin probar en juego |
 | 8 | [Botín realista](../sistemas/botin/CLAUDE.md) | Compila, pasa `LootSim` e instalado el 2026-12-23; sin probar en juego |
+| 9 | [Interfaz y acciones](../plan/interfaz/CLAUDE.md) | Compila, pasa `ActionSim` e instalado el 2026-12-23; sin probar en juego |
 
 ## Bloqueos
 - Límite de personajes del juego sin ampliar (gameconfig): sin comprobar si se alcanzan los cupos.

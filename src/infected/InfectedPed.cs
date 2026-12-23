@@ -16,7 +16,7 @@ namespace UltimoRefugio.Infected
         private readonly Knockdown _knockdown;
         private readonly HitReaction _reaction;
         private const int StaggerMs = 900;
-        private readonly ZombieLook _look = new ZombieLook();
+        private readonly ZombieLook _look;
         private bool _hidden, _homeward, _direct, _wander;
         private const float WanderRadius = 9f;
         private const float DirectRange = 10f, RepathDistance = 3f;
@@ -43,6 +43,7 @@ namespace UltimoRefugio.Infected
             _damage = damage;
             Ped = ped;
             Kind = kind;
+            _look = new ZombieLook(kind.IsBreeder ? BreederSettings.Walk : null);
             // Los brutos suenan graves y los gritones agudos.
             VoicePitch = kind.Screams ? 1.3f : kind.Health > 500 ? 0.65f : Spawn.Range(0.82f, 1.18f);
             ped.IsPersistent = true;
@@ -66,6 +67,10 @@ namespace UltimoRefugio.Infected
         public Ped Ped { get; }
         public InfectedKind Kind { get; }
         public Ped Target { get; private set; }
+        /// <summary>Puesto del que no se aleja; nulo en los que van libres.</summary>
+        public Tether Tether { get; set; }
+        /// <summary>De la cría de un nido activo: ni el cupo ni la distancia se lo llevan.</summary>
+        public bool Nested { get; set; }
 
         /// <summary>Última vez (Game.GameTime) que se le vio en pantalla.</summary>
         public int SeenAt { get; set; } = -100000;
@@ -216,6 +221,19 @@ namespace UltimoRefugio.Infected
 
         public void Reorder() => _ordered = false;
 
+        /// <summary>Lo deja todo y vuelve a ese punto.</summary>
+        public void Retreat(Vector3 to)
+        {
+            if (IsGone) return;
+            _look.Apply(Ped);
+            Target = null;
+            _ordered = false;
+            _siegeSince = 0;
+            _perch.Reset();
+            _curiosity.Stop();
+            Function.Call(Hash.TASK_FOLLOW_NAV_MESH_TO_COORD, Ped, to.X, to.Y, to.Z, Kind.Speed, -1, 3f, 0, 0f);
+        }
+
         private const int BlindMs = 7000;
 
         /// <summary>El jugador se ha bajado del coche: no sabe dónde está; va al coche, ronda un rato y vuelve a su sitio.</summary>
@@ -344,7 +362,8 @@ namespace UltimoRefugio.Infected
         {
             bool struck = Function.Call<bool>(Hash.HAS_ENTITY_BEEN_DAMAGED_BY_ENTITY, Ped, Game.Player.Character, true);
             if (struck) Function.Call(Hash.CLEAR_ENTITY_LAST_DAMAGE_ENTITY, Ped);
-            return struck || Ped.IsRagdoll || Ped.IsGettingUp || Ped.IsBeingStunned;
+            // A un criador los golpes no le cortan el zarpazo.
+            return struck && !Kind.IsBreeder || Ped.IsRagdoll || Ped.IsGettingUp || Ped.IsBeingStunned;
         }
 
         // Tiene que estar haciendo el gesto y, a pie, de cara a la víctima.

@@ -1,9 +1,9 @@
 # Muebles y búsqueda
 
 ## Búsqueda (`src/search/`)
-- `SearchSession`: tiempo, animación, sonido, ruido (`NoiseSense.Emit`) y barra. La cancelan actuar, atrás, moverse, herida, caída, subirse o que desaparezca lo registrado.
+- `SearchSession`: tiempo, animación, barra (sin sonido ni ruido). La cancelan actuar, atrás, moverse, herida, caída, subirse o que desaparezca lo registrado.
 - El botín se genera y se marca solo al terminar: cancelar no consume. Lo ya registrado se abre sin esperar.
-- Tiempos y alcance (`SearchSettings`): cadáver 2,5 s/6 m; guantera 2/6; caja 4/12; maletero 4/14; mueble 3/8; caja fuerte 10/26.
+- Registrar es instantáneo (`SearchSettings`, base 0): sin barra ni animación; `tiempo_*` de `botin.ini` no tiene efecto.
 
 ## Muebles de interior (`src/containers/`)
 - Salen de las filas `P|` de `data/interiores/mlo.txt` (nombre del modelo): `ContainerClassifier` decide el tipo, `ContainerPicker` elige hasta 20 por interior.

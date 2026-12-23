@@ -63,7 +63,7 @@ namespace UltimoRefugio.Companion
             if (!pressed || dog == null || !dog.Exists()) return;
             int total = Cycle(dog, 1);
             if (total <= 0) return;
-            GTA.UI.Screen.ShowSubtitle($"Perro: aspecto {_index + 1}/{total}", 2500);
+            UltimoRefugio.Ui.Notices.Status($"Perro: aspecto {_index + 1}/{total}", 2500);
             Breadcrumb.Step($"perro: aspecto {_drawable}/{_texture}");
         }
 

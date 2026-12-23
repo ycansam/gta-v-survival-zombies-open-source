@@ -89,7 +89,7 @@ namespace UltimoRefugio.Companion
         public void Call()
         {
             Recall();
-            GTA.UI.Notification.Show("El perro vuelve contigo.");
+            UltimoRefugio.Ui.Notices.Info("El perro vuelve contigo.");
         }
 
         /// <summary>Etiqueta «Perro» y, si se puede llamar, el aviso de mantener.</summary>
@@ -99,7 +99,7 @@ namespace UltimoRefugio.Companion
             var at = _spawner.Ped.Position;
             if (CanCall(player)) { WorldPrompt.Show("para llamar al perro", at + new Vector3(0f, 0f, 1.1f), progress, keyLabel); return; }
             if (at.DistanceTo(player.Position) > LabelDistance || !WorldPanel.Project(at + new Vector3(0f, 0f, 0.9f), out float sx, out float sy)) return;
-            UiKit.Rect(sx - 34f, sy - 4f, 68f, 24f, Color.FromArgb(200, 16, 19, 25));
+            UiKit.Rect(sx - 34f, sy - 4f, 68f, 24f, UiTheme.Panel);
             UiKit.Text("Perro", sx, sy, 0.34f, UiTheme.Text, GTA.UI.Alignment.Center, true);
         }
 

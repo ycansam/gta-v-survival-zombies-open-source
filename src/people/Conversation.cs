@@ -105,10 +105,11 @@ namespace UltimoRefugio.People
                 return _heard.Add(_person.Name);
             }
             else if (Stock(favor.Wants) < favor.Amount) _reply = "Con eso no llega. Vuelve cuando lo tengas todo.";
+            // Se entrega y se recibe a la vez: si el regalo no cabe, no se pierde nada.
+            else if (!Items.Exchange.Atomic(_inventory.Slots, () => Swap(favor)))
+                _reply = "No te cabe lo que te doy a cambio. Haz sitio y vuelve.";
             else
             {
-                Add(favor.Wants, -favor.Amount);
-                if (favor.Gives.HasValue) Add(favor.Gives.Value, favor.GiftAmount);
                 if (favor.Weapon.HasValue) Game.Player.Character.Weapons.Give(favor.Weapon.Value, 120, false, true);
                 _community.Cheer(favor.Morale);
                 _done.Add(_person.Name);
@@ -116,6 +117,15 @@ namespace UltimoRefugio.People
                 return true;
             }
             return false;
+        }
+
+        private bool Swap(Favor favor)
+        {
+            Add(favor.Wants, -favor.Amount);
+            if (!favor.Gives.HasValue) return true;
+            int before = Stock(favor.Gives.Value);
+            Add(favor.Gives.Value, favor.GiftAmount);
+            return Stock(favor.Gives.Value) == before + favor.GiftAmount;
         }
 
         private int Stock(Supply supply) =>

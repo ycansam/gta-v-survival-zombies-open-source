@@ -28,7 +28,7 @@ namespace UltimoRefugio.Bag
             if (!Available) return;
             _wanted = !_wanted;
             _raise = _wanted;
-            GTA.UI.Screen.ShowSubtitle(_wanted ? "Linterna encendida" : "Linterna apagada", 1200);
+            UltimoRefugio.Ui.Notices.Status(_wanted ? "Linterna encendida" : "Linterna apagada", 1200);
         }
 
         /// <summary>Se llama en cada fotograma.</summary>

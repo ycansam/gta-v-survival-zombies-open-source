@@ -58,16 +58,25 @@ namespace UltimoRefugio.Infected
         private const float ActiveRadius = 160f, Unload = 260f, UnloadAhead = 130f, Idle = 130f;
 
         /// <summary>Los que cuentan para el cupo: cerca del jugador o de hacia donde va.</summary>
-        public int Active(Ped player, Vector3 focus) => _members.Values.Count(m => !m.IsGone
+        public int Active(Ped player, Vector3 focus) => _members.Values.Count(m => !m.IsGone && !m.Kind.IsBreeder
             && (m.Ped.Position.DistanceTo(player.Position) < ActiveRadius || m.Ped.Position.DistanceTo(focus) < ActiveRadius));
 
         public IEnumerable<InfectedPed> Members => _members.Values;
 
-        public void Add(Ped ped, InfectedKind kind = null, bool? dormant = null)
+        public InfectedPed Add(Ped ped, InfectedKind kind = null, bool? dormant = null)
         {
-            if (ped != null && !_members.ContainsKey(ped.Handle))
-                _members.Add(ped.Handle, new InfectedPed(ped, kind ?? InfectedKind.Pick(Spawn.Next(0, 100)), _factions.Infected, _damage, _knockdown, Reaction,
+            if (ped == null) return null;
+            if (!_members.TryGetValue(ped.Handle, out var member))
+                _members.Add(ped.Handle, member = new InfectedPed(ped, kind ?? InfectedKind.Pick(Spawn.Next(0, 100)), _factions.Infected, _damage, _knockdown, Reaction,
                     dormant ?? Spawn.Next(0, 100) < DormantPercent));
+            return member;
+        }
+
+        /// <summary>Lo quita de la horda y del mundo.</summary>
+        public void Remove(Ped ped)
+        {
+            _members.Remove(ped.Handle);
+            if (ped.Exists()) ped.Delete();
         }
 
         public int CountNear(Vector3 center, float radius) =>
@@ -138,9 +147,8 @@ namespace UltimoRefugio.Infected
 
         private void Think(InfectedPed member, Ped player, IReadOnlyList<Ped> survivors, bool night, int cap, List<InfectedPed> woken)
         {
+            if (member.Tether != null && member.Tether.Recalls(member, player)) return;
             bool calm = member.Target == null, hurt = member.HurtBy(player);
-            // Un golpe que da en un infectado suena más que el que va al aire.
-            if (hurt && Loudness.IsMelee(player) && !player.IsInVehicle()) _noise.Strike(player.Position, NoiseSettings.MeleeHit);
             if (hurt) member.ProvokedUntil = Game.GameTime + ProvokedMs;
             member.RenewSiege(_noise.OwnPulseAt);
             if (!hurt && Divert(member, player, night)) return;
@@ -294,7 +302,8 @@ namespace UltimoRefugio.Infected
         {
             if (scout.Target == null || scout.Ped.Position.DistanceTo(player.Position) > NoiseSettings.PackSwarmRange) return;
             foreach (var other in _members.Values.Where(m => m.Target == null && !m.IsGone
-                         && m.Ped.Position.DistanceTo(scout.Ped.Position) < NoiseSettings.PackRallyRadius).ToList())
+                         && m.Ped.Position.DistanceTo(scout.Ped.Position) < NoiseSettings.PackRallyRadius
+                         && Acoustics.Carries(scout.Ped.Position, m.Ped.Position)).ToList())
             {
                 // De 12 a 35 m no ven al descubridor: van a toda prisa hacia él (la llamada de grupo los guía el resto del camino).
                 if (other.Ped.Position.DistanceTo(scout.Ped.Position) >= WakeRadius)
@@ -352,7 +361,7 @@ namespace UltimoRefugio.Infected
             var player = playerPed.Position;
             var heading = Heading(playerPed);
             float from = System.Math.Max(Idle, farther);
-            foreach (var pair in _members.Where(p => !p.Value.IsGone && p.Value.Target == null && Unseen(p.Value) && !Chasing(p.Value, playerPed)
+            foreach (var pair in _members.Where(p => !p.Value.IsGone && !p.Value.Kind.IsBreeder && !p.Value.Nested && p.Value.Target == null && Unseen(p.Value) && !Chasing(p.Value, playerPed)
                              && (p.Value.Ped.Position.DistanceTo(player) > from || Behind(p.Value, player, heading)))
                          .OrderByDescending(p => Behind(p.Value, player, heading) ? 1 : 0)
                          .ThenByDescending(p => p.Value.Ped.Position.DistanceTo(player)).Take(count).ToList())
@@ -407,6 +416,10 @@ namespace UltimoRefugio.Infected
                 {
                     if (member.Ped.IsOnScreen) member.SeenAt = Game.GameTime;
                     if (member.Target == player) member.ChasedAt = Game.GameTime;
+                    // Los criadores los pone y los quita su nido.
+                    if (member.Kind.IsBreeder) continue;
+                    // La cría de un nido activo solo se retira dentro de un refugio.
+                    if (member.Nested && !SafeZones.Contains(member.Ped.Position)) continue;
                     bool forgotten = Unseen(member) && !Chasing(member, player);
                     var at = member.Ped.Position;
                     float d = at.DistanceTo(player.Position);

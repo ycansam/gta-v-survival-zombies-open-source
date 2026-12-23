@@ -14,8 +14,7 @@ namespace UltimoRefugio.Enterables
         /// <summary>Se llama cada fotograma; verdadero una sola vez, al completar el mantenido.</summary>
         public bool Read()
         {
-            bool down = Game.IsKeyPressed(Controls.Interact)
-                || (Game.LastInputMethod == InputMethod.GamePad && Game.IsControlPressed(Controls.PadInteract));
+            bool down = Ui.InteractInput.Held;
             if (!down) { _since = 0; return false; }
             if (_since == 0) _since = Game.GameTime;
             if (Game.GameTime - _since < EnterableSettings.EmergencyHoldMs) return false;

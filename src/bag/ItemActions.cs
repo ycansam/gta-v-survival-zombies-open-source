@@ -48,13 +48,13 @@ namespace UltimoRefugio.Bag
                     Detach(unchecked((uint)item.Key), player);
                     break;
                 case BagKind.Pack:
-                    if (!_gear.Remove(player)) Notification.Show("Vacía antes la mochila: no cabría lo que llevas.");
+                    if (!_gear.Remove(player)) UltimoRefugio.Ui.Notices.Fail("Vacía antes la mochila: no cabría lo que llevas.");
                     break;
                 case BagKind.Clothing:
-                    if (!_closet.Wear(item.Key, player)) Notification.Show("Eso no te vale con este cuerpo.");
+                    if (!_closet.Wear(item.Key, player)) UltimoRefugio.Ui.Notices.Fail("Eso no te vale con este cuerpo.");
                     break;
                 default:
-                    Notification.Show("Ahora no hace falta.");
+                    UltimoRefugio.Ui.Notices.Fail("Ahora no hace falta.");
                     break;
             }
         }
@@ -100,7 +100,7 @@ namespace UltimoRefugio.Bag
             _items.Drop(roller.RollGroup(LootPlace.Police, LootGroup.Attachment, 0.6f), at);
             _items.Drop(roller.RollGroup(LootPlace.Police, LootGroup.Ammo, 0.6f), at);
             if (UltimoRefugio.Spawning.Spawn.Next(0, 100) < 35) _items.Drop(roller.RollGroup(LootPlace.Police, LootGroup.CommonGun, 0.6f), at);
-            Notification.Show("Abres el estuche y dejas el contenido en el suelo.");
+            UltimoRefugio.Ui.Notices.Info("Abres el estuche y dejas el contenido en el suelo.");
         }
 
         /// <summary>Marca un escondite en el mapa; lo pone el arranque.</summary>
@@ -109,10 +109,10 @@ namespace UltimoRefugio.Bag
         private static bool StartCar(Ped player)
         {
             var car = World.GetClosestVehicle(player.Position, 6f);
-            if (car == null || !car.Exists()) { Notification.Show("No hay ningún coche cerca."); return false; }
+            if (car == null || !car.Exists()) { UltimoRefugio.Ui.Notices.Fail("No hay ningún coche cerca."); return false; }
             car.LockStatus = VehicleLockStatus.Unlocked;
             car.IsEngineRunning = true;
-            Notification.Show("La llave encaja: el coche arranca.");
+            UltimoRefugio.Ui.Notices.Good("La llave encaja: el coche arranca.");
             return true;
         }
 
@@ -123,12 +123,12 @@ namespace UltimoRefugio.Bag
             var slot = UltimoRefugio.Weapons.WeaponNames.SlotOf(weapon);
             if (slot == UltimoRefugio.Weapons.WeaponSlot.None || slot == UltimoRefugio.Weapons.WeaponSlot.Melee)
             {
-                Notification.Show("Empuña un arma de fuego.");
+                UltimoRefugio.Ui.Notices.Fail("Empuña un arma de fuego.");
                 return false;
             }
-            if (UltimoRefugio.Weapons.WeaponWear.Get(weapon) >= 100) { Notification.Show("Esa arma está perfecta."); return false; }
+            if (UltimoRefugio.Weapons.WeaponWear.Get(weapon) >= 100) { UltimoRefugio.Ui.Notices.Info("Esa arma está perfecta."); return false; }
             UltimoRefugio.Weapons.WeaponWear.Add(weapon, parts ? 100f : UltimoRefugio.Weapons.JamRule.KitRestore);
-            Notification.Show(parts ? "Arma reparada." : "Arma limpia.");
+            UltimoRefugio.Ui.Notices.Good(parts ? "Arma reparada." : "Arma limpia.");
             return true;
         }
 
@@ -144,14 +144,14 @@ namespace UltimoRefugio.Bag
                     used = true;
                     break;
                 case ItemCategory.Special when UltimoRefugio.Stories.StoryTexts.Of(stack.Def.Id) != null:
-                    Notification.Show(UltimoRefugio.Stories.StoryTexts.Of(stack.Def.Id));
+                    UltimoRefugio.Ui.Notices.Info(UltimoRefugio.Stories.StoryTexts.Of(stack.Def.Id));
                     return;
                 case ItemCategory.Special when stack.Def.Id == "car_key":
                     if (!StartCar(player)) return;
                     used = true;
                     break;
                 case ItemCategory.Special when stack.Def.Id == "map_stash":
-                    if (!(RevealStash?.Invoke() ?? false)) { Notification.Show("El mapa no marca nada que no conozcas."); return; }
+                    if (!(RevealStash?.Invoke() ?? false)) { UltimoRefugio.Ui.Notices.Fail("El mapa no marca nada que no conozcas."); return; }
                     used = true;
                     break;
                 case ItemCategory.Gear when stack.Def.Id == "gun_case":
@@ -173,7 +173,7 @@ namespace UltimoRefugio.Bag
                 case ItemCategory.Medicine when stack.Def.Id == "antiseptic" && UltimoRefugio.Bag.Clothing.GarmentWear.AnyBloody:
                     UltimoRefugio.Bag.Clothing.GarmentWear.Wash();
                     player.ClearBloodDamage();
-                    Notification.Show("Limpias la sangre de la ropa.");
+                    UltimoRefugio.Ui.Notices.Good("Limpias la sangre de la ropa.");
                     used = true;
                     break;
                 case ItemCategory.Medicine when player.Health < player.MaxHealth:
@@ -181,7 +181,7 @@ namespace UltimoRefugio.Bag
                     used = true;
                     break;
                 case ItemCategory.Ammo:
-                    if (!AmmoLoad.Load(stack.Def.Id, player)) { Notification.Show("No llevas un arma que use esa munición."); return; }
+                    if (!AmmoLoad.Load(stack.Def.Id, player)) { UltimoRefugio.Ui.Notices.Fail("No llevas un arma que use esa munición."); return; }
                     used = true;
                     break;
                 case ItemCategory.Attachment:
@@ -193,10 +193,10 @@ namespace UltimoRefugio.Bag
                     _weapons.Equip(player, UltimoRefugio.Weapons.WeaponData.FromStack(_inventory.Slots.Take(slot, 1)));
                     return;
                 case ItemCategory.Backpack:
-                    if (!_gear.Equip(slot, player)) Notification.Show("Vacía antes la mochila puesta: no cabría lo que llevas.");
+                    if (!_gear.Equip(slot, player)) UltimoRefugio.Ui.Notices.Fail("Vacía antes la mochila puesta: no cabría lo que llevas.");
                     return;
                 default:
-                    Notification.Show("Ahora no hace falta.");
+                    UltimoRefugio.Ui.Notices.Fail("Ahora no hace falta.");
                     return;
             }
             if (used) _inventory.Slots.Take(slot, 1);
@@ -209,12 +209,12 @@ namespace UltimoRefugio.Bag
             uint component = UltimoRefugio.Weapons.Attachments.ComponentFor(stack.Def.Id, weapon);
             if (weapon == 0 || component == 0)
             {
-                Notification.Show("Este arma no admite ese accesorio.");
+                UltimoRefugio.Ui.Notices.Fail("Este arma no admite ese accesorio.");
                 return false;
             }
             if (Function.Call<bool>(Hash.HAS_PED_GOT_WEAPON_COMPONENT, player, weapon, component))
             {
-                Notification.Show("Ya lo lleva puesto.");
+                UltimoRefugio.Ui.Notices.Info("Ya lo lleva puesto.");
                 return false;
             }
             Function.Call(Hash.GIVE_WEAPON_COMPONENT_TO_PED, player, weapon, component);
@@ -229,7 +229,7 @@ namespace UltimoRefugio.Bag
             var back = new ItemStack(ItemCatalog.Get(worn.ItemId));
             if (!_inventory.Slots.TryAdd(back))
             {
-                Notification.Show("No te cabe: haz sitio antes de quitarlo.");
+                UltimoRefugio.Ui.Notices.Fail("No te cabe: haz sitio antes de quitarlo.");
                 return;
             }
             Function.Call(Hash.REMOVE_WEAPON_COMPONENT_FROM_PED, player, weapon, component);

@@ -36,6 +36,11 @@ namespace UltimoRefugio.Menus
             _hold.Reset();
         }
 
+        public void Close()
+        {
+            if (IsOpen) Toggle();
+        }
+
         public MenuChoice Update()
         {
             // El móvil no existe en este mundo: la cruceta arriba abre la ayuda.

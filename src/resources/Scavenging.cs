@@ -118,7 +118,7 @@ namespace UltimoRefugio.Resources
             if (_community.Has(Skill.Saqueador)) _inventory.Materials += 1;
             _emptyUntil[id] = Game.GameTime + LootSettings.RefillMs;
             Remove(id);
-            if (stacks.Count == 0) { GTA.UI.Notification.Show(note ?? "La caja estaba vacía."); return; }
+            if (stacks.Count == 0) { UltimoRefugio.Ui.Notices.Info(note ?? "La caja estaba vacía."); return; }
             menu.Open($"Caja: {_zones[id / 100].Kind}", crate, stacks.Select(LootEntry.Of), note);
         }
 

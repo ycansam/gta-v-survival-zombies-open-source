@@ -73,7 +73,7 @@ namespace UltimoRefugio.Survivors
         {
             var member = _community.Join();
             Follow(player, member, survivor);
-            GTA.UI.Notification.Show($"{member.Name} ({member.Skill}) se une al grupo.");
+            UltimoRefugio.Ui.Notices.Good($"{member.Name} ({member.Skill}) se une al grupo.");
         }
 
         /// <summary>El compañero con cuerpo más cercano al jugador dentro del alcance, o nulo.</summary>
@@ -132,7 +132,7 @@ namespace UltimoRefugio.Survivors
                 if (pair.Value.Exists()) Leftovers.Keep(pair.Value);
                 _peds.Remove(pair.Key);
                 _community.Lose(pair.Key);
-                GTA.UI.Notification.Show($"{pair.Key.Name} ha muerto.");
+                UltimoRefugio.Ui.Notices.Warn($"{pair.Key.Name} ha muerto.");
             }
         }
 

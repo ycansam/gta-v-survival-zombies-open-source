@@ -66,8 +66,9 @@ namespace UltimoRefugio.Campaign
                 s.Zombies("horda17", Places.Runway, 14, 15f);
                 s.Zombies("horda17", Places.Helipad.Off(45f, 10f), 10, 10f);
                 s.Zombies("horda17", Places.Helipad.Off(-10f, 50f), 10, 10f);
-                s.Arm("WEAPON_CARBINERIFLE", 60);
             });
+            // Aparte y sin repetir: al reanudar no se vuelve a dar munición.
+            m.Do(s => s.Arm("WEAPON_CARBINERIFLE", 60), false);
             m.Talk(m.L(Writer.You, "¡A la terminal! ¡Corre y no mires atrás!"));
             m.Go("Intenta abrir paso hacia la terminal", Places.Helipad.Off(30f, 30f), 8f);
             m.Talk(m.L(Writer.You, "Por aquí no se puede. ¡Atrás, atrás!"));

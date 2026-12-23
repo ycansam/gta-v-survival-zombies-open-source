@@ -4,13 +4,13 @@ using GTA.UI;
 namespace UltimoRefugio.Ui
 {
     /// <summary>
-    /// Rótulo del objeto elegido: fondo negro sólido, nombre grande en blanco y negrita, y la rareza con su color y su texto.
+    /// Rótulo del objeto elegido: fondo grafito oscuro sólido, nombre grande en blanco y negrita, y la rareza con su color y su texto.
     /// Solo usa rectángulos y texto: quien llama no debe poner imágenes debajo (se pintarían encima).
     /// </summary>
     internal static class SelectedName
     {
         private const float MaxScale = 0.72f, MinScale = 0.52f, Pad = 18f;
-        private static readonly Color Back = Color.FromArgb(255, 4, 5, 8);
+        private static readonly Color Back = Color.FromArgb(255, 24, 26, 31);
 
         /// <param name="rarity">Color de la rareza; nulo en huecos vacíos.</param>
         /// <param name="extra">Cantidad u otros datos, a la derecha de la segunda línea.</param>
@@ -40,10 +40,15 @@ namespace UltimoRefugio.Ui
             UiKit.Text(name.Substring(cut + 1), x, y + 36f, MinScale, Color.White, bold: true);
         }
 
+        private static readonly System.Collections.Generic.Dictionary<(string, float, float), float> Widths =
+            new System.Collections.Generic.Dictionary<(string, float, float), float>();
+
         private static float Width(string text, float scale)
         {
+            var key = (text, scale, UiKit.Canvas.TextScale);
+            if (Widths.TryGetValue(key, out float known)) return known;
             // Mismo fallo de la lista compartida de texto que en UiKit.Text.
-            try { return new TextElement(text, PointF.Empty, scale, Color.White, GTA.UI.Font.ChaletComprimeCologne).Width; }
+            try { return Widths[key] = new TextElement(text, PointF.Empty, scale, Color.White, GTA.UI.Font.ChaletComprimeCologne).Width * UiKit.Canvas.TextScale; }
             catch (System.InvalidOperationException) { return 0f; }
         }
 

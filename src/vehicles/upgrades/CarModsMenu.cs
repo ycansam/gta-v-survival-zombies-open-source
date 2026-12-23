@@ -39,6 +39,12 @@ namespace UltimoRefugio.Vehicles
 
         public bool IsOpen => _menu.IsOpen;
         public bool Working => _work.Working;
+        public Actions.ILongAction Work => _work;
+
+        public void Dismiss()
+        {
+            if (_menu.IsOpen) Close();
+        }
 
         /// <summary>Verdadero mientras está abierto o acaba de cerrarse (la misma pulsación no debe abrir otra cosa).</summary>
         public bool Busy => _menu.IsOpen || Game.FrameCount - _closedFrame < 8;
@@ -135,18 +141,18 @@ namespace UltimoRefugio.Vehicles
 
         private void BuyArmor(int level)
         {
-            if (!_ledger.Pay(VehicleUpgradeSettings.ShopPrice(_upgrades.Armor, level))) { Notification.Show("Te faltan materiales."); return; }
+            if (!_ledger.Pay(VehicleUpgradeSettings.ShopPrice(_upgrades.Armor, level))) { UltimoRefugio.Ui.Notices.Fail("Te faltan materiales."); return; }
             _upgrades.SetArmor(level);
             _paid();
-            Notification.Show($"Vehículo blindado al {level} %.");
+            UltimoRefugio.Ui.Notices.Good($"Vehículo blindado al {level} %.");
         }
 
         private void Tint(int level)
         {
-            if (!_ledger.Pay(VehicleUpgradeSettings.TintCost[level])) { Notification.Show("Te faltan materiales."); return; }
+            if (!_ledger.Pay(VehicleUpgradeSettings.TintCost[level])) { UltimoRefugio.Ui.Notices.Fail("Te faltan materiales."); return; }
             _upgrades.SetTint(level);
             _paid();
-            Notification.Show(level == 0 ? "Cristales sin tinte." : "Cristales tintados: " + VehicleUpgradeSettings.TintName[level].ToLowerInvariant() + ".");
+            UltimoRefugio.Ui.Notices.Good(level == 0 ? "Cristales sin tinte." : "Cristales tintados: " + VehicleUpgradeSettings.TintName[level].ToLowerInvariant() + ".");
         }
     }
 }

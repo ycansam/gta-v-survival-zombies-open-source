@@ -8,7 +8,7 @@ using UltimoRefugio.Ui;
 namespace UltimoRefugio.Vehicles
 {
     /// <summary>Trabajo propio de blindaje junto al coche: animación de mecánico, barra de progreso y, al acabar, un callback que cobra y sube el nivel.</summary>
-    internal sealed class ArmorWork
+    internal sealed class ArmorWork : Actions.ILongAction
     {
         private const string Dict = "mini@repair", Clip = "fixing_a_player";
         private const int CancelControl = 177;
@@ -37,6 +37,11 @@ namespace UltimoRefugio.Vehicles
             Working = true;
         }
 
+        public void Abort()
+        {
+            if (Working) Stop(Game.Player.Character, null);
+        }
+
         public void Update(Ped player)
         {
             if (!Working) return;
@@ -51,10 +56,16 @@ namespace UltimoRefugio.Vehicles
                 _animStarted = true;
             }
             float progress = Math.Max(0f, Math.Min(1f, (Game.GameTime - _startedAt) / (float)Math.Max(1, _endAt - _startedAt)));
-            WorldPrompt.Show("blindando el vehículo", _vehicle.Position + new Vector3(0f, 0f, 1.3f), progress, "...");
-            if (Game.GameTime < _endAt) return;
-            bool done = _finish();
-            Stop(player, done ? "Blindaje mejorado." : "Te faltan materiales.");
+            if (Game.GameTime < _endAt)
+            {
+                ActionBar.Draw("Blindando el vehículo", (_endAt - Game.GameTime) / 1000f, progress);
+                return;
+            }
+            // Primero se libera y después se cobra: el final no puede ejecutarse dos veces.
+            var finish = _finish;
+            Stop(player, null);
+            if (finish()) Notices.Good("Blindaje mejorado.");
+            else Notices.Fail("Te faltan materiales.");
         }
 
         private void Stop(Ped player, string message)
@@ -63,7 +74,7 @@ namespace UltimoRefugio.Vehicles
             if (_animStarted) player.Task.ClearAnimation(Dict, Clip);
             Function.Call(Hash.REMOVE_ANIM_DICT, Dict);
             _vehicle = null;
-            if (message != null) Notification.Show(message);
+            if (message != null) Notices.Warn(message);
         }
     }
 }

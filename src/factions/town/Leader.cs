@@ -79,7 +79,7 @@ namespace UltimoRefugio.Rivals.Settlement
             {
                 _profile.Give(_inventory);
                 _readyAt = Game.GameTime + WaitMs;
-                Notification.Show(_profile.GiftText);
+                UltimoRefugio.Ui.Notices.Info(_profile.GiftText);
                 line = _profile.GiftLine;
             }
             else

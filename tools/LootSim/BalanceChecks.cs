@@ -60,11 +60,11 @@ namespace LootSim
 
             LootTuning.Parse(new[] { "# nota", "dificultad=2", "peso_legendario=0", "tiempo_busqueda = 0,5" });
             Check(LootTuning.Rolls(6) == 3 && RarityInfo.Weight(Rarity.Legendary) == 0f, "ajustes del archivo");
-            Check(SearchSettings.Of(SearchKind.Crate).Ms == 2000, "ajuste de tiempo");
+            Check(SearchSettings.Ms(SearchKind.Crate) == 0, "registro instantáneo");
             LootTuning.Parse(new[] { "grupo_food=0", "tiempo_crate=2" });
             var none = new LootRoller(new Random(2).NextDouble);
             Check(Enumerable.Range(0, 500).All(_ => none.Roll(LootPlace.Kitchen, 0.3f).Def.Group != LootGroup.Food), "ajuste por grupo");
-            Check(SearchSettings.Of(SearchKind.Crate).Ms == 8000, "ajuste por registro");
+            Check(SearchSettings.Ms(SearchKind.Crate) == 0, "instantáneo aunque se ajuste");
             foreach (LootPlace place in Enum.GetValues(typeof(LootPlace)))
                 Check(ClothingSets.Of(place).All(id => ItemCatalog.Get(id) != null), "conjunto de " + place);
             LootTuning.Parse(new string[0]);

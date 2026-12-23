@@ -22,7 +22,7 @@ namespace UltimoRefugio.Infected
         {
             if (Game.GameTime < _next) return;
             _next = Game.GameTime + EveryMs;
-            var live = zombies.Where(z => !z.IsGone && z.Ped.IsVisible && z.Ped.Position.DistanceTo2D(player) < Reach)
+            var live = zombies.Where(z => !z.IsGone && !z.Kind.IsBreeder && z.Ped.IsVisible && z.Ped.Position.DistanceTo2D(player) < Reach)
                 .OrderBy(z => z.Ped.Position.DistanceTo2D(player)).Take(MaxBlips).ToList();
             var handles = new HashSet<int>(live.Select(z => z.Ped.Handle));
             foreach (int gone in _marks.Keys.Where(h => !handles.Contains(h)).ToList()) Drop(gone);

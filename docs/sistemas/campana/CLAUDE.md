@@ -13,7 +13,7 @@
 ## Comportamiento
 - Partida nueva: empieza sola tras el creador de personaje. Partida anterior: menú → «Empezar la campaña».
 - Guardado: línea `campana=estado;misión;paso`. Se guarda al activar, en cada punto de control y al cumplir.
-- Morir o cargar reanuda en el último punto de control y rehace el reparto.
+- Cargar reanuda el objetivo desde el último punto de control sin mover al jugador de donde guardó; morir reaparece donde empezó el paso. Ambos rehacen el reparto.
 - Cinemáticas: mantener Intro o A para saltar.
 - Objetivo atascado: menú → «Saltar objetivo de la campaña».
 - Perro: no está hasta cumplir la misión 8.

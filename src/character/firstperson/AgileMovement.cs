@@ -31,8 +31,7 @@ namespace UltimoRefugio.Character.FirstPerson
         {
             if (_ped == null) return;
             Walk("");
-            SprintRate(1f);
-            if (_rated && _ped.Exists()) Function.Call(Hash.SET_PED_MOVE_RATE_OVERRIDE, _ped, 1f);
+            SprintRate(1f);            if (_rated && _ped.Exists()) Function.Call(Hash.SET_PED_MOVE_RATE_OVERRIDE, _ped, 1f);
             _rated = false;
             _ped = null;
         }

@@ -51,6 +51,12 @@ namespace UltimoRefugio.Config
 
         public static int Reduced(int count) => count <= 0 ? 0 : System.Math.Max(1, (int)System.Math.Round(count * Cut));
 
+        /// <summary>+10 % de infectados en todas partes; se aplica al final (censo, tope de la horda, civiles, nidos, asaltos e interiores).</summary>
+        public const float Increase = 1.10f;
+
+        /// <summary>Aplica <see cref="Increase"/>; <paramref name="share"/> (0..1) reparte el redondeo para no perder el 10 % en grupos pequeños.</summary>
+        public static int Increased(int count, float share = 0.5f) => (int)(count * Increase + share);
+
         /// <summary>Factor global sobre los cupos de infectados normales (-20 % base, más la reducción), de día y de noche por igual.</summary>
         public const float ZombieCountScale = 0.80f * ZombieReduction;
 

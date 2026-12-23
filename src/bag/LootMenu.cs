@@ -126,7 +126,7 @@ namespace UltimoRefugio.Bag
                 _world.Drop(items[i].Stack, ground == Vector3.Zero ? _spot : ground);
             }
             _onClose?.Invoke(rest.Where(e => e.Weapon.HasValue).ToList());
-            if (items.Count > 0) Notification.Show("Dejas lo demás en el suelo.");
+            if (items.Count > 0) UltimoRefugio.Ui.Notices.Info("Dejas lo demás en el suelo.");
         }
 
         private void Draw(Ped player)
@@ -152,7 +152,7 @@ namespace UltimoRefugio.Bag
             UiKit.Slot(x, y, 44f, selected, false, color, false);
             ItemGlyphs.Icon(entry.Icon, entry.Category, x + 5f, y + 5f, 34f, UiTheme.Text);
             UiKit.Text(entry.Name, x + 56f, y + 2f, 0.4f, UiTheme.Text);
-            UiKit.Text(RarityInfo.Name(entry.Rarity), x + 56f, y + 24f, 0.28f, color);
+            UiKit.Text(RarityInfo.Name(entry.Rarity) + "  ·  " + CategoryNames.Of(entry.Category), x + 56f, y + 24f, 0.3f, color);
             if (entry.Count > 1) UiKit.Text("x" + entry.Count, x + 370f, y + 10f, 0.4f, UiTheme.Text, Alignment.Right);
         }
 

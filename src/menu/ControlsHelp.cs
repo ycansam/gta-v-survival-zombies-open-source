@@ -1,4 +1,4 @@
-﻿using System.Drawing;
+using System.Drawing;
 using System.Windows.Forms;
 using UltimoRefugio.Config;
 using UltimoRefugio.Ui;
@@ -60,6 +60,7 @@ namespace UltimoRefugio.Menus
                 new HelpRow("Tirar uno", Glyph.Key(InputGlyphs.Drop)),
                 new HelpRow("Dividir montón", Glyph.Key(InputGlyphs.Split)),
                 new HelpRow("Mover o fundir", Glyph.Key(InputGlyphs.Move)),
+                new HelpRow("Filtrar / ordenar", Glyph.Key(InputGlyphs.Filter + " / " + InputGlyphs.Sort)),
                 new HelpRow("Cerrar", Glyph.Key(InputGlyphs.Cancel))),
             new HelpCard("Interacción",
                 new HelpRow("Actuar: saquear, hablar", K(Controls.Interact)),

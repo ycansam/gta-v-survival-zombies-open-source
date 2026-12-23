@@ -70,7 +70,7 @@ namespace UltimoRefugio.Weapons
             bool stowed = def != null && _stow(data.ToStack(def));
             if (!stowed) _world.Drop(data, player);
             Function.Call(Hash.REMOVE_WEAPON_FROM_PED, player, weapon);
-            Notification.Show($"{WeaponNames.Name(weapon)}: {(stowed ? "a la mochila" : "queda en el suelo")}.");
+            UltimoRefugio.Ui.Notices.Info($"{WeaponNames.Name(weapon)}: {(stowed ? "a la mochila" : "queda en el suelo")}.");
         }
     }
 }

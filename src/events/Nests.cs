@@ -2,7 +2,6 @@ using System.Collections.Generic;
 using System.Linq;
 using GTA;
 using GTA.Math;
-using GTA.Native;
 using UltimoRefugio.Config;
 using UltimoRefugio.Items;
 using UltimoRefugio.Infected;
@@ -12,27 +11,24 @@ using UltimoRefugio.Survivors;
 
 namespace UltimoRefugio.Events
 {
-    /// <summary>Nidos repartidos por el mapa: crían hasta que se destruyen a tiros, golpes o fuego.</summary>
+    /// <summary>Nidos repartidos por el mapa: crían mientras vivan sus criadores; después se queman.</summary>
     internal sealed class Nests
     {
-        private const int Cost = 2, BulletDamage = 7, BlowDamage = 9;
-        private const float Reach = 3f, Show = 220f, Forget = 270f, HitRadius = 2f;
+        private const float Show = 220f, Forget = 270f, Warn = 80f;
 
         private readonly Inventory _inventory;
         private readonly Community _community;
         private readonly Horde _horde;
         private readonly Dictionary<int, Blip> _blips = new Dictionary<int, Blip>();
         private readonly Dictionary<int, Nest> _live = new Dictionary<int, Nest>();
-        private int _nextBlow;
-        // Nido nuevo (interruptor «nidos_nuevos»): huevos rotos por nido, nidos ardiendo y el círculo del minimapa.
-        private readonly Dictionary<int, int> _broken = new Dictionary<int, int>();
+        private readonly BreederLedger _ledger = new BreederLedger();
+        private readonly BreederFactory _factory;
         private readonly List<Nest> _burning = new List<Nest>();
         private readonly Dictionary<int, Blip> _areas = new Dictionary<int, Blip>();
         private readonly NoiseSense _noise;
         private readonly NestReward _reward;
         // Avisados de que están entrando en terreno de un nido.
         private readonly HashSet<int> _warned = new HashSet<int>();
-        private const float Warn = 80f;
 
         public Nests(Inventory inventory, Community community, Horde horde, NoiseSense noise, System.Action<ItemStack, Vector3> drop)
         {
@@ -41,23 +37,17 @@ namespace UltimoRefugio.Events
             _inventory = inventory;
             _community = community;
             _horde = horde;
+            _factory = new BreederFactory(horde);
         }
+
+        /// <summary>Ha muerto un criador o ha ardido un nido: hay que guardarlo ya, o revivirían al morir o recargar.</summary>
+        public event System.Action Changed;
 
         public HashSet<int> Burned { get; } = new HashSet<int>();
 
-        private static bool Modern => Diagnostics.Switches.On("nidos_nuevos");
+        public string SaveLine => _ledger.SaveLine;
 
-        /// <summary>Huevos rotos de cada nido aún en pie: «sitio:máscara».</summary>
-        public string SaveLine => "nestegs=" + string.Join(",", _broken.Where(p => p.Value != 0 && !Burned.Contains(p.Key)).Select(p => p.Key + ":" + p.Value));
-
-        public void RestoreEggs(IEnumerable<string> entries)
-        {
-            foreach (var entry in entries)
-            {
-                var parts = entry.Split(':');
-                if (parts.Length == 2 && int.TryParse(parts[0], out int site) && int.TryParse(parts[1], out int mask)) _broken[site] = mask;
-            }
-        }
+        public void RestoreBreeders(IEnumerable<string> entries) => _ledger.Load(entries);
 
         public void Mark()
         {
@@ -87,58 +77,44 @@ namespace UltimoRefugio.Events
                 if (_live.TryGetValue(i, out var nest))
                 {
                     if (distance > Forget) Dismiss(i);
-                    else nest.Breed(player, _horde);
+                    else nest.Breed(player);
                 }
                 else if (distance < Show) Build(i);
             }
         }
 
-        /// <summary>Daño de este fotograma: balas, golpes y explosiones.</summary>
-        public void Strike(Ped player)
+        /// <summary>Cada fotograma: ambiente, criadores, etiqueta, quema y nidos ardiendo.</summary>
+        public void Frame(Ped player)
         {
-            var impact = player.LastWeaponImpactPosition;
-            if (Modern) { StrikeModern(player, impact); return; }
-            foreach (var pair in _live)
-            {
-                pair.Value.Draw(player);
-                if (pair.Value.Position.DistanceTo(player.Position) > Warn) _warned.Remove(pair.Key);
-                else if (_warned.Add(pair.Key)) GTA.UI.Notification.Show("~r~Huele a muerte.~s~ Hay un nido cerca.");
-            }
+            bool changed = false;
             foreach (var pair in _live.ToList())
             {
-                var at = pair.Value.Position;
-                int damage = 0;
-                if (impact != Vector3.Zero && impact.DistanceTo(at) < HitRadius) damage = BulletDamage;
-                else if (Game.GameTime >= _nextBlow && player.IsInMeleeCombat && player.Position.DistanceTo(at) < Reach
-                    && Game.IsControlJustPressed(Control.MeleeAttackLight))
+                var nest = pair.Value;
+                nest.Draw(player);
+                if (nest.Position.DistanceTo(player.Position) > Warn) _warned.Remove(pair.Key);
+                else if (_warned.Add(pair.Key)) UltimoRefugio.Ui.Notices.Warn("~r~Huele a muerte.~s~ Hay un nido cerca.");
+                if (nest.Watch(player) > 0)
                 {
-                    _nextBlow = Game.GameTime + 500;
-                    damage = BlowDamage;
+                    changed = true;
+                    Announce(nest);
                 }
-                else if (Function.Call<bool>(Hash.IS_EXPLOSION_IN_SPHERE, -1, at.X, at.Y, at.Z, HitRadius)) damage = 100;
-                if (damage == 0) continue;
-                pair.Value.Damage(damage);
-                if (pair.Value.Health == 0) Destroy(pair.Key);
-                else GTA.UI.Screen.ShowSubtitle($"Nido: {pair.Value.Health}%", 1500);
+                if (nest.Present(player, _inventory.Fuel) && _inventory.Fuel >= NestSettings.FuelCost)
+                {
+                    Ignite(pair.Key, nest);
+                    changed = true;
+                }
             }
+            foreach (var nest in _burning.ToList())
+                if (!nest.BurnOn(player))
+                {
+                    nest.Remove();
+                    _burning.Remove(nest);
+                }
+            if (changed) Changed?.Invoke();
         }
 
-        public bool InReach(Ped player) => !Modern && Find(player) >= 0;
-
-        public bool Burn(Ped player)
-        {
-            if (Modern) return _live.Values.Any(n => n.Modern && n.CanBurn(player, _inventory.Fuel));
-            int i = Find(player);
-            if (i < 0) return false;
-            if (!_inventory.TakeMaterials(Cost))
-            {
-                GTA.UI.Notification.Show($"Quemar el nido cuesta {Cost} materiales. También puedes destrozarlo.");
-                return true;
-            }
-            _live[i].Explode();
-            Destroy(i);
-            return true;
-        }
+        /// <summary>Junto a un nido listo para arder, «actuar» es suyo y no de otra cosa.</summary>
+        public bool ClaimsInteraction(Ped player) => _live.Values.Any(n => n.CanBurn(player, _inventory.Fuel));
 
         public void Clear()
         {
@@ -149,33 +125,12 @@ namespace UltimoRefugio.Events
             _burning.Clear();
             foreach (var blip in _areas.Values.Where(b => b.Exists())) blip.Delete();
             _areas.Clear();
-            _broken.Clear();
+            _ledger.Clear();
         }
 
-        private void StrikeModern(Ped player, Vector3 impact)
-        {
-            bool blow = Game.GameTime >= _nextBlow && player.IsInMeleeCombat && Game.IsControlJustPressed(Control.MeleeAttackLight);
-            if (blow) _nextBlow = Game.GameTime + NestSettings.BlowCooldownMs;
-            foreach (var pair in _live.ToList())
-            {
-                var nest = pair.Value;
-                nest.Draw(player);
-                if (nest.Position.DistanceTo(player.Position) > Warn) _warned.Remove(pair.Key);
-                else if (_warned.Add(pair.Key)) GTA.UI.Notification.Show("~r~Huele a muerte.~s~ Hay un nido cerca.");
-                if (nest.HitEggs(player, impact, blow) > 0)
-                {
-                    _broken[pair.Key] = nest.BrokenMask;
-                    _noise.Emit(nest.Position, NestSettings.EggNoise, false, true);
-                }
-                if (nest.Present(player, _inventory.Fuel) && _inventory.Fuel >= NestSettings.FuelCost) Ignite(pair.Key, nest);
-            }
-            foreach (var nest in _burning.ToList())
-                if (!nest.BurnOn(player))
-                {
-                    nest.Remove();
-                    _burning.Remove(nest);
-                }
-        }
+        private static void Announce(Nest nest) => UltimoRefugio.Ui.Notices.Good(nest.Killed < nest.Required
+            ? $"Criador abatido ({nest.Killed}/{nest.Required}). El nido no deja de criar."
+            : "Todos los criadores abatidos. Ya puedes quemar el nido.");
 
         private void Ignite(int i, Nest nest)
         {
@@ -184,11 +139,11 @@ namespace UltimoRefugio.Events
             _live.Remove(i);
             _burning.Add(nest);
             Burned.Add(i);
-            _broken.Remove(i);
+            _ledger.Forget(i);
             RemoveBlips(i);
             _noise.Emit(nest.Position, NestSettings.BurnNoise, true, true);
             _community.Cheer(15);
-            GTA.UI.Notification.Show("Nido quemado." + _reward.Give(nest.Tier, nest.Position + new Vector3(0f, 0f, 0.3f)));
+            UltimoRefugio.Ui.Notices.Good("Nido quemado." + _reward.Give(nest.Tier, nest.Position + new Vector3(0f, 0f, 0.3f)));
         }
 
         private void RemoveBlips(int i)
@@ -199,25 +154,6 @@ namespace UltimoRefugio.Events
             _areas.Remove(i);
         }
 
-        private void Destroy(int i)
-        {
-            Burned.Add(i);
-            Dismiss(i);
-            _blips[i].Delete();
-            _blips.Remove(i);
-            _inventory.Food += 3;
-            _inventory.Medicine += 2;
-            _community.Cheer(15);
-            GTA.UI.Notification.Show("Nido destruido. Recuperas comida y medicinas.");
-        }
-
-        private int Find(Ped player)
-        {
-            foreach (var pair in _live)
-                if (pair.Value.Position.DistanceTo(player.Position) < Reach) return pair.Key;
-            return -1;
-        }
-
         private void Build(int i)
         {
             // Sin suelo cargado se reintenta al acercarse; nunca encima del jugador.
@@ -225,11 +161,8 @@ namespace UltimoRefugio.Events
             var point = World.GetSafeCoordForPed(near, false, 16);
             if (point == Vector3.Zero && !Spawn.Road(near, out point, out _)) return;
             if (!Spawn.Ground(point, out point) || point.DistanceTo(Game.Player.Character.Position) < 10f) return;
-            var nest = Modern ? new Nest(point, i, _broken.TryGetValue(i, out int mask) ? mask : 0) : new Nest(point);
-            if (!nest.Built) return;
-            _live[i] = nest;
+            _live[i] = new Nest(point, i, new NestBreeders(point, i, _ledger, _factory), new NestBrood(point, _horde));
             _blips[i].Position = point;
-            if (!Modern) return;
             var area = World.CreateBlip(point, NestSettings.BlipRadius);
             area.Color = BlipColor.Orange;
             area.Alpha = 90;

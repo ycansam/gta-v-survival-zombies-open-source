@@ -5,36 +5,26 @@ using GTA.Math;
 
 namespace UltimoRefugio.Events
 {
-    /// <summary>Una pieza del nido: modelo, sitio respecto al centro y, si es un huevo, su número.</summary>
+    /// <summary>Una pieza del nido: modelo y sitio respecto al centro.</summary>
     internal sealed class NestSpec
     {
         public string Model;
         public Vector3 Offset;
         public float Heading;
-        public int Egg = -1;
     }
 
     internal sealed class NestPlan
     {
-        public string Noun = "huevos";
         public readonly List<NestSpec> Specs = new List<NestSpec>();
-        public int EggCount;
     }
 
-    /// <summary>Qué lleva cada nido y dónde: núcleo, elementos secundarios (rompibles) y restos. Reparto fijo por nido.</summary>
+    /// <summary>Qué lleva cada nido y dónde: núcleo y restos. Reparto fijo por nido.</summary>
     internal static class NestLayout
     {
         private static readonly Dictionary<string, bool> Known = new Dictionary<string, bool>();
 
         // Nombres comprobados contra menyooStuff/PropList.txt; Exists los vuelve a comprobar en el juego.
-        private static readonly string[] CoreChain = { "prop_seabrain_01", "prop_cs_brain_chunk", "prop_alien_egg_01" };
-        private static readonly string[][] EggChains =
-        {
-            new[] { "prop_alien_egg_01" },
-            new[] { "xm_prop_body_bag", "prop_alien_egg_01" },
-            new[] { "prop_feed_sack_01", "prop_cs_sack_01", "prop_alien_egg_01" },
-        };
-        private static readonly string[] Nouns = { "huevos", "capullos", "sacos" };
+        private static readonly string[] CoreChain = { "prop_seabrain_01", "prop_cs_brain_chunk" };
         private static readonly (string Model, float Min, float Max)[] Debris =
         {
             ("prop_cs_brain_chunk", 0.4f, 1.2f), ("prop_cs_brain_chunk", 0.4f, 1.4f), ("prop_cs_brain_chunk", 1f, 2f),
@@ -58,21 +48,6 @@ namespace UltimoRefugio.Events
             var plan = new NestPlan();
             string core = First(CoreChain);
             if (core != null) plan.Specs.Add(new NestSpec { Model = core, Offset = Vector3.Zero, Heading = Angle(random) });
-            int kind = (site / 2 + site) % EggChains.Length;
-            string egg = First(EggChains[kind]);
-            if (egg != null)
-            {
-                plan.Noun = egg == EggChains[kind][0] ? Nouns[kind] : Nouns[0];
-                int count = Config.NestSettings.Tier(site).Eggs;
-                double turn = random.NextDouble() * Math.PI * 2;
-                for (int i = 0; i < count; i++)
-                {
-                    double angle = turn + i * Math.PI * 2 / count + (random.NextDouble() - 0.5) * 0.5;
-                    float distance = 2.3f + (float)random.NextDouble() * 1.4f;
-                    plan.Specs.Add(new NestSpec { Model = egg, Offset = Ring(angle, distance), Heading = Angle(random), Egg = i });
-                }
-                plan.EggCount = count;
-            }
             foreach (var (model, min, max) in Debris)
             {
                 double angle = random.NextDouble() * Math.PI * 2;

@@ -1,7 +1,4 @@
 using System.Collections.Generic;
-using System.Drawing;
-using GTA.Native;
-using GTA.UI;
 using UltimoRefugio.Ui;
 
 namespace UltimoRefugio.Menus
@@ -9,7 +6,7 @@ namespace UltimoRefugio.Menus
     /// <summary>Recuadro con filas seleccionables, manejado con cruceta o flechas.</summary>
     internal sealed class Panel
     {
-        private const float Left = 380f, Width = 520f, Row = 28f;
+        private const float Left = 380f, Width = 520f, Row = 30f;
 
         public int Selected { get; private set; }
 
@@ -34,31 +31,28 @@ namespace UltimoRefugio.Menus
 
         public void Draw(string title, IReadOnlyList<string> rows, IReadOnlyList<string> footer, float left = Left, int? highlight = null)
         {
-            float height = 56f + rows.Count * Row + footer.Count * 22f + 12f, top = (720f - height) / 2f;
-            Rect(left, top, Width, height, Color.FromArgb(215, 0, 0, 0));
-            Text(title, left + 20f, top + 10f, 0.55f, Color.White);
-            float y = top + 52f;
+            float height = 60f + rows.Count * Row + footer.Count * 22f + 12f, top = (720f - height) / 2f;
+            UiKit.Panel(left, top, Width, height, title);
+            float y = top + 56f;
             for (int i = 0; i < rows.Count; i++, y += Row)
             {
                 if (Pointer.Hover(left + 10f, y, Width - 20f, Row)) Selected = i;
                 if (Pointer.Click(left + 10f, y, Width - 20f, Row)) Selected = i;
-                if (i == (highlight ?? Selected)) Rect(left + 10f, y, Width - 20f, Row, Color.FromArgb(200, 200, 60, 40));
-                Text(rows[i], left + 20f, y + 2f, 0.35f, Color.White);
+                bool on = i == (highlight ?? Selected);
+                if (on)
+                {
+                    UiKit.Rect(left + 10f, y, Width - 20f, Row - 2f, UiTheme.Slot);
+                    UiKit.Rect(left + 10f, y, 4f, Row - 2f, UiTheme.Accent);
+                }
+                UiKit.Text((on ? "> " : "") + rows[i], left + 22f, y + 2f, 0.37f, on ? UiTheme.Accent : UiTheme.Text);
             }
             foreach (var line in footer)
             {
-                Text(line, left + 20f, y + 4f, 0.3f, Color.LightGray);
+                UiKit.Text(line, left + 20f, y + 6f, 0.32f, UiTheme.Muted);
                 y += 22f;
             }
         }
 
         private static bool Pressed(GTA.Control control) => Pointer.JustPressed(control);
-
-        private static void Text(string text, float x, float y, float scale, Color color) =>
-            new TextElement(text, new PointF(x, y), scale, color).Draw();
-
-        private static void Rect(float x, float y, float width, float height, Color c) =>
-            Function.Call(Hash.DRAW_RECT, (x + width / 2f) / 1280f, (y + height / 2f) / 720f,
-                width / 1280f, height / 720f, c.R, c.G, c.B, c.A);
     }
 }

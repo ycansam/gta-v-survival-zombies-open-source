@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using GTA;
@@ -48,7 +48,7 @@ namespace UltimoRefugio.Bag
                 int ammo = Function.Call<int>(Hash.GET_AMMO_IN_PED_WEAPON, player, (uint)weapon);
                 items.Add(new BagItem { Kind = BagKind.Weapon, Key = unchecked((int)weapon),
                     Label = ammo > 1 ? $"{Name(weapon)}  ({ammo} balas)" : Name(weapon),
-                    Category = UltimoRefugio.Items.ItemCategory.Weapon, Count = 1, Icon = UltimoRefugio.Weapons.WeaponNames.IconOf((uint)weapon),
+                    Category = UltimoRefugio.Items.ItemCategory.Weapon, Count = 1, Rounds = ammo, Icon = UltimoRefugio.Weapons.WeaponNames.IconOf((uint)weapon),
                     Rarity = UltimoRefugio.Weapons.WeaponNames.RarityOf((uint)weapon),
                     Detail = $"{ammo} balas" });
             }
@@ -65,13 +65,16 @@ namespace UltimoRefugio.Bag
             for (int i = 0; i < slots.Size; i++)
                 if (slots[i] != null)
                     items.Add(new BagItem { Kind = BagKind.Stack, Key = i, Label = Describe(slots[i]),
-                        Icon = slots[i].Def.IsWeapon ? UltimoRefugio.Weapons.WeaponNames.IconOf(slots[i].Def.Weapon) : slots[i].Def.Id, Category = slots[i].Def.Category, Rarity = slots[i].Def.Rarity, Count = slots[i].Count,
-                        UnitWeight = slots[i].Def.Weight, Detail = slots[i].Def.IsWeapon ? DescribeWeapon(slots[i]) : slots[i].Def.Category == UltimoRefugio.Items.ItemCategory.Backpack ? BackpackTypes.Describe(slots[i].Def.Id) : UltimoRefugio.Items.ItemCondition.Detail(slots[i]) });
+                        Icon = ItemIcons.Of(slots[i].Def), Category = slots[i].Def.Category, Rarity = slots[i].Def.Rarity, Count = slots[i].Count,
+                        UnitWeight = slots[i].Def.Weight, State = StateTag(slots[i]), Detail = slots[i].Def.IsWeapon ? DescribeWeapon(slots[i]) : slots[i].Def.Category == UltimoRefugio.Items.ItemCategory.Backpack ? BackpackTypes.Describe(slots[i].Def.Id) : UltimoRefugio.Items.ItemCondition.Detail(slots[i]) });
             for (int i = 0; i < _closet.Stored.Count; i++)
                 items.Add(new BagItem { Kind = BagKind.Clothing, Key = i, Label = _closet.Stored[i].Label,
                     Category = UltimoRefugio.Items.ItemCategory.Clothing, Count = 1, Icon = "cat_Clothing", Detail = $"Protección +{Clothing.ClothingProtection.Of(_closet.Stored[i])}% · {StateOf(_closet.Stored[i])} · se pone encima del aspecto" });
             return items;
         }
+
+        private static string StateTag(UltimoRefugio.Items.ItemStack stack) =>
+            stack.Condition >= 75 ? null : UltimoRefugio.Items.ItemCondition.Name(stack);
 
         private static string DescribeWeapon(UltimoRefugio.Items.ItemStack stack) =>
             $"Ranura {UltimoRefugio.Weapons.WeaponSlots.Label(UltimoRefugio.Weapons.WeaponNames.SlotOf(stack.Def.Weapon))} · {stack.Charge} balas";

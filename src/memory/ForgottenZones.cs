@@ -31,7 +31,7 @@ namespace UltimoRefugio.Memory
                 if (IsForgotten(x, y)) Stock(x, y, scavenging);
 
             int here = IsForgotten(cx, cy) ? Key(cx, cy) : -1;
-            if (here >= 0 && here != _inside) Notification.Show("Zona olvidada: aquí parece que no ha pasado nada.");
+            if (here >= 0 && here != _inside) UltimoRefugio.Ui.Notices.Info("Zona olvidada: aquí parece que no ha pasado nada.");
             _inside = here;
         }
 

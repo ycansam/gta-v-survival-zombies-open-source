@@ -1,3 +1,4 @@
+using UltimoRefugio.Actions;
 using UltimoRefugio.Config;
 using System;
 using System.IO;
@@ -15,8 +16,9 @@ namespace UltimoRefugio
     public sealed class SurvivalScript : Script
     {
         private readonly GamepadInput _pad = new GamepadInput();
-        private readonly UltimoRefugio.Vehicles.KeyHold _claimHold = new UltimoRefugio.Vehicles.KeyHold(Controls.ClaimCar, 1500);
-        private readonly UltimoRefugio.Vehicles.KeyHold _dogHold = new UltimoRefugio.Vehicles.KeyHold(Controls.DogCall, 1500);
+        // Se crean en el constructor, con teclas.ini ya leído.
+        private readonly UltimoRefugio.Vehicles.KeyHold _claimHold, _dogHold;
+        private readonly Actions.KeyGate _keys = new Actions.KeyGate();
         private readonly GameMenu _menu = new GameMenu();
         private readonly DeathSequence _death = new DeathSequence();
         private readonly UltimoRefugio.Character.FirstPerson.FirstPersonFeel _feel = new UltimoRefugio.Character.FirstPerson.FirstPersonFeel();
@@ -39,6 +41,11 @@ namespace UltimoRefugio
         public SurvivalScript()
         {
             UltimoRefugio.Diagnostics.Switches.Load(Path.Combine(BaseDirectory, "UltimoRefugio"));
+            foreach (var problem in Controls.Read(Path.Combine(BaseDirectory, "UltimoRefugio")))
+                UltimoRefugio.Diagnostics.Breadcrumb.Step("teclas.ini: " + problem);
+            UltimoRefugio.Ui.UiKit.ReadSettings(Path.Combine(BaseDirectory, "UltimoRefugio"));
+            _claimHold = new UltimoRefugio.Vehicles.KeyHold(Controls.ClaimCar, 1500);
+            _dogHold = new UltimoRefugio.Vehicles.KeyHold(Controls.DogCall, 1500);
             UltimoRefugio.Diagnostics.Breadcrumb.Step("interruptores: " + UltimoRefugio.Diagnostics.Switches.Summary());
             _missions = new Scenario.MissionLock(Path.Combine(BaseDirectory, "UltimoRefugio", "misiones.txt"));
             // Menú principal: al abrir el juego; en una recarga solo con menu_al_recargar=1 en interruptores.txt; menu_principal=0 lo quita.
@@ -46,9 +53,16 @@ namespace UltimoRefugio
             bool menu = UltimoRefugio.Diagnostics.Switches.On("menu_principal")
                 && (first || UltimoRefugio.Diagnostics.Switches.Opt("menu_al_recargar"));
             _startup = new StartupFlow(new SaveSlots(BaseDirectory), menu);
-            UltimoRefugio.Ui.UiModal.Register(() => _menu.IsOpen || _survival != null && _survival.ModalOpen);
+            UltimoRefugio.Ui.UiModal.Register(() =>
+            {
+                var flags = _survival != null ? _survival.Flags() : default(Actions.StateFlags);
+                flags.Menu = _menu.IsOpen;
+                flags.Dead = _death.Active;
+                return flags;
+            });
             Tick += OnTick;
             KeyDown += OnKeyDown;
+            KeyUp += (s, e) => _keys.Release((int)e.KeyCode);
             // Recarga en vivo: se guarda dónde está el jugador y no se le cambia el cuerpo,
             // porque al abortar ya no se puede esperar a que cargue un modelo.
             Aborted += (s, e) =>
@@ -96,6 +110,7 @@ namespace UltimoRefugio
         private void Run()
         {
             var player = Game.Player.Character;
+            UltimoRefugio.Ui.UiKit.Frame();
             // Con la pantalla de muerte en marcha no se atiende nada más.
             if (_death.Active)
             {
@@ -151,9 +166,12 @@ namespace UltimoRefugio
                 Die();
                 return;
             }
+            _keys.Sweep(key => Game.IsKeyPressed((Keys)key));
+            UltimoRefugio.Ui.InteractInput.Frame();
             UltimoRefugio.Ui.InteractionArbiter.Frame();
             UltimoRefugio.Ui.UiModal.Frame();
             UltimoRefugio.Ui.UiModal.Block();
+            UltimoRefugio.Ui.KeyShield.Frame(player);
             UltimoRefugio.Ui.Pointer.Frame(_survival != null && !_survival.UiBlocked);
             _survival.Update(Game.Player.Character);
             player = Game.Player.Character;
@@ -162,7 +180,7 @@ namespace UltimoRefugio
             if (_survival.UiBlocked)
             {
                 _survival.CloseUi();
-                if (_menu.IsOpen) _menu.Toggle();
+                _menu.Close();
                 return;
             }
             _feel.Update(player);
@@ -196,7 +214,7 @@ namespace UltimoRefugio
             if (_survival == null || UltimoRefugio.Ui.UiModal.Active) return;
             UltimoRefugio.Ui.ControlsStrip.Draw(player);
             bool pad = UltimoRefugio.Ui.InputGlyphs.Pad;
-            var claim = _survival.ClaimableVehicle(player);
+            var claim = UltimoRefugio.Ui.UiModal.Allows(ActionId.ClaimCar) ? _survival.ClaimableVehicle(player) : null;
             // Un solo accionable a la vez (InteractionArbiter): solo el ganador dibuja su aviso y lee la entrada.
             bool claimWins = claim != null && UltimoRefugio.Ui.InteractionArbiter.Claim("hacer_mio", UltimoRefugio.Ui.InteractionArbiter.Vehicle, claim.Position.DistanceTo(player.Position));
             if (claim != null && !UltimoRefugio.Vehicles.VehicleCondition.IsWorking(claim, out _))
@@ -206,25 +224,25 @@ namespace UltimoRefugio
             }
             else if (!claimWins) claim = null;
             // Junto al perro del refugio, mantener lo llama a él (tiene prioridad sobre fijar o mejorar el refugio).
-            bool dogCan = _survival.DogCallable(player);
+            bool dogCan = UltimoRefugio.Ui.UiModal.Allows(ActionId.DogCall) && _survival.DogCallable(player);
             bool dogCall = claim == null && dogCan && UltimoRefugio.Ui.InteractionArbiter.Claim("perro", UltimoRefugio.Ui.InteractionArbiter.Vehicle - 1, 0f);
-            string hold = claim != null ? (_survival.HasOwnCar ? "para cambiar tu vehículo por este" : "para hacer tuyo este vehículo") : dogCall ? null : pad ? _survival.RefugeHoldText(player) : null;
+            string hold = claim != null ? (_survival.HasOwnCar ? "para cambiar tu vehículo por este" : "para hacer tuyo este vehículo") : dogCall ? null : pad && UltimoRefugio.Ui.UiModal.Allows(ActionId.PlaceRefuge) ? _survival.RefugeHoldText(player) : null;
             if (claim == null && !dogCall && hold != null
                 && !UltimoRefugio.Ui.InteractionArbiter.Claim("refugio", UltimoRefugio.Ui.InteractionArbiter.RefugePoint, 0f)) hold = null;
             var action = _pad.Read(claim != null ? PadAction.ClaimCar : dogCall ? PadAction.DogCall : hold != null ? PadAction.Refuge : PadAction.None);
             bool keyDog = _dogHold.Read(dogCall && !pad);
             if (!dogCan || dogCall || !UltimoRefugio.Ui.InteractionArbiter.Enabled)
-                _survival.DrawDogPrompt(player, pad ? _pad.Progress : _dogHold.Progress, pad ? null : "Y");
+                _survival.DrawDogPrompt(player, pad ? _pad.Progress : _dogHold.Progress, pad ? null : Controls.Name(Controls.DogCall));
             if (keyDog || action == PadAction.DogCall) _survival.CallDog();
             bool keyClaim = _claimHold.Read(claim != null && !pad);
             if (hold != null)
                 UltimoRefugio.Ui.WorldPrompt.Show(hold, player.Position + new GTA.Math.Vector3(0f, 0f, 1.9f),
-                    pad ? _pad.Progress : _claimHold.Progress, pad ? null : "G");
+                    pad ? _pad.Progress : _claimHold.Progress, pad ? null : Controls.Name(Controls.ClaimCar));
             _survival.DrawRefugePoints(player, hold != null && claim == null ? (pad ? _pad.Progress : _claimHold.Progress) : 0f);
             if (!pad && claim == null && !dogCall) _survival.DrawKeyboardRefugePrompt(player);
             _survival.DrawRefugeCost(claim == null && pad && hold != null && _pad.Progress > 0f);
             if (keyClaim && claim != null) _survival.ClaimNearby(claim);
-            if (action == PadAction.Interact) { if (UltimoRefugio.Ui.InteractionArbiter.Allows(Survival.InteractId)) _survival.Interact(player); }
+            if (action == PadAction.Interact) { if (CanInteract) _survival.Interact(player); }
             else if (action == PadAction.Refuge) _survival.HoldRefuge(player);
             else if (action == PadAction.ClaimCar && claim != null) _survival.ClaimNearby(claim);
             else if (Game.LastInputMethod == InputMethod.GamePad
@@ -233,9 +251,17 @@ namespace UltimoRefugio
                 && Function.Call<bool>(Hash.IS_DISABLED_CONTROL_JUST_PRESSED, 0, (int)Controls.PadFlashlight)) UltimoRefugio.Bag.Torch.Toggle();
         }
 
+        // Con una tarea en marcha actuar siempre vale (la cancela); si no, manda el árbitro de accionables.
+        private bool CanInteract => StateTable.IsLongAction(UltimoRefugio.Ui.UiModal.State)
+            || UltimoRefugio.Ui.InteractionArbiter.Allows(Survival.InteractId);
+
         private void OnKeyDown(object sender, KeyEventArgs e)
         {
-            if (e.KeyCode == Controls.Toggle)
+            if (!Controls.Bindings.TryAction(e.KeyCode, out var action)) return;
+            // Mantener una tecla no repite la acción.
+            if (!_keys.Press((int)e.KeyCode, action.Repeats)) return;
+            var id = action.Id;
+            if (id == ActionId.Toggle)
             {
                 _disabled = !_disabled;
                 if (_disabled)
@@ -247,55 +273,51 @@ namespace UltimoRefugio
                 }
                 return;
             }
-            if (_death.Active) return;
-            if (_survival == null || _survival.Creating || _survival.Talking || _survival.UiBlocked) return;
-            // La entrada es del elemento superior: con un desplegable o un panel abierto solo la tecla del propio panel lo cierra.
-            if (UltimoRefugio.Ui.UiModal.Active)
+            if (_disabled || _death.Active || _survival == null) return;
+            // Recién cerrado un panel, la pulsación que lo cerró no hace nada más.
+            if (UltimoRefugio.Ui.UiModal.Active && !UltimoRefugio.Ui.UiModal.Open) return;
+            if (!UltimoRefugio.Ui.UiModal.Allows(id)) return;
+            var player = Game.Player.Character;
+            switch (id)
             {
-                bool alone = !Ui.InputFocus.Active;
-                if (alone && e.KeyCode == Controls.Menu && _menu.IsOpen && !_survival.ModalOpen) _menu.Toggle();
-                else if (alone && e.KeyCode == Controls.Backpack && _survival.Bag.IsOpen && !_menu.IsOpen && !_survival.OtherPanelOpen) _survival.Bag.Toggle();
-                else if (alone && e.KeyCode == Controls.Journal) _survival.Journal.Close();
-                return;
-            }
-            if (e.KeyCode == Controls.Menu) _menu.Toggle();
-            if (e.KeyCode == Controls.Journal) _survival.Journal.Toggle();
-            if (e.KeyCode == Controls.Backpack) _survival.Bag.Toggle();
-            if (e.KeyCode == Controls.NightFilter) _survival.NextNightLook();
-            if (e.KeyCode == Controls.DayNight)
-            {
-                bool night = World.CurrentTimeOfDay.Hours >= 21 || World.CurrentTimeOfDay.Hours < 6;
-                GTA.Native.Function.Call(GTA.Native.Hash.SET_CLOCK_TIME, night ? 12 : 23, 0, 0);
-                GTA.UI.Screen.ShowSubtitle(night ? "Día" : "Noche");
-            }
-            if (e.KeyCode == Controls.Decor)
-                GTA.UI.Screen.ShowSubtitle(e.Shift ? _survival.Decor.Reprobe() : e.Control ? _survival.Decor.Capture(Game.Player.Character.Position) : _survival.Decor.Cycle());
-            if (e.KeyCode == Controls.Debug) _survival.DebugMap.Toggle();
-            if (e.KeyCode == Controls.Repair) _survival.RepairVehicle(Game.Player.Character);
-            if (e.KeyCode == Controls.Engine && Game.Player.Character.IsInVehicle()) _survival.ToggleEngine(Game.Player.Character);
-            if (e.KeyCode == Controls.Headlights) _survival.Headlights.Toggle(Game.Player.Character);
-            if (e.KeyCode == Controls.Flashlight) UltimoRefugio.Bag.Torch.Toggle();
-            if (e.KeyCode == Controls.Music) UltimoRefugio.Audio.Soundtrack.Toggle();
-            if (e.KeyCode == Controls.TestGate) _survival.TestGate(Game.Player.Character, e.Shift);
-            if (e.KeyCode == Controls.RaiseTents || e.KeyCode == Controls.LowerTents)
-                GTA.UI.Screen.ShowSubtitle(PropKeeper.Nudge(Game.Player.Character.Position, e.KeyCode == Controls.RaiseTents ? 0.1f : -0.1f));
-            if (e.KeyCode == Controls.Load)
-            {
+                case ActionId.Menu: _menu.Toggle(); break;
+                case ActionId.Journal: _survival.Journal.Toggle(); break;
+                case ActionId.Backpack: _survival.Bag.Toggle(); break;
+                case ActionId.NightFilter: _survival.NextNightLook(); break;
+                case ActionId.DayNight:
+                    bool night = World.CurrentTimeOfDay.Hours >= 21 || World.CurrentTimeOfDay.Hours < 6;
+                    GTA.Native.Function.Call(GTA.Native.Hash.SET_CLOCK_TIME, night ? 12 : 23, 0, 0);
+                    UltimoRefugio.Ui.Notices.Status(night ? "Día" : "Noche");
+                    break;
+                case ActionId.Decor:
+                    UltimoRefugio.Ui.Notices.Status(e.Shift ? _survival.Decor.Reprobe() : e.Control ? _survival.Decor.Capture(player.Position) : _survival.Decor.Cycle());
+                    break;
+                case ActionId.Debug: _survival.DebugMap.Toggle(); break;
+                case ActionId.Repair: _survival.RepairVehicle(player); break;
+                case ActionId.Engine: if (player.IsInVehicle()) _survival.ToggleEngine(player); break;
+                case ActionId.Headlights: _survival.Headlights.Toggle(player); break;
+                case ActionId.Flashlight: UltimoRefugio.Bag.Torch.Toggle(); break;
+                case ActionId.Music: UltimoRefugio.Audio.Soundtrack.Toggle(); break;
+                case ActionId.TestGate: _survival.TestGate(player, e.Shift); break;
+                case ActionId.RaiseTents:
+                case ActionId.LowerTents:
+                    UltimoRefugio.Ui.Notices.Status(PropKeeper.Nudge(player.Position, id == ActionId.RaiseTents ? 0.1f : -0.1f));
+                    break;
                 // Cargar: se descarta lo jugado y se arranca de nuevo desde el archivo.
-                Reload();
-                return;
+                case ActionId.Load: Reload(); break;
+                case ActionId.Save: _survival.SaveGame(player, true); break;
+                case ActionId.Interact: if (CanInteract) _survival.Interact(player); break;
+                case ActionId.PlaceRefuge: if (UltimoRefugio.Ui.InteractionArbiter.Allows("refugio")) _survival.PlaceRefuge(player); break;
+                case ActionId.UpgradeRefuge: if (UltimoRefugio.Ui.InteractionArbiter.Allows("refugio")) _survival.UpgradeRefuge(player); break;
+                // ClaimCar y DogCall son de mantener y DogLook lo sondea el perro.
             }
-            if (e.KeyCode == Controls.Save) _survival.SaveGame(Game.Player.Character, true);
-            else if (e.KeyCode == Controls.Interact) { if (UltimoRefugio.Ui.InteractionArbiter.Allows(Survival.InteractId)) _survival.Interact(Game.Player.Character); }
-            else if (e.KeyCode == Controls.PlaceRefuge) { if (UltimoRefugio.Ui.InteractionArbiter.Allows("refugio")) _survival.PlaceRefuge(Game.Player.Character); }
-            else if (e.KeyCode == Controls.UpgradeRefuge) { if (UltimoRefugio.Ui.InteractionArbiter.Allows("refugio")) _survival.UpgradeRefuge(Game.Player.Character); }
         }
 
         private void Die()
         {
             _feel.Reset();
             _survival.CloseUi();
-            if (_menu.IsOpen) _menu.Toggle();
+            _menu.Close();
             _death.Begin();
         }
 
@@ -336,6 +358,7 @@ namespace UltimoRefugio
             _feel.Reset();
             var ped = Game.Player.Character;
             if (ped.IsInVehicle()) ped.Task.ClearAllImmediately();
+            _menu.Close();
             _survival.Discard(true, died);
             _survival = null;
             _resume = true;
@@ -357,6 +380,7 @@ namespace UltimoRefugio
         private void Stop(bool keepPosition)
         {
             _feel.Reset();
+            _menu.Close();
             _survival?.Stop(keepPosition ? Game.Player.Character : null);
             _survival = null;
         }

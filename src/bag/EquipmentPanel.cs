@@ -21,7 +21,7 @@ namespace UltimoRefugio.Bag
                 float to = slot.Col == 0 ? x + width / 2f : at.X;
                 UiKit.Rect(from, at.Y + SlotSize / 2f, to - from, 1f, Color.FromArgb(45, 255, 255, 255));
             }
-            UiKit.Sprite("mannequin", figureX, figureY, 150f, 323f, Color.FromArgb(120, 70, 80, 98));
+            UiKit.Sprite("mannequin", figureX, figureY, 150f, 323f, Color.FromArgb(160, 130, 140, 158));
             int total = Clothing.ClothingProtection.Total(slots);
             UiKit.Text($"Protección total {total}%", x + width / 2f, y + 6f + 330f, 0.34f, total > 0 ? UiTheme.Good : UiTheme.Muted, GTA.UI.Alignment.Center);
             for (int i = 0; i < slots.Count; i++) DrawSlot(slots[i], Where(slots[i], x, y, width), active && i == selected);

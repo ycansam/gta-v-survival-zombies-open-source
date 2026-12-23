@@ -20,6 +20,17 @@ namespace UltimoRefugio.Ui
         /// <summary>Hay alguien con el foco o acaba de soltarlo: nada más debe reaccionar a la entrada.</summary>
         public static bool Active => Enabled && (Stack.Count > 0 || Game.FrameCount - _releasedFrame < SettleFrames);
 
+        /// <summary>Hay alguien con el foco ahora mismo.</summary>
+        public static bool Held => Enabled && Stack.Count > 0;
+
+        /// <summary>Al parar o recargar: el foco es estático y no puede sobrevivir a quien lo tenía.</summary>
+        public static void Reset()
+        {
+            Stack.Clear();
+            _releasedFrame = -100;
+            UiKit.Occluder = System.Drawing.RectangleF.Empty;
+        }
+
         public static bool Has(object owner) => Stack.Count > 0 && Stack[Stack.Count - 1] == owner;
 
         public static void Push(object owner)

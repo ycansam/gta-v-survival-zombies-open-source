@@ -11,7 +11,7 @@ using UltimoRefugio.Resources;
 namespace UltimoRefugio.Vehicles
 {
     /// <summary>Reparación del motor a pie: capó abierto, animación de mecánico y, al terminar, se gastan las piezas.</summary>
-    internal sealed class EngineRepair
+    internal sealed class EngineRepair : Actions.ILongAction
     {
         private const string Dict = "mini@repair";
         private static readonly string[] Clips = { "fixing_a_player", "fixing_a_ped" };
@@ -74,8 +74,10 @@ namespace UltimoRefugio.Vehicles
             if (!Working) return;
             UltimoRefugio.Diagnostics.Breadcrumb.Step("coche: reparacion cancelada");
             Stop(player);
-            if (reason != null) Notification.Show(reason);
+            if (reason != null) Ui.Notices.Warn(reason);
         }
+
+        public void Abort() => Cancel(Game.Player.Character);
 
         public void Update(Ped player)
         {
@@ -89,6 +91,7 @@ namespace UltimoRefugio.Vehicles
             if (player.Position.DistanceTo(_playerAt) > 2.5f) { Cancel(player, "Te has alejado del motor."); return; }
             PlayAnimation(player);
             if (Game.GameTime >= _endAt) Finish(player);
+            else Ui.ActionBar.Draw("Reparando el motor", (_endAt - Game.GameTime) / 1000f, Progress);
         }
 
         private void PlayAnimation(Ped player)
@@ -131,7 +134,7 @@ namespace UltimoRefugio.Vehicles
             foreach (int wheel in _burst) Function.Call(Hash.SET_VEHICLE_TYRE_FIXED, vehicle, wheel);
             _parked.Keep(vehicle);
             Stop(player);
-            Notification.Show("Motor reparado.");
+            Ui.Notices.Good("Motor reparado.");
         }
 
         private void Stop(Ped player)

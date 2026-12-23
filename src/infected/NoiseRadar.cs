@@ -4,51 +4,50 @@ using GTA.Math;
 namespace UltimoRefugio.Infected
 {
     /// <summary>
-    /// Círculo en el minimapa con un alcance real del jugador (ruido, vista o persecución). Late: crece de golpe con cada ruido (disparo, claxon) y
-    /// se encoge poco a poco; con el coche sigue la velocidad y se encoge progresivamente al frenar.
+    /// Círculo en el minimapa con un alcance real del jugador (ruido o vista). Sin animación: cambia de tamaño de golpe y solo
+    /// cuando el alcance varía de verdad.
     /// </summary>
     internal sealed class NoiseRadar
     {
-        private const float Minimum = 2f, Step = 1.5f, Grow = 260f, Shrink = 40f;
-        private const int RefreshMs = 50;
+        private const float Minimum = 2f, Step = 4f;
+        private const int RefreshMs = 200;
         private readonly BlipColor _color;
         private readonly string _name;
         private readonly int _alpha;
         private Blip _blip;
-        private float _shown, _radius;
+        private float _shown;
         private int _at;
 
-        public NoiseRadar(BlipColor color = BlipColor.Yellow, string name = "Ruido", int alpha = 90)
+        public NoiseRadar(BlipColor color, string name, int alpha)
         {
             _color = color;
             _name = name;
             _alpha = alpha;
         }
 
-        public void Update(Vector3 at, float target)
+        public void Update(Vector3 at, float radius)
         {
-            float dt = Game.LastFrameTime;
-            if (target >= _radius) _radius = System.Math.Min(target, _radius + Grow * dt);
-            else _radius = System.Math.Max(target, _radius - Shrink * dt);
-            if (_radius < Minimum) { Clear(); return; }
-            if (_blip != null && _blip.Exists()) _blip.Position = at;
-            if (Game.GameTime < _at) return;
-            if (_blip != null && _blip.Exists() && System.Math.Abs(_radius - _shown) < Step) return;
+            if (radius < Minimum) { Clear(); return; }
+            bool alive = _blip != null && _blip.Exists();
+            if (alive) _blip.Position = at;
+            if (alive && (Game.GameTime < _at || System.Math.Abs(radius - _shown) < Step)) return;
             _at = Game.GameTime + RefreshMs;
-            if (_blip != null && _blip.Exists()) _blip.Delete();
-            UltimoRefugio.Diagnostics.Breadcrumb.Step("blip de ruido radio " + (int)_radius + " " + _name);
-            _blip = World.CreateBlip(at, _radius);
-            _blip.Color = _color;
-            _blip.Alpha = _alpha;
-            _blip.Name = _name;
-            _shown = _radius;
+            UltimoRefugio.Diagnostics.Breadcrumb.Step("blip de radio " + (int)radius + " " + _name);
+            // El nuevo se crea antes de borrar el viejo para que no parpadee.
+            var next = World.CreateBlip(at, radius);
+            next.Color = _color;
+            next.Alpha = _alpha;
+            next.Name = _name;
+            if (alive) _blip.Delete();
+            _blip = next;
+            _shown = radius;
         }
 
         public void Clear()
         {
             if (_blip != null && _blip.Exists()) _blip.Delete();
             _blip = null;
-            _shown = _radius = 0f;
+            _shown = 0f;
         }
     }
 }

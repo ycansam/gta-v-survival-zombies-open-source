@@ -12,20 +12,16 @@ namespace UltimoRefugio.Events
         internal sealed class Piece
         {
             public Prop Prop;
-            public Vector3 At;
-            public int Egg = -1, Health;
         }
 
         private readonly Vector3 _center;
         private readonly NestPlan _plan;
-        private readonly int _brokenAtStart;
         private int _next;
 
-        public NestBuilder(Vector3 center, NestPlan plan, int brokenMask)
+        public NestBuilder(Vector3 center, NestPlan plan)
         {
             _center = center;
             _plan = plan;
-            _brokenAtStart = brokenMask;
         }
 
         public List<Piece> Pieces { get; } = new List<Piece>();
@@ -35,12 +31,10 @@ namespace UltimoRefugio.Events
         {
             if (Done || !PropBudget.HasRoom) return;
             var spec = _plan.Specs[_next++];
-            if (spec.Egg >= 0 && (_brokenAtStart >> spec.Egg & 1) == 1) return;
             if (!NestLayout.Exists(spec.Model)) return;
-            var at = _center + spec.Offset;
-            var prop = Spawn.Prop(spec.Model, at, spec.Heading);
+            var prop = Spawn.Prop(spec.Model, _center + spec.Offset, spec.Heading);
             if (prop == null) return;
-            Pieces.Add(new Piece { Prop = prop, At = at, Egg = spec.Egg, Health = Config.NestSettings.EggHealth });
+            Pieces.Add(new Piece { Prop = prop });
         }
 
         public void Remove()

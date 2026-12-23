@@ -33,7 +33,7 @@ namespace UltimoRefugio.Vehicles
                 Set(vehicle, 1, false);
             }
             else _on[vehicle.Handle] = (vehicle, mode);
-            GTA.UI.Screen.ShowSubtitle(mode == 0 ? "Luces apagadas" : mode == 1 ? "Luces cortas" : "Luces largas", 1200);
+            UltimoRefugio.Ui.Notices.Status(mode == 0 ? "Luces apagadas" : mode == 1 ? "Luces cortas" : "Luces largas", 1200);
         }
 
         /// <summary>Se llama en cada fotograma.</summary>

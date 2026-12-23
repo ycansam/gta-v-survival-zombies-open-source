@@ -18,12 +18,14 @@ namespace UltimoRefugio.Campaign
         public float Radius;
     }
 
-    /// <summary>Cómo estaba la misión al empezar el paso en curso: ahí se reaparece tras morir.</summary>
+    /// <summary>Cómo está la misión en un paso: con ella se reaparece tras morir y se sigue al cargar.</summary>
     internal sealed class ResumeMark
     {
         private const float Gap = 12f;
 
         public int Mission, Step;
+        /// <summary>Lo ya hecho dentro del paso (<see cref="Campaign.Step.Partial"/>).</summary>
+        public int Done;
         public Spot Player;
         /// <summary>Vehículo de la misión en el que iba el jugador; nulo si iba a pie.</summary>
         public string Riding;
