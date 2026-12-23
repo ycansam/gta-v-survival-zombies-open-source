@@ -15,7 +15,6 @@ Mod de supervivencia zombi para el modo historia de GTA V Legacy, inspirado en e
 | `src/camps/` | Campamentos de refugiados y sus servicios |
 | `src/campaign/` | Campaña de 18 misiones; ver `docs/sistemas/campana/CLAUDE.md` |
 | `src/character/` | Creador y aspecto del personaje |
-| `src/firstperson/` | Primera persona; ver `docs/sistemas/primera-persona/CLAUDE.md` |
 | `src/memory/` | Coches recordados y zonas olvidadas |
 | `src/people/` | Personajes con nombre, diálogos y encargos |
 | `src/menu/` | Menú de ayuda |
@@ -42,7 +41,6 @@ Mod de supervivencia zombi para el modo historia de GTA V Legacy, inspirado en e
 | `src/spawning/` | Colocación en el mundo |
 | `assets/music/` | Música CC0; se copia a `scripts/UltimoRefugio/music/` |
 | `assets/sounds/` | Gemidos CC0; se copian a `scripts/UltimoRefugio/` del juego |
-| `assets/sounds/body/` | Respiración, latido y roce (síntesis propia, `tools/body_sounds.py`); a `scripts/UltimoRefugio/body/` |
 | `tools/` | Comprobación de documentación e iconos (`icons.py` genera `assets/icons/`, que se copia a `scripts/UltimoRefugio/icons/`) |
 | `tools/CampaignSim/` | Recorre la campaña fuera del juego (`dotnet run -c Release`) |
 | `tools/LootSim/` | Comprueba tablas, límites, guardado y duplicación del botín fuera del juego |

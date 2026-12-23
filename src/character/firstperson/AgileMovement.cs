@@ -1,36 +1,28 @@
 using GTA;
 using GTA.Native;
 
-namespace UltimoRefugio.FirstPerson
+namespace UltimoRefugio.Character.FirstPerson
 {
-    /// <summary>Forma de andar y ritmo según herida, carga y cansancio; todo reversible.</summary>
-    internal sealed class MovementStyle
+    /// <summary>Paso y esprint algo más vivos y una forma de andar más firme; todo reversible.</summary>
+    internal sealed class AgileMovement
     {
         private float _sprintRate = 1f;
         private string _walk = "";
         private Ped _ped;
         private bool _rated;
 
-        public void Apply(Ped player, BodyState body, FirstPersonSettings settings)
+        public void Apply(Ped player, FeelSettings settings)
         {
             _ped = player;
-            // Agachado o trepando manda la animación del juego.
-            bool plain = body.Gait != Gait.Crouch && !body.Busy;
-            bool male = Function.Call<bool>(Hash.IS_PED_MALE, player);
-            bool states = settings.MovementStates;
-            string walk = "";
-            float rate = settings.MoveRate, sprint = settings.SprintRate;
-            if (states && body.Injured) { walk = male ? "move_m@injured" : "move_f@injured"; rate = 0.92f; sprint = 1f; }
-            else if (states && body.Heavy) { walk = male ? "move_m@hobo@a" : ""; rate = 0.94f; sprint = 1f; }
-            else if (states && body.Exhausted) { walk = male ? "move_m@buzzed" : ""; rate = 0.96f; sprint = 1f; }
-            else if (male) walk = settings.Walk;
-
-            Walk(plain ? walk : "");
-            SprintRate(plain && sprint > 1f ? sprint : 1f);
+            // Agachado o malherido manda la animación del juego.
+            bool plain = !Function.Call<bool>(Hash.GET_PED_STEALTH_MOVEMENT, player)
+                && player.Health >= player.MaxHealth * 0.25f;
+            Walk(plain && Function.Call<bool>(Hash.IS_PED_MALE, player) ? settings.Walk : "");
+            SprintRate(plain && settings.SprintRate > 1f ? settings.SprintRate : 1f);
             // Hay que repetirlo cada fotograma; al dejar de hacerlo vuelve solo, pero se fija 1 al salir.
-            if (plain && rate != 1f && !player.IsInMeleeCombat)
+            if (plain && settings.MoveRate > 1f && !player.IsRagdoll && !player.IsInMeleeCombat)
             {
-                Function.Call(Hash.SET_PED_MOVE_RATE_OVERRIDE, player, rate);
+                Function.Call(Hash.SET_PED_MOVE_RATE_OVERRIDE, player, settings.MoveRate);
                 _rated = true;
             }
         }

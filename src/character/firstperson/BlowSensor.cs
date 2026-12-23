@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using GTA;
 using GTA.Native;
 
-namespace UltimoRefugio.FirstPerson
+namespace UltimoRefugio.Character.FirstPerson
 {
     /// <summary>Detecta por la salud cuándo el jugador conecta un golpe y cuándo lo recibe.</summary>
     internal sealed class BlowSensor

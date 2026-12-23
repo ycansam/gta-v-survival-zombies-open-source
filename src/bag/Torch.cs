@@ -40,13 +40,13 @@ namespace UltimoRefugio.Bag
             // Solo en el inventario: se da el arma (sin equipar) para que exista la luz original.
             if (!weapon) player.Weapons.Give(WeaponHash.Flashlight, 1, false, false);
             if (player.IsInVehicle()) return;
-            if (!_wanted) { TorchBeam.Draw(player, false); return; }
+            if (!_wanted) return;
             var current = player.Weapons.Current.Hash;
             // Solo al encender: con las manos vacías se saca la linterna; después se puede guardar.
             if (_raise && current == WeaponHash.Unarmed) player.Weapons.Select(WeaponHash.Flashlight);
             else if (current != WeaponHash.Unarmed && current != WeaponHash.Flashlight && current != _fitted) { Fit(player, current); _fitted = current; }
             _raise = false;
-            TorchBeam.Draw(player, true);
+            TorchBeam.Draw(player);
         }
 
         private static readonly WeaponComponentHash[] FlashParts =

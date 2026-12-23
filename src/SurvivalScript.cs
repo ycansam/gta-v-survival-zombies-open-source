@@ -19,7 +19,7 @@ namespace UltimoRefugio
         private readonly UltimoRefugio.Vehicles.KeyHold _dogHold = new UltimoRefugio.Vehicles.KeyHold(Controls.DogCall, 1500);
         private readonly GameMenu _menu = new GameMenu();
         private readonly DeathSequence _death = new DeathSequence();
-        private readonly UltimoRefugio.FirstPerson.FirstPersonDirector _feel = new UltimoRefugio.FirstPerson.FirstPersonDirector();
+        private readonly UltimoRefugio.Character.FirstPerson.FirstPersonFeel _feel = new UltimoRefugio.Character.FirstPerson.FirstPersonFeel();
         private Survival _survival;
         private readonly StartupFlow _startup;
         // El menú ya eligió partida: se entra aunque la pantalla siga en negro y sin mando.
@@ -49,7 +49,6 @@ namespace UltimoRefugio
             UltimoRefugio.Ui.UiModal.Register(() => _menu.IsOpen || _survival != null && _survival.ModalOpen);
             Tick += OnTick;
             KeyDown += OnKeyDown;
-            _menu.FirstPerson = _feel.Menu;
             // Recarga en vivo: se guarda dónde está el jugador y no se le cambia el cuerpo,
             // porque al abortar ya no se puede esperar a que cargue un modelo.
             Aborted += (s, e) =>
@@ -136,7 +135,6 @@ namespace UltimoRefugio
                 _entering = false;
                 _survival = new Survival(new SaveFile(SavePath),
                     Path.Combine(BaseDirectory, "UltimoRefugio"));
-                _survival.HandsUsed += _feel.Gesture;
                 _survival.Start(player, _resume, _died ? _deathAt : (GTA.Math.Vector3?)null, _mission);
                 _mission = null;
                 // Unos segundos para reaccionar tras volver.
@@ -167,7 +165,7 @@ namespace UltimoRefugio
                 if (_menu.IsOpen) _menu.Toggle();
                 return;
             }
-            _feel.Update(player, _survival.Vitals);
+            _feel.Update(player);
             // La cruceta navega la mochila: ahí no puede abrir además el menú.
             UltimoRefugio.Ui.SaveIndicator.Draw();
             _menu.RidingOwnCar = _survival.IsOwnCar(player.CurrentVehicle);

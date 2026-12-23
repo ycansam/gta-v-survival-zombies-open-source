@@ -10,15 +10,13 @@ namespace UltimoRefugio.Audio
     internal sealed class Mixer : IDisposable
     {
         private readonly float[][] _bank;
-        private readonly string[] _names;
         private readonly MixingSampleProvider _mix;
         private readonly WaveOutEvent _output;
 
         public Mixer(string folder)
         {
-            var files = Directory.Exists(folder) ? Directory.GetFiles(folder, "*.wav") : new string[0];
-            _names = files.Select(Path.GetFileNameWithoutExtension).ToArray();
-            _bank = files.Select(Load).ToArray();
+            _bank = !Directory.Exists(folder) ? new float[0][]
+                : Directory.GetFiles(folder, "*.wav").Select(Load).ToArray();
             _mix = new MixingSampleProvider(WaveFormat.CreateIeeeFloatWaveFormat(44100, 2)) { ReadFully = true };
             _output = new WaveOutEvent { DesiredLatency = 150 };
             _output.Init(_mix);
@@ -26,9 +24,6 @@ namespace UltimoRefugio.Audio
         }
 
         public int Clips => _bank.Length;
-
-        /// <summary>Posición de la grabación llamada así (sin extensión), o -1.</summary>
-        public int IndexOf(string name) => Array.IndexOf(_names, name);
 
         /// <summary>El volumen se fija antes de sonar para que no empiece a tope.</summary>
         public Voice Play(int clip, float pitch, float left, float right)
