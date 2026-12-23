@@ -142,6 +142,17 @@ namespace UltimoRefugio
         private readonly Diagnostics.DebugZones _zones = new Diagnostics.DebugZones();
         public Diagnostics.DebugMap DebugMap { get; }
         public BagMenu Bag { get; }
+
+        /// <summary>Las manos han hecho algo (usar o recoger).</summary>
+        public event System.Action<UltimoRefugio.FirstPerson.UseKind> HandsUsed;
+
+        /// <summary>Peso y necesidades para la primera persona.</summary>
+        public UltimoRefugio.FirstPerson.Vitals Vitals => new UltimoRefugio.FirstPerson.Vitals
+        {
+            Load = _inventory.Slots.MaxWeight > 0f ? _inventory.Slots.Weight / _inventory.Slots.MaxWeight : 0f,
+            Food = _needs.Food,
+            Water = _needs.Water,
+        };
         /// <summary>Menú de registro: lo que hay en cadáveres, vehículos y cajas.</summary>
         public LootMenu Loot { get; }
         public CorpseMenu Corpse { get; }
@@ -281,7 +292,7 @@ namespace UltimoRefugio
             Corpse = new CorpseMenu(_backpack, _inventory, _pickup.Take, _pickup.CanTakeAll);
             var unequip = new Unequip(_closet, _backpack);
             _containers.UseSafeKey = () => _inventory.Slots.Remove("safe_key", 1);
-            Bag = new BagMenu(_backpack, new ItemActions(_inventory, _needs, _closet, _worldWeapons, _worldItems, _packGear, _oneWeapon) { RevealStash = () => _areaLoot.RevealHidden(), OpenSite = new Interiors.SiteKey(_worldItems).Use },
+            Bag = new BagMenu(_backpack, new ItemActions(_inventory, _needs, _closet, _worldWeapons, _worldItems, _packGear, _oneWeapon) { Used = kind => HandsUsed?.Invoke(kind), RevealStash = () => _areaLoot.RevealHidden(), OpenSite = new Interiors.SiteKey(_worldItems).Use },
                 new ItemOptions(_needs, _packGear, _backpack, unequip), unequip);
             _slots = new ParkingSlots(System.IO.Path.Combine(soundFolder, "plazas.txt"),
                 System.IO.Path.Combine(world, "coches.json"), _forgotten);
@@ -831,7 +842,7 @@ namespace UltimoRefugio
             else if (_madWorkshop.Near(player)) OpenWorkshop();
             else if (_nests.Burn(player)) { }
             else if (_worldWeapons.PickUp(player, _oneWeapon)) { }
-            else if (_worldItems.PickUp(_inventory, _pickup.Take)) { }
+            else if (_worldItems.PickUp(_inventory, _pickup.Take)) HandsUsed?.Invoke(UltimoRefugio.FirstPerson.UseKind.PickUp);
             else if (_scavenging.InReach(player)) _scavenging.Loot(player, Loot, _search, () => Garment(player, 25));
             else if (_searching.Search(player, Corpse, _search, () => Garment(player, 35))) { }
             else if (_enterables.Use(player)) { }

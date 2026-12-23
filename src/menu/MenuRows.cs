@@ -21,6 +21,7 @@ namespace UltimoRefugio.Menus
             new MenuRow { Choice = MenuChoice.Bag, Label = "Abrir la mochila", Description = "Inventario y equipo", Icon = "si_backpack" },
             new MenuRow { Choice = MenuChoice.Journal, Label = "Misiones", Description = "Registro de encargos (tecla M)", Icon = "mi_help" },
             new MenuRow { Choice = MenuChoice.Music, Label = "Música ambiente", Description = "Encender o apagar (tecla K)", Icon = "mi_play" },
+            new MenuRow { Choice = MenuChoice.FirstPerson, Label = "Primera persona", Description = "Cámara, manos y linterna", Icon = "mi_help" },
             new MenuRow { Choice = MenuChoice.PersonalCar, Label = "Hacer mío este vehículo", Description = "El que estás ocupando", Icon = "mi_car" },
             new MenuRow { Choice = MenuChoice.DogToRefuge, Label = "Mandar al perro al refugio", Description = "Necesitas un refugio asignado", Icon = "mi_car" },
             new MenuRow { Choice = MenuChoice.Help, Label = "Ayuda", Description = "Controles y desatascos", Icon = "mi_help" },

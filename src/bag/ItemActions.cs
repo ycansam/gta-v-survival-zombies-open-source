@@ -103,6 +103,9 @@ namespace UltimoRefugio.Bag
             Notification.Show("Abres el estuche y dejas el contenido en el suelo.");
         }
 
+        /// <summary>Se ha consumido o montado algo; la primera persona pone las manos.</summary>
+        public Action<UltimoRefugio.FirstPerson.UseKind> Used;
+
         /// <summary>Marca un escondite en el mapa; lo pone el arranque.</summary>
         public System.Func<bool> RevealStash;
 
@@ -199,7 +202,12 @@ namespace UltimoRefugio.Bag
                     Notification.Show("Ahora no hace falta.");
                     return;
             }
-            if (used) _inventory.Slots.Take(slot, 1);
+            if (!used) return;
+            _inventory.Slots.Take(slot, 1);
+            Used?.Invoke(stack.Def.Category == ItemCategory.Food ? UltimoRefugio.FirstPerson.UseKind.Eat
+                : stack.Def.Category == ItemCategory.Drink ? UltimoRefugio.FirstPerson.UseKind.Drink
+                : stack.Def.Category == ItemCategory.Medicine ? UltimoRefugio.FirstPerson.UseKind.Heal
+                : UltimoRefugio.FirstPerson.UseKind.Tool);
         }
 
         // Un accesorio solo se monta en el arma de la mano si ese arma lo admite.

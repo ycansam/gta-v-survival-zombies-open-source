@@ -5,12 +5,12 @@ using GTA.Native;
 
 namespace UltimoRefugio.Menus
 {
-    internal enum MenuChoice { None, Save, Load, NewGame, Bag, PersonalCar, DogToRefuge, LeaveInterior, SkipObjective, Help, Controls, Back, Journal, Music, ReleaseCar }
+    internal enum MenuChoice { None, Save, Load, NewGame, Bag, PersonalCar, DogToRefuge, LeaveInterior, SkipObjective, Help, Controls, Back, Journal, Music, ReleaseCar, FirstPerson }
 
     /// <summary>Menú de partida (cruceta arriba o H): acciones, confirmaciones y ayuda de controles.</summary>
     internal sealed class GameMenu
     {
-        private enum Screen { Main, More, Confirm, Controls }
+        private enum Screen { Main, More, Confirm, Controls, FirstPerson }
 
         private readonly Panel _nav = new Panel();
         private readonly HoldConfirm _hold = new HoldConfirm();
@@ -20,6 +20,9 @@ namespace UltimoRefugio.Menus
         private MenuRow _pending;
 
         public bool IsOpen { get; private set; }
+
+        /// <summary>Página de opciones de primera persona.</summary>
+        public UltimoRefugio.FirstPerson.FirstPersonMenu FirstPerson { get; set; }
 
         /// <summary>El coche en el que se va ya es el personal.</summary>
         public bool RidingOwnCar { get; set; }
@@ -49,6 +52,9 @@ namespace UltimoRefugio.Menus
             Function.Call(Hash.DISABLE_ALL_CONTROL_ACTIONS, 0);
             switch (_screen)
             {
+                case Screen.FirstPerson:
+                    if (!FirstPerson.Update()) _screen = _page;
+                    return MenuChoice.None;
                 case Screen.Confirm: return UpdateConfirm();
                 case Screen.Controls:
                     GameMenuView.DrawHelp();
@@ -92,6 +98,7 @@ namespace UltimoRefugio.Menus
             if (row.Choice == MenuChoice.Help) Open(Screen.More);
             else if (row.Choice == MenuChoice.Back) Open(Screen.Main);
             else if (row.Choice == MenuChoice.Controls) _screen = Screen.Controls;
+            else if (row.Choice == MenuChoice.FirstPerson) { _screen = Screen.FirstPerson; FirstPerson.Open(); }
             else if (row.ConfirmText != null)
             {
                 _pending = row;
