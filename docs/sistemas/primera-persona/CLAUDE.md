@@ -2,6 +2,7 @@
 
 La cámara es la nativa de GTA (vista 4): cuerpo, ropa, apuntado, recargas y colisiones son del juego. El mod le suma capas; fuera de primera persona lo deja todo como estaba. Una cámara propia anclada a la cabeza se descartó: hay informes de que rompe el movimiento y el apuntado.
 
+- [auditoria/CLAUDE.md](auditoria/CLAUDE.md) — alcance real del goal, conflictos y lo no cumplido.
 - [viabilidad/CLAUDE.md](viabilidad/CLAUDE.md) — qué está completo, con alternativa o imposible.
 - [pruebas/CLAUDE.md](pruebas/CLAUDE.md) — pruebas en juego pendientes.
 
