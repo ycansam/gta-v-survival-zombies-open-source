@@ -37,7 +37,7 @@ namespace UltimoRefugio.Vehicles
             _graceUntil = Game.GameTime + 15000;
         }
 
-        /// <summary>Hay un coche asignado que sigue existiendo (registrado o vivo y no destruido): no se ofrece asignar otro.</summary>
+        /// <summary>Hay un coche asignado que sigue existiendo (registrado o vivo y no destruido).</summary>
         public bool HasValid
         {
             get
@@ -61,6 +61,22 @@ namespace UltimoRefugio.Vehicles
             Id = null;
         }
 
+        /// <summary>Si este vehículo es el personal.</summary>
+        public bool IsMine(Vehicle vehicle) => vehicle != null && vehicle.Exists()
+            && (_pending != null && _pending.Handle == vehicle.Handle || Id != null && _parked.IdOf(vehicle) == Id);
+
+        /// <summary>Quita la asignación: el coche se queda donde está como un coche movido más, con sus mejoras guardadas.</summary>
+        public void Release()
+        {
+            if (Id == null && _pending == null) return;
+            UltimoRefugio.Diagnostics.StuckLog.Trace($"coche personal: quitado {Id}");
+            Id = null;
+            _pending = null;
+            _graceUntil = 0;
+            Clear();
+            Notification.Show("Este vehículo ya no es tuyo.");
+        }
+
         /// <summary>Marca el vehículo en el que va el jugador, sustituyendo al anterior.</summary>
         public void Claim(Ped player)
         {
@@ -70,7 +86,6 @@ namespace UltimoRefugio.Vehicles
                 Notification.Show("Tienes que ir subido a un vehículo.");
                 return;
             }
-            if (HasValid && _parked.IdOf(vehicle) != Id) { Notification.Show("Ya tienes un vehículo asignado."); return; }
             Claim(vehicle);
         }
 
@@ -88,6 +103,9 @@ namespace UltimoRefugio.Vehicles
             // Los de escenario o sin registrar se apuntan en ParkedCars para que se recuerden y reaparezcan donde queden.
             string id = _parked.IdOf(vehicle);
             if (id == null && _parked.Adopt(vehicle)) id = _parked.IdOf(vehicle);
+            // Un coche de plaza ya tiene id pero no registro: sin él se perdería al cargar.
+            else _parked.Keep(vehicle);
+            UltimoRefugio.Diagnostics.StuckLog.Trace($"coche personal: {Id ?? "ninguno"} -> {id ?? "pendiente"}");
             if (Id != null && Id != id) Notification.Show("Sueltas tu vehículo anterior: ya no es tuyo.");
             if (id == null) _pending = vehicle;
             else { Id = id; _pending = null; }

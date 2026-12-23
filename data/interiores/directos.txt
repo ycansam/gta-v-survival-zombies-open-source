@@ -15,3 +15,5 @@ ammu_latigo
 ammu_morningwood
 ammu_sandy
 ammu_paleto
+poli_missionrow
+hosp_pillbox

@@ -10,7 +10,7 @@ using UltimoRefugio.Spawning;
 namespace UltimoRefugio.Convoys
 {
     /// <summary>Un transporte en su ruta; sin cuerpo es solo un punto que avanza por la carretera.</summary>
-    internal sealed class Convoy
+    internal sealed partial class Convoy
     {
         private const float Lead = 120f;
 
@@ -36,7 +36,7 @@ namespace UltimoRefugio.Convoys
         public string Tag => Name.Substring(0, 6);
 
         /// <summary>Identifica a este transporte entre los demás.</summary>
-        public string Name { get; } = System.Guid.NewGuid().ToString("N");
+        public string Name { get; private set; } = System.Guid.NewGuid().ToString("N");
 
         public enum Phase { None, Unloading, Loading }
         public enum Change { None, Unloaded, Left }

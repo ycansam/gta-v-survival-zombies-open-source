@@ -26,7 +26,7 @@ namespace UltimoRefugio.Infected
         public void React(Ped victim, Ped attacker, int damage)
         {
             bool isPlayer = victim == Game.Player.Character;
-            if (isPlayer) Feel(victim, damage);
+            if (isPlayer) Feel(damage);
             if (victim.IsInVehicle() || victim.IsRagdoll || isPlayer && Game.GameTime < _nextGesture) return;
             if (isPlayer) _nextGesture = Game.GameTime + RestMs;
             // Un golpe fuerte desequilibra todo el cuerpo; el resto sacude el tronco sin frenar.
@@ -34,11 +34,8 @@ namespace UltimoRefugio.Infected
             else Play(victim, Flinches, Light[Spawn.Next(0, Light.Length)], 600, 48);
         }
 
-        private void Feel(Ped player, int damage)
-        {
+        private static void Feel(int damage) =>
             Function.Call(Hash.SET_CONTROL_SHAKE, 0, damage >= HeavyDamage ? 400 : 180, 200);
-            Function.Call(Hash.PLAY_PAIN, player, 6, 0f, 0);
-        }
 
         private static string Side(Ped victim, Vector3 from)
         {

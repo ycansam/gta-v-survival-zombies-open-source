@@ -115,7 +115,7 @@ namespace UltimoRefugio.Vehicles
             if (!model.IsValid || !model.Request(800)) return;
             var car = World.CreateVehicle(model, at + new Vector3(0f, 0f, 0.5f), heading);
             model.MarkAsNoLongerNeeded();
-            if (car == null) return;
+            if (car == null || !car.Exists()) return;
             // Persistente para que ParkedCars no lo barra como coche suelto; se borra al irse el jugador.
             car.IsPersistent = true;
             car.IsEngineRunning = false;

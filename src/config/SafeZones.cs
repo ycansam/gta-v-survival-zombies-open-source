@@ -11,8 +11,13 @@ namespace UltimoRefugio.Config
         /// <summary>El refugio propio, si se ha fijado uno.</summary>
         public static Vector3? Home { get; set; }
 
+        /// <summary>Donde está el jugador mientras dura una cinemática.</summary>
+        public static Vector3? Scene { get; set; }
+
         public static bool Contains(Vector3 point, float margin = 0f) =>
-            Home is Vector3 home && home.DistanceTo2D(point) < SurvivalSettings.RefugeRadius + margin
+            Scene is Vector3 scene && scene.DistanceTo2D(point) < 45f + margin
+            || Home is Vector3 home && home.DistanceTo2D(point) < SurvivalSettings.RefugeRadius + margin
+            || CampaignZones.All.Any(z => z.Center.DistanceTo2D(point) < z.Radius + margin)
             || StrongholdSettings.All.Any(s => !s.Army && s.Center.DistanceTo2D(point) < StrongholdSettings.Radius * 1.3f + margin)
             || OutpostSettings.All.Any(o => o.Position.DistanceTo2D(point) < Radius(o) + margin
                 // Las bases tienen al lado su campamento de refugiados.
@@ -24,7 +29,8 @@ namespace UltimoRefugio.Config
         public static Vector3? CenterOf(Vector3 point)
         {
             var centers = StrongholdSettings.All.Where(s => !s.Army).Select(s => s.Center)
-                .Concat(OutpostSettings.All.Select(o => o.Position));
+                .Concat(OutpostSettings.All.Select(o => o.Position))
+                .Concat(CampaignZones.All.Select(z => z.Center));
             if (Home is Vector3 home) centers = centers.Concat(new[] { home });
             return Contains(point)
                 ? centers.OrderBy(c => c.DistanceTo2D(point)).Cast<Vector3?>().FirstOrDefault() : null;

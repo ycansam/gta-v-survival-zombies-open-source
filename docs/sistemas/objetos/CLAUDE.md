@@ -1,10 +1,9 @@
 # Objetos, loot y armas
 
-- Modelo (`src/items/`): `ItemDef` (id, categoría, rareza, peso, apilado, valor de trueque), `ItemStack` (cantidad, carga, accesorios), catálogo en `ItemCatalog.cs`. Rarezas gris, verde, azul, morado, dorado (`Rarity.cs`).
+- Modelo (`src/items/`): `ItemDef` (id, categoría, rareza, peso, apilado, valor de trueque), `ItemStack` (cantidad, carga, accesorios), catálogo en `ItemCatalog.cs`. Rarezas, estado, tablas y ajustes: [botin](../botin/CLAUDE.md).
 - Inventario del jugador: rejilla con peso máximo (`SlotInventory`, `Resources/Inventory.cs`); base 12 huecos y 20 kg. Mochilas equipables suman huecos y kilos (`bag/BackpackGear.cs`: pequeña, de senderismo, táctica).
-- Loot: perfiles por tipo de lugar o vehículo (`LootProfile.cs`) y sorteo con calidad (`LootRoller.cs`); la calidad sube la parte de objetos raros.
 - Objetos en el suelo (`WorldItems.cs`): datos siempre, prop solo a menos de 70 m; recoger con E; máximo 150, el más antiguo se olvida.
-- Fuentes: cajas de zona (`Scavenging`), vehículos (maletero e interior, `vehicles/storage/`, por clase), cadáveres (`DeathDrops` calcula al verlos muertos qué llevan y lo guarda en el cuerpo, sin soltar nada al suelo: infectados y civiles objetos corrientes y ropa, soldados armas casi siempre descargadas, munición y accesorios; nunca dinero; `Searching` lo abre en `CorpseMenu` junto a sus armas de `Arsenal`; lo no cogido se queda en el cuerpo), y botín por proximidad en celdas de 50 m (`AreaLoot`, semilla de la partida, celda apuntada).
+- Fuentes: cajas de zona (`Scavenging`), muebles ([contenedores](../botin/contenedores/CLAUDE.md)), vehículos (`vehicles/storage/`), cadáveres (`DeathDrops` calcula al verlos muertos qué llevan y lo guarda en el cuerpo, sin soltar nada al suelo: infectados y civiles objetos corrientes y ropa, soldados armas casi siempre descargadas, munición y accesorios; nunca dinero; `Searching` lo abre en `CorpseMenu` junto a sus armas de `Arsenal`; lo no cogido se queda en el cuerpo), y botín por proximidad en celdas de 50 m (`AreaLoot`, semilla de la partida, celda apuntada).
 - Una sola arma de fuego (`weapons/OneWeapon.cs`): al conseguir otra, la anterior se tira con su munición y accesorios (`WorldWeapons.cs`). Cuerpo a cuerpo y arrojadizas no cuentan.
 - Accesorios (`weapons/Attachments.cs`): objetos que se montan en el arma de la mano solo si el juego la admite; se quitan desde la mochila.
 - Silenciador: el arma silenciada no suena (0 m) ni delata al tirador; ver [deteccion](../deteccion/CLAUDE.md).

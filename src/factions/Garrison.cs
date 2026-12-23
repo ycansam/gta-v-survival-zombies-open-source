@@ -4,6 +4,7 @@ using GTA;
 using GTA.Math;
 using GTA.Native;
 using UltimoRefugio.Config;
+using UltimoRefugio.Saves.Roster;
 using UltimoRefugio.Spawning;
 using UltimoRefugio.Survivors;
 
@@ -21,6 +22,42 @@ namespace UltimoRefugio.Rivals
         private readonly List<Ped> _people = new List<Ped>();
 
         public Garrison(StrongholdSettings.Stronghold home) => _home = home;
+
+        // Dónde estaba cada uno al guardar o al alejarse; la armadura distingue al guardia del vecino.
+        private List<ActorRecord> _saved = new List<ActorRecord>();
+
+        public GroupRecord Capture()
+        {
+            var record = new GroupRecord(Name);
+            if (_people.Count == 0) record.Actors.AddRange(_saved);
+            else record.Actors.AddRange(_people.Where(p => p.Exists() && !p.IsDead).Select(p =>
+            {
+                var actor = Actors.Capture(p);
+                actor.Group = actor.Armor > 0 ? 1 : 0;
+                return actor;
+            }));
+            return record;
+        }
+
+        public void Restore(List<ActorRecord> saved) => _saved = saved;
+
+        private void PutBack(RelationshipGroup group)
+        {
+            foreach (var actor in _saved)
+            {
+                var point = Actors.At(actor) - new Vector3(0f, 0f, 1f);
+                var ped = Recruit(point, group, actor.Group == 1);
+                if (ped == null) continue;
+                Actors.Restore(ped, actor);
+                ped.Heading = actor.Heading;
+                _people.Add(ped);
+                if (actor.Group == 1) Stationed.Hold(ped);
+                else Function.Call(Hash.TASK_WANDER_IN_AREA, ped, _home.Center.X, _home.Center.Y, point.Z,
+                    StrongholdSettings.Radius * 0.75f, 2f, 4f);
+            }
+            Diagnostics.StuckLog.Trace($"bandos: {Name} repuesto con {_people.Count}/{_saved.Count}");
+            if (_people.Count > 0) _saved = new List<ActorRecord>();
+        }
 
         public Vector3 Center => _home.Center;
         public string Name => _home.Name;
@@ -69,12 +106,14 @@ namespace UltimoRefugio.Rivals
         public void Dismiss()
         {
             Losses = System.Math.Min(Fallen, StrongholdSettings.Guards + StrongholdSettings.Residents);
+            _saved = Capture().Actors;
             foreach (var ped in People) ped.Delete();
             _people.Clear();
         }
 
         private void Populate(RelationshipGroup group)
         {
+            if (_saved.Count > 0) { PutBack(group); return; }
             int total = StrongholdSettings.Guards + StrongholdSettings.Residents - Losses;
             for (int i = 0; i < total; i++)
             {

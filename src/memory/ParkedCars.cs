@@ -17,6 +17,7 @@ namespace UltimoRefugio.Memory
     {
         private const float Show = 260f, Forget = 320f, Loose = 35f, Watch = 30f, Moved = 1.5f;
         private const int SpawnsPerUpdate = 20, MaxRecords = 400;
+        private const float SyncReach = 150f;
 
         private readonly Dictionary<string, CarRecord> _records = new Dictionary<string, CarRecord>();
         private readonly Dictionary<string, Vehicle> _live = new Dictionary<string, Vehicle>();
@@ -46,6 +47,9 @@ namespace UltimoRefugio.Memory
         /// <summary>Id del coche personal, que nunca se descarta del registro.</summary>
         public Func<string> Pinned { get; set; }
 
+        /// <summary>Ids con mejoras pagadas: tampoco se descartan.</summary>
+        public Func<string, bool> Upgraded { get; set; }
+
         public string SaveLine => "cars=" + string.Join(",", _records.Values.Select(r => r.Serialize()));
 
         /// <summary>Coche en el que se va, para volver a reconocerlo al cargar.</summary>
@@ -57,7 +61,25 @@ namespace UltimoRefugio.Memory
             if (!_slots.Loaded) GTA.UI.Notification.Show("Falta el archivo de plazas: no habrá coches aparcados.");
             foreach (var record in used.Select(CarRecord.Parse).Where(r => r != null)) _records[record.Id] = record;
             var ride = Game.Player.Character.CurrentVehicle;
-            if (ride != null && !string.IsNullOrEmpty(current) && _records.ContainsKey(current)) _live[current] = ride;
+            if (ride != null && !string.IsNullOrEmpty(current) && _records.ContainsKey(current))
+            {
+                _live[current] = ride;
+                ride.IsPersistent = true;
+                Condition(current, ride);
+            }
+        }
+
+        public int Count => _records.Count;
+
+        /// <summary>Al guardar: anota dónde está ahora cada coche vivo, aunque el jugador se haya alejado de él.</summary>
+        public void Sync(Ped player)
+        {
+            Track(player);
+            foreach (var pair in _live.Where(p => p.Value.Exists() && p.Value != player.CurrentVehicle && !p.Value.IsPositionFrozen
+                         && p.Value.Position.DistanceTo(player.Position) < SyncReach).ToList())
+                if (_records.ContainsKey(pair.Key)
+                    || _rest.TryGetValue(pair.Key, out var at) && pair.Value.Position.DistanceTo2D(at) > Moved)
+                    Remember(pair.Key, pair.Value);
         }
 
         public void Update(Ped player)
@@ -159,7 +181,7 @@ namespace UltimoRefugio.Memory
                 string pinned = Pinned?.Invoke();
                 var ride = Game.Player.Character.CurrentVehicle;
                 string riding = ride == null ? null : IdOf(ride);
-                string old = _records.Keys.Where(k => k != keep && k != pinned && k != riding)
+                string old = _records.Keys.Where(k => k != keep && k != pinned && k != riding && Upgraded?.Invoke(k) != true)
                     .OrderBy(k => _touched.TryGetValue(k, out int t) ? t : 0).FirstOrDefault();
                 if (old == null) return;
                 Diagnostics.StuckLog.Trace($"coches movidos: tope de {MaxRecords}, se olvida {old}");
@@ -221,7 +243,9 @@ namespace UltimoRefugio.Memory
                 .Select(s => (Id: s.id, Model: Function.Call<int>(Hash.GET_HASH_KEY, s.modelo),
                     Position: new Vector3(s.x, s.y, s.z), Heading: s.rumbo));
             var wanted = saved.Concat(parked)
-                .Where(c => !_live.ContainsKey(c.Id) && c.Position.DistanceTo(player.Position) > 6f)
+                .Where(c => !_live.ContainsKey(c.Id) && c.Position.DistanceTo(player.Position)
+                    // En negro (al cargar) lo recordado vuelve aunque esté al lado: si no, tu coche faltaría.
+                    > (GTA.UI.Screen.IsFadedOut && _records.ContainsKey(c.Id) ? 1.5f : 6f))
                 .OrderBy(c => _records.ContainsKey(c.Id) ? 0 : 1).ThenBy(c => c.Position.DistanceTo2D(focus))
                 .Take(SpawnsPerUpdate * 3).ToList();
             int spawned = 0;
@@ -231,7 +255,10 @@ namespace UltimoRefugio.Memory
                 // Sin sitio en el juego, lo lejano cede el suyo a lo cercano.
                 // Lo movido por el jugador no espera: si no hay hueco, se reintenta en la siguiente pasada.
                 // Antes que cualquier coche de plaza o movido, se descartan los de escenario.
-                if (!Pools.VehicleRoom && !Scenario.ScenicCars.Shed(player.Position) && !Evict(player, car.Position.DistanceTo2D(focus), _records.ContainsKey(car.Id))) return;
+                // Lo del jugador puede usar el hueco que el decorado deja libre.
+                bool mine = _records.ContainsKey(car.Id);
+                if (!Pools.SceneryVehicleRoom && !(mine && Pools.VehicleRoom) && !Scenario.ScenicCars.Shed(player.Position)
+                    && !Evict(player, car.Position.DistanceTo2D(focus), mine)) return;
                 if (TryPark(car.Id, car.Model, car.Position, car.Heading)) spawned++;
             }
         }
@@ -267,12 +294,13 @@ namespace UltimoRefugio.Memory
                     }
             var model = new Model(hash);
             // Barcos, aviones y remolques que el juego pone en algunas plazas se omiten.
-            if (!model.IsValid || !(model.IsCar || model.IsBike || model.IsQuadBike)) return false;
+            // Lo que el jugador usó (también barcos o helicópteros) vuelve sea lo que sea.
+            if (!model.IsValid || !(_records.ContainsKey(id) ? model.IsVehicle : model.IsCar || model.IsBike || model.IsQuadBike)) return false;
             if (Spawn.InFace(at) || Avoid != null && Avoid(at) || Function.Call<bool>(Hash.IS_ANY_VEHICLE_NEAR_POINT, at.X, at.Y, at.Z, 1.5f)
                 || !model.Request(500)) return false;
             var vehicle = World.CreateVehicle(model, at, heading);
             model.MarkAsNoLongerNeeded();
-            if (vehicle == null) return false;
+            if (vehicle == null || !vehicle.Exists()) return false;
             vehicle.IsPersistent = true;
             // A lo lejos no hay suelo cargado: espera quieto en su plaza.
             if (at.DistanceTo(Game.Player.Character.Position) > Loose)
@@ -285,6 +313,7 @@ namespace UltimoRefugio.Memory
             _rest[id] = vehicle.Position;
             Pools.AddVehicle();
             Condition(id, vehicle);
+            if (_records.ContainsKey(id)) Diagnostics.StuckLog.Trace($"coche repuesto {id} en ({at.X:0},{at.Y:0},{at.Z:0})");
             return true;
         }
 

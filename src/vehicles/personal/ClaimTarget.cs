@@ -12,20 +12,18 @@ namespace UltimoRefugio.Vehicles
 
         private readonly System.Func<string> _personalId;
         private readonly Memory.ParkedCars _parked;
-        private readonly System.Func<bool> _hasCar;
         private Vehicle _found;
         private int _next;
 
-        public ClaimTarget(Memory.ParkedCars parked, System.Func<string> personalId, System.Func<bool> hasCar = null)
+        public ClaimTarget(Memory.ParkedCars parked, System.Func<string> personalId)
         {
-            _hasCar = hasCar;
             _parked = parked;
             _personalId = personalId;
         }
 
         public Vehicle Find(Ped player)
         {
-            if (player.IsInVehicle() || player.IsDead || _hasCar != null && _hasCar()) return _found = null;
+            if (player.IsInVehicle() || player.IsDead) return _found = null;
             if (Game.GameTime >= _next)
             {
                 _next = Game.GameTime + ScanMs;

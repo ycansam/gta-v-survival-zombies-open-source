@@ -1,3 +1,5 @@
+using System;
+using System.Linq;
 using GTA;
 using GTA.Native;
 using UltimoRefugio.Items;
@@ -9,6 +11,8 @@ namespace UltimoRefugio.Weapons
     {
         public static string Name(uint hash)
         {
+            var known = WeaponCatalog.ByHash(hash);
+            if (known != null) return known.Name;
             var label = Weapon.GetDisplayNameFromHash((WeaponHash)hash);
             var name = string.IsNullOrEmpty(label) ? null : Game.GetLocalizedString(label);
             return string.IsNullOrEmpty(name) ? ((WeaponHash)hash).ToString() : name;
@@ -23,10 +27,13 @@ namespace UltimoRefugio.Weapons
             return group;
         }
 
-        private const uint MeleeGroup = 3566412244, FlashlightHash = 2343591895;
+        private const uint MeleeGroup = WeaponSlots.MeleeGroup;
 
-        /// <summary>Arma cuerpo a cuerpo que ocupa la casilla de melé. La linterna (herramienta del mod) y los puños no cuentan.</summary>
-        public static bool IsMelee(uint hash) => hash != FlashlightHash && Group(hash) == MeleeGroup;
+        /// <summary>Todas las armas que puede llevar el jugador: las del juego más las del catálogo.</summary>
+        public static readonly uint[] Known = Enum.GetValues(typeof(WeaponHash)).Cast<WeaponHash>().Select(w => (uint)w)
+            .Concat(WeaponCatalog.Items.Select(d => d.Weapon)).Distinct().ToArray();
+
+        public static WeaponSlot SlotOf(uint hash) => WeaponSlots.Of(hash, Group(hash));
 
         /// <summary>Nombre del PNG del icono del arma según su clase.</summary>
         public static string IconOf(uint hash)
@@ -45,26 +52,10 @@ namespace UltimoRefugio.Weapons
             }
         }
 
-        /// <summary>Arma principal: de fuego. Cuerpo a cuerpo, arrojadizas y puños no cuentan.</summary>
-        public static bool IsPrimary(uint hash)
-        {
-            switch (Group(hash))
-            {
-                case 416676503: // pistola
-                case 3337201093: // subfusil
-                case 970310034: // fusil
-                case 1159398588: // ametralladora
-                case 860033945: // escopeta
-                case 3082541095: // francotirador
-                case 2725924767: // pesada
-                case 690389602: // táser
-                    return true;
-                default: return false;
-            }
-        }
-
         public static Rarity RarityOf(uint hash)
         {
+            var known = WeaponCatalog.ByHash(hash);
+            if (known != null) return known.Rarity;
             switch (Group(hash))
             {
                 case 416676503: return Rarity.Common;

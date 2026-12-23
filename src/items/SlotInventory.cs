@@ -41,7 +41,7 @@ namespace UltimoRefugio.Items
             {
                 if (_slots[i] != null) continue;
                 int moved = Math.Min(left, stack.Def.MaxStack);
-                _slots[i] = Clone(stack, moved);
+                _slots[i] = stack.With(moved);
                 left -= moved;
             }
             return true;
@@ -53,7 +53,7 @@ namespace UltimoRefugio.Items
             var slot = _slots[index];
             if (slot == null || count <= 0) return null;
             int taken = Math.Min(count, slot.Count);
-            var result = Clone(slot, taken);
+            var result = slot.With(taken);
             slot.Count -= taken;
             if (slot.Count == 0) _slots[index] = null;
             return result;
@@ -67,6 +67,16 @@ namespace UltimoRefugio.Items
             for (int i = 0; i < _slots.Length && count > 0; i++)
                 if (_slots[i] != null && _slots[i].Def.Id == id) count -= Take(i, count).Count;
             return true;
+        }
+
+        /// <summary>Saca una unidad del tipo, la mejor conservada; nulo si ninguna llega al mínimo.</summary>
+        public ItemStack TakeBest(string id, int minCondition)
+        {
+            int best = -1;
+            for (int i = 0; i < _slots.Length; i++)
+                if (_slots[i] != null && _slots[i].Def.Id == id && _slots[i].Condition >= minCondition
+                    && (best < 0 || _slots[i].Condition > _slots[best].Condition)) best = i;
+            return best < 0 ? null : Take(best, 1);
         }
 
         /// <summary>Parte un hueco: la mitad (redondeada hacia abajo) va a un hueco vacío. Falso si no se puede.</summary>
@@ -124,8 +134,5 @@ namespace UltimoRefugio.Items
             TryAdd(stack);
             MaxWeight = saved;
         }
-
-        private static ItemStack Clone(ItemStack source, int count) =>
-            new ItemStack(source.Def, count) { Charge = source.Charge, Attachments = source.Attachments };
     }
 }

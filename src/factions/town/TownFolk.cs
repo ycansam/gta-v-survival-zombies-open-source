@@ -4,6 +4,7 @@ using GTA;
 using GTA.Math;
 using GTA.Native;
 using UltimoRefugio.Camps;
+using UltimoRefugio.Saves.Roster;
 using UltimoRefugio.Spawning;
 using UltimoRefugio.Survivors;
 
@@ -76,8 +77,11 @@ namespace UltimoRefugio.Rivals.Settlement
                 for (int i = 0; i < life.Neighbours; i++)
                 {
                     if (!Placement.Near(district.Center, Spawn.Around(district.Center, 2f, 5f), out var spot)) continue;
+                    string id = $"t:{district.Center.X:0}:{district.Center.Y:0}:{i}";
+                    if (Fallen.Has(id)) continue;
                     Arrive(CampPeople.Settler(), spot, false, ped =>
                     {
+                        Fallen.Watch(ped, id);
                         Arsenal.Settler(ped);
                         district.Life.Add(ped);
                     });
@@ -108,6 +112,13 @@ namespace UltimoRefugio.Rivals.Settlement
         {
             var spot = Ground(lot.Local(post.X, post.Y));
             float facing = _frame.Heading(lot.Heading + post.Heading);
+            string id = $"t:{spot.X:0}:{spot.Y:0}:{(int)post.Role}";
+            if (Fallen.Has(id))
+            {
+                if (post.Role != Role.Leader && post.Role != Role.Escort && post.Stall is Stall empty)
+                    _stalls.Add((empty, Ground(lot.Local(post.FrontX, post.FrontY))));
+                return;
+            }
             if (post.Role == Role.Leader)
                 Arrive(_leader.Model, spot, true, ped =>
                 {
@@ -117,6 +128,7 @@ namespace UltimoRefugio.Rivals.Settlement
             else if (post.Role == Role.Escort)
                 Arrive(post.Model, spot, true, ped =>
                 {
+                    Fallen.Watch(ped, id);
                     _attendants.Add(ped, spot, post.Activity, facing, default(Bed), false);
                     Arsenal.Give(ped, _army ? WeaponHash.CarbineRifle : WeaponHash.PumpShotgun, 300, true);
                     ped.Armor = 100;
@@ -125,7 +137,11 @@ namespace UltimoRefugio.Rivals.Settlement
             else
             {
                 var bed = MakeBed(Bedding.Cot, Ground(lot.Local(post.BedX ?? post.X, post.BedY ?? post.Y - 1.6f)), facing);
-                Arrive(post.Model, spot, false, ped => _attendants.Add(ped, spot, post.Activity, facing, bed));
+                Arrive(post.Model, spot, false, ped =>
+                {
+                    Fallen.Watch(ped, id);
+                    _attendants.Add(ped, spot, post.Activity, facing, bed);
+                });
                 if (post.Stall is Stall stall) _stalls.Add((stall, Ground(lot.Local(post.FrontX, post.FrontY))));
             }
         }

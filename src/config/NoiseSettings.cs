@@ -4,6 +4,8 @@ namespace UltimoRefugio.Config
     internal static class NoiseSettings
     {
         public const float Silenced = 0f, Pistol = 156f, Smg = 192f, Shotgun = 228f, Rifle = 276f, Sniper = 360f, Explosion = 384f;
+        /// <summary>Factor sobre el ruido de los disparos del jugador (-45 %); silenciador y lluvia multiplican encima.</summary>
+        public const float PlayerShotScale = 0.44f;
         /// <summary>Factor sobre el ruido del motor del coche del jugador (-24 %).</summary>
         public const float VehicleEngineNoiseScale = 0.76f;
         public const float Scream = 48f, Horn = 72f, Crash = 54f, Gunfire = 120f, Siege = 228f;

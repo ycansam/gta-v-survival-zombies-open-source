@@ -3,8 +3,8 @@
 Todo a pie junto a un vehículo sin conductor (el más cercano, a menos de 6 m). Código en `src/vehicles/` (`CarWork.cs` es la fachada).
 
 ## Zonas (`workshop/VehicleZones.cs`)
-- Se miden con las dimensiones del modelo y los huesos `engine`, `boot`, `door_dside_f`, `door_pside_f` (leídos una vez por vehículo, en coordenadas locales).
-- Motor: el extremo del hueso `engine` (a 1,8 m del punto delante del capó; motos a 1,5 m). Maletero: el extremo contrario (en motos, alforjas). Interior: junto a una puerta delantera, en el tramo central. Si motor y maletero coinciden, manda el motor si está por debajo de 900.
+- Se miden con las dimensiones del modelo y los huesos `engine`, `boot`, `door_dside_f`, `door_pside_f`, `door_dside_r`, `door_pside_r` (leídos una vez por vehículo, en coordenadas locales).
+- Motor: el extremo del hueso `engine` (a 1,8 m del punto delante del capó; motos a 1,5 m). Maletero: el extremo contrario (en motos, alforjas). Puerta delantera del conductor: asientos; la del acompañante: guantera; puertas traseras: asientos de atrás. Si motor y maletero coinciden, manda el motor si está por debajo de 900.
 - Avisos con `WorldPrompt` sobre `boot` y la puerta; en la zona del motor lo da el panel.
 
 ## Reparar el motor (`workshop/`)
@@ -16,7 +16,9 @@ Todo a pie junto a un vehículo sin conductor (el más cercano, a menos de 6 m).
 - No se usa `Vehicle.Repair()`: la carrocería no se arregla.
 
 ## Maleteros e interiores (`storage/`)
-- Huecos y kilos por clase en `VehicleClassSpace` (interior fijo: 4 huecos, 10 kg; motos sin interior).
+- Huecos y kilos por clase en `VehicleClassSpace` (asientos 4/10 kg, guantera 3/3 kg, motor 3/25 kg; motos solo alforjas).
+- `VehicleLoot`: 30 % vacío, 25 % rebuscado. Piezas del motor: coche averiado ajeno, con caja de herramientas y sin piezas para repararlo.
+- `StashBook` (sin motor de juego) lleva los contenedores; un coche que se mueve conserva su contenido.
 - Contenido determinista: semilla de la partida + clave del coche (`StorageKey`: id de `ParkedCars`, o `m{modelo}_{x}_{y}`). Solo se guardan los contenedores cambiados (tope 300; el del coche personal nunca se descarta).
 - `StorageMenu`: coche a la izquierda y mochila a la derecha; Aceptar pasa el montón, X una unidad, Y todo, LB ordena, B cierra.
 
@@ -24,7 +26,7 @@ Todo a pie junto a un vehículo sin conductor (el más cercano, a menos de 6 m).
 - Una fila del menú de ayuda («Hacer mío este vehículo») lo asigna estando subido; solo uno. Icono azul fijo en el mapa; el coche vuelve a aparecer a menos de 260 m (`ParkedCars`).
 
 ## Guardado
-- `stash:{coche}:{T|C}={huecos};{kg};{montones}` por contenedor cambiado y `mycar={id}`. Las partidas antiguas no los tienen y cargan igual; cambiar de mundo los borra.
+- `stash:{coche}:{T|C|G|R|M}={huecos};{kg};{montones}` por contenedor cambiado y `mycar={id}`. Las partidas antiguas no los tienen y cargan igual; cambiar de mundo los borra.
 
 ## Coches de escenario (`outbreak/ScenicCars.cs`)
 - Sustituyen a las carcasas estáticas (`prop_rub_carwreck_*`, `buswreck`, `trukwreck`), que salían negras. Son coches reales: sin conductor, motor apagado, sucios y rotos (`Wreck.Break`), pintura apagada, dinámicos y lootables como cualquiera.

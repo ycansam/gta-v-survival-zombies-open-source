@@ -119,8 +119,25 @@ namespace UltimoRefugio.Convoys
                 soldier.Weapons.Give(_main[soldier.Handle], 9999, true, true);
             }
             Diagnostics.StuckLog.Add(position, $"escolta {ConvoySettings.Escort}: torreta en asiento {turret}, {Function.Call<int>(Hash.GET_VEHICLE_MAX_NUMBER_OF_PASSENGERS, _car) + 1} plazas, {Soldiers.Count()} soldados");
+            _size = Soldiers.Count();
             Follow(truck);
             return true;
+        }
+
+        private int _size;
+
+        /// <summary>Militares de la dotación que ya no están.</summary>
+        public int Lost => _car != null && _car.Exists() ? System.Math.Max(0, _size - Soldiers.Count()) : 0;
+
+        /// <summary>Quita tantos pasajeros como bajas llevaba al guardar.</summary>
+        public void Thin(int count)
+        {
+            foreach (var rider in Enumerable.Reverse(_riders).Take(count).ToList())
+            {
+                Members.Remove(rider.Handle);
+                rider.Delete();
+                _riders.Remove(rider);
+            }
         }
 
         private int _fixedAt, _driveAt, _respawnAt;

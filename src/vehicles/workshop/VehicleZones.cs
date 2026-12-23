@@ -19,6 +19,7 @@ namespace UltimoRefugio.Vehicles
         {
             public float HalfLength, HalfWidth, Sign = 1f;
             public Vector3 Engine, Boot, DriverDoor, PassengerDoor;
+            public Vector3? RearDriver, RearPassenger;
         }
 
         private readonly Dictionary<int, Shape> _shapes = new Dictionary<int, Shape>();
@@ -41,11 +42,20 @@ namespace UltimoRefugio.Vehicles
             if (engine && trunk) { if (vehicle.EngineHealth < GoodEngine) trunk = false; else engine = false; }
             if (engine) return (VehicleZone.Engine, vehicle.GetOffsetPosition(shape.Engine));
             if (trunk) return (VehicleZone.Trunk, vehicle.GetOffsetPosition(shape.Boot) + new Vector3(0f, 0f, 0.4f));
-            if (bike || Math.Abs(local.Y) >= shape.HalfLength * 0.5f || Math.Abs(local.X) < shape.HalfWidth * 0.5f)
+            if (bike || Math.Abs(local.Y) >= shape.HalfLength * 0.6f || Math.Abs(local.X) < shape.HalfWidth * 0.5f)
                 return (VehicleZone.None, Vector3.Zero);
-            var door = local.X < 0f ? shape.DriverDoor : shape.PassengerDoor;
+            bool driver = local.X < 0f;
+            var door = driver ? shape.DriverDoor : shape.PassengerDoor;
+            var rear = driver ? shape.RearDriver : shape.RearPassenger;
+            // Puerta delantera del conductor: asientos; la del acompañante: guantera; la trasera, si la hay: asientos de atrás.
+            var zone = driver ? VehicleZone.Cabin : VehicleZone.Glovebox;
+            if (rear.HasValue && vehicle.GetOffsetPosition(rear.Value).DistanceTo2D(player) < vehicle.GetOffsetPosition(door).DistanceTo2D(player))
+            {
+                door = rear.Value;
+                zone = VehicleZone.RearSeats;
+            }
             return Near(vehicle, door, player, CabinReach)
-                ? (VehicleZone.Cabin, vehicle.GetOffsetPosition(door) + new Vector3(0f, 0f, 0.3f))
+                ? (zone, vehicle.GetOffsetPosition(door) + new Vector3(0f, 0f, 0.3f))
                 : (VehicleZone.None, Vector3.Zero);
         }
 
@@ -75,6 +85,8 @@ namespace UltimoRefugio.Vehicles
             shape.Boot = LocalBone(vehicle, "boot", new Vector3(0f, -shape.Sign * shape.HalfLength, 0.5f));
             shape.DriverDoor = LocalBone(vehicle, "door_dside_f", new Vector3(-shape.HalfWidth, 0f, 0.6f));
             shape.PassengerDoor = LocalBone(vehicle, "door_pside_f", new Vector3(shape.HalfWidth, 0f, 0.6f));
+            if (Bone(vehicle, "door_dside_r") >= 0) shape.RearDriver = LocalBone(vehicle, "door_dside_r", Vector3.Zero);
+            if (Bone(vehicle, "door_pside_r") >= 0) shape.RearPassenger = LocalBone(vehicle, "door_pside_r", Vector3.Zero);
             _shapes[vehicle.Handle] = shape;
             return shape;
         }

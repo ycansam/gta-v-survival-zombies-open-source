@@ -26,6 +26,12 @@ namespace UltimoRefugio.Scenario
 
         private const string Quiet = "FBI_HEIST_H5_MUTE_AMBIENCE_SCENE";
 
+        /// <summary>Hay una cinemática: sin oscurecer, para que se vea.</summary>
+        public bool Cinema { get; set; }
+
+        /// <summary>En la escena hay luz eléctrica (antes del apagón o a cubierto).</summary>
+        public bool CinemaLights { get; set; }
+
         public void Apply(bool lit, bool indoors, bool torch)
         {
             Function.Call((Hash)BlackoutSparesVehicles, false);
@@ -36,9 +42,10 @@ namespace UltimoRefugio.Scenario
                 Darken(1f, 1f, chosen);
                 return;
             }
-            Darken(indoors && !lit ? torch ? IndoorTorch : IndoorDark : !Night.Is ? 0f : lit ? LitDarkness : Darkness,
+            if (Cinema) Darken(0f, 1f, "superDARK");
+            else Darken(indoors && !lit ? torch ? IndoorTorch : IndoorDark : !Night.Is ? 0f : lit ? LitDarkness : Darkness,
                 indoors ? Step * 4f : Step, indoors ? "superDARK" : chosen);
-            Function.Call(Hash.SET_ARTIFICIAL_LIGHTS_STATE, true);
+            Function.Call(Hash.SET_ARTIFICIAL_LIGHTS_STATE, !(Cinema && CinemaLights));
             Function.Call(Hash.SET_AUDIO_FLAG, "PoliceScannerDisabled", true);
             Function.Call(Hash.DISTANT_COP_CAR_SIRENS, false);
             if (!Function.Call<bool>(Hash.IS_AUDIO_SCENE_ACTIVE, Quiet)) Function.Call(Hash.START_AUDIO_SCENE, Quiet);

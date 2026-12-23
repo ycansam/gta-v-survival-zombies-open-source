@@ -84,7 +84,6 @@ namespace UltimoRefugio.Menus
             Map(),
             new HelpCard("Especiales",
                 new HelpRow("Filtro de noche", K(Controls.NightFilter)),
-                new HelpRow("Modo inmortal", K(Controls.Immortal)),
                 new HelpRow("Depuración", K(Controls.Debug)),
                 new HelpRow("Altura de tiendas", K(Controls.RaiseTents), K(Controls.LowerTents))),
         };
@@ -123,7 +122,7 @@ namespace UltimoRefugio.Menus
                 HelpRow.Info("Autoguardado cada 3 minutos")),
             Map(),
             new HelpCard("Especiales",
-                HelpRow.Info("Filtro de noche, inmortal,"),
+                HelpRow.Info("Filtro de noche,"),
                 HelpRow.Info("depuración y altura de tiendas:"),
                 HelpRow.Info("solo con teclado")),
         };

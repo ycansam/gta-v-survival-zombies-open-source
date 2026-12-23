@@ -12,3 +12,5 @@ Mod de supervivencia zombi para GTA V. Estructura y comandos: `README.md`. Índi
 |---|---|
 | Empezar o retomar | `docs/estado/CLAUDE.md` |
 | Tocar infectados | `docs/sistemas/infectados/CLAUDE.md` |
+| Tocar la campaña | `docs/sistemas/campana/CLAUDE.md` |
+| Tocar loot, muebles, ropa o armas | `docs/sistemas/botin/CLAUDE.md` |

@@ -14,7 +14,7 @@ namespace UltimoRefugio.Companion
         {
             var c = new DogContext { HasTarget = hasTarget, InVehicle = player.IsInVehicle() };
             if (c.InVehicle) return c;
-            // La vida del personaje tiene un suelo (`Wardrobe.Floor`: no se muere por debajo, y en modo inmortal se queda ahí):
+            // La vida del personaje tiene un suelo (`Wardrobe.Floor`: al llegar a él se da por caído):
             // sin descontarlo, el perro se creía siempre herido y nunca atacaba.
             int floor = UltimoRefugio.Character.Wardrobe.Floor;
             c.Hurt = (player.Health - floor) * 100 < System.Math.Max(1, player.MaxHealth - floor) * HurtPercent;

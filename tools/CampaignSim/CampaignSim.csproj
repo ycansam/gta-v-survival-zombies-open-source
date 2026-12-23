@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Recorre la campaña fuera del juego con el motor y el guion reales y un escenario falso estricto. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>CampaignSim</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\..\src\campaign\core\*.cs" LinkBase="core" />
+    <Compile Include="..\..\src\campaign\script\*.cs" LinkBase="script" />
+  </ItemGroup>
+</Project>

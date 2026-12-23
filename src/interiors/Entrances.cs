@@ -4,6 +4,7 @@ using GTA;
 using GTA.Math;
 using GTA.Native;
 using GTA.UI;
+using UltimoRefugio.Enterables;
 using UltimoRefugio.Scenario;
 using UltimoRefugio.Spawning;
 
@@ -17,14 +18,16 @@ namespace UltimoRefugio.Interiors
 
         private readonly Action<InteriorSite> _entered;
         private readonly Action _left;
+        private readonly Action<Ped, InteriorSite> _failed;
         private Vector3 _outside;
         private float _heading;
         private int _pinned;
 
-        public Entrances(Action<InteriorSite> entered, Action left)
+        public Entrances(Action<InteriorSite> entered, Action left, Action<Ped, InteriorSite> failed)
         {
             _entered = entered;
             _left = left;
+            _failed = failed;
         }
 
         public string Prompt(Ped player)
@@ -63,28 +66,23 @@ namespace UltimoRefugio.Interiors
             Script.Wait(FadeMs);
             foreach (var ipl in site.Ipls) Function.Call(Hash.REQUEST_IPL, ipl);
             Script.Wait(200);
+            InteriorOpener.Open(site.Inside);
             _pinned = Indoors.At(site.Inside);
+            bool inside = false;
             if (_pinned != 0)
             {
                 Function.Call(Hash.REFRESH_INTERIOR, _pinned);
                 Function.Call(Hash.PIN_INTERIOR_IN_MEMORY, _pinned);
                 int give = Game.GameTime + LoadMs;
                 while (Game.GameTime < give && !Function.Call<bool>(Hash.IS_INTERIOR_READY, _pinned)) Script.Wait(50);
-                if (Stand(player, site.Inside)) _entered(site);
-                else
-                {
-                    // Sin suelo se caería al vacío: se le deja donde estaba.
-                    player.Position = _outside;
-                    Clear();
-                    Notification.Show("No se puede entrar: el sitio no está disponible.");
-                }
+                inside = Stand(player, site.Inside) && InteriorCheck.Inside(player, site.Inside.Z);
+                if (inside) _entered(site);
+                // Sin suelo se caería al vacío o quedaría en un tejado: se le deja donde estaba.
+                else InteriorCheck.Land(player, _outside, LoadMs);
             }
-            else
-            {
-                Clear();
-                Notification.Show("No se puede entrar: el sitio no está disponible.");
-            }
+            if (!inside) Clear();
             GTA.UI.Screen.FadeIn(FadeMs);
+            if (!inside) _failed(player, site);
         }
 
         // Lo sujeta en el aire hasta que carga la colisión y confirma que hay algo que pisar.

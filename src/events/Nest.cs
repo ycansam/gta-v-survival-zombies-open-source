@@ -14,7 +14,8 @@ namespace UltimoRefugio.Events
     /// <summary>Un nido a la vista: su amasijo, su resistencia y las crías que salen de él.</summary>
     internal sealed class Nest
     {
-        private const int StartBrood = 18, MaxBrood = 26, BirthMs = 7000;
+        private const int BirthMs = 7000;
+        private static readonly int StartBrood = Config.DensitySettings.Reduced(18), MaxBrood = Config.DensitySettings.Reduced(26);
         private const float BroodRadius = 25f, TooClose = 35f;
         private static readonly (string Model, float Distance)[] Pieces =
         {
@@ -90,11 +91,11 @@ namespace UltimoRefugio.Events
             {
                 // De lejos no importa que se vea: aún no se distinguen apareciendo.
                 if (!unseen && player.Position.DistanceTo(Position) < 120f) return;
-                for (int i = horde.CountNear(Position, BroodRadius); i < StartBrood; i++) Birth(horde, 3f, BroodRadius);
+                for (int i = horde.CountNear(Position, BroodRadius); i < Eased(StartBrood); i++) Birth(horde, 3f, BroodRadius);
                 _populated = true;
                 return;
             }
-            if (Game.GameTime < _nextBirth || !unseen || horde.CountNear(Position, BroodRadius) >= MaxBrood) return;
+            if (Game.GameTime < _nextBirth || !unseen || horde.CountNear(Position, BroodRadius) >= Eased(MaxBrood)) return;
             _nextBirth = Game.GameTime + BirthMs;
             Birth(horde, 0.5f, 2.5f);
         }
@@ -121,7 +122,7 @@ namespace UltimoRefugio.Events
             if (!_populated)
             {
                 if (!unseen && player.Position.DistanceTo(Position) < 120f) return;
-                _pending = Math.Max(0, StartBrood - horde.CountNear(Position, BroodRadius));
+                _pending = Math.Max(0, Eased(StartBrood) - horde.CountNear(Position, BroodRadius));
                 _populated = true;
             }
             if (_pending > 0)
@@ -131,7 +132,7 @@ namespace UltimoRefugio.Events
                 Birth(horde, 3f, BroodRadius);
                 return;
             }
-            if (!unseen || horde.CountNear(Position, BroodRadius) >= MaxBrood) return;
+            if (!unseen || horde.CountNear(Position, BroodRadius) >= Eased(MaxBrood)) return;
             _nextBirth = Game.GameTime + BirthMs;
             Birth(horde, 0.5f, 2.5f);
         }
@@ -176,6 +177,8 @@ namespace UltimoRefugio.Events
             Draw(player);
             return _fire != null && _fire.Update();
         }
+
+        private int Eased(int brood) => Scenario.Zones.Eased(brood, Position);
 
         private void Birth(Horde horde, float min, float max)
         {

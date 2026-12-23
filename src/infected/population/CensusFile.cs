@@ -13,7 +13,7 @@ namespace UltimoRefugio.Infected
         private static readonly CultureInfo Invariant = CultureInfo.InvariantCulture;
         private const int LoadedDelayMs = 20000;
         // Al cambiar la densidad se sube para repoblar de cero.
-        private const string Version = " v=9";
+        private const string Version = " v=10";
         private readonly string _path;
 
         public CensusFile(string path) => _path = path;
@@ -45,6 +45,13 @@ namespace UltimoRefugio.Infected
                     });
                 }
             }
+        }
+
+        public void Delete()
+        {
+            try { File.Delete(_path); }
+            catch (IOException) { }
+            catch (System.UnauthorizedAccessException) { }
         }
 
         /// <param name="embodied">Los que ahora tienen cuerpo, que también se guardan.</param>

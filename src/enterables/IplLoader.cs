@@ -14,6 +14,9 @@ namespace UltimoRefugio.Enterables
     {
         private readonly HashSet<string> _loaded = new HashSet<string>();
 
+        // Los del interior en el que se está: no se quitan hasta soltarlos.
+        private readonly HashSet<string> _held = new HashSet<string>();
+
         public int Loaded => _loaded.Count;
 
         public void Update(Vector3 player, EnterableCatalog catalog, string keepSite)
@@ -35,7 +38,7 @@ namespace UltimoRefugio.Enterables
                 _loaded.Add(pending);
                 return;
             }
-            foreach (string ipl in _loaded.Where(i => !wanted.Contains(i)).ToList())
+            foreach (string ipl in _loaded.Where(i => !wanted.Contains(i) && !_held.Contains(i)).ToList())
             {
                 if (Far(ipl, player, catalog)) { Function.Call(Hash.REMOVE_IPL, ipl); _loaded.Remove(ipl); return; }
             }
@@ -48,13 +51,17 @@ namespace UltimoRefugio.Enterables
             {
                 Function.Call(Hash.REQUEST_IPL, ipl);
                 _loaded.Add(ipl);
+                _held.Add(ipl);
             }
         }
+
+        public void Release() => _held.Clear();
 
         public void Clear()
         {
             foreach (string ipl in _loaded) Function.Call(Hash.REMOVE_IPL, ipl);
             _loaded.Clear();
+            _held.Clear();
         }
 
         private static bool Far(string ipl, Vector3 player, EnterableCatalog catalog) =>

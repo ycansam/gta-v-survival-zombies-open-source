@@ -4,6 +4,7 @@ using GTA;
 using GTA.Math;
 using GTA.Native;
 using UltimoRefugio.Config;
+using UltimoRefugio.Saves.Roster;
 using UltimoRefugio.Scenario;
 using UltimoRefugio.Spawning;
 using UltimoRefugio.Survivors;
@@ -44,18 +45,25 @@ namespace UltimoRefugio.Camps
             if (!Spawn.Ground(camp.Center, out var middle)) return;
             var guards = _posted[camp.Center] = new List<Ped>();
             var missing = _missing[camp.Center] = new Latecomers();
+            int post = 0;
             foreach (var (at, heading) in camp.GatePosts())
-                if (Placement.Near(middle, at, out var point))
-                    missing.Try(() => Enlist(guards, point, heading, group, military));
+            {
+                string id = Id(camp, post++);
+                if (!Fallen.Has(id) && Placement.Near(middle, at, out var point))
+                    missing.Try(() => Enlist(guards, point, heading, group, military, id));
+            }
             if (!military) return;
             // Dos soldados fijos por dentro.
             foreach (float side in new[] { -5f, 5f })
-                if (Placement.Near(middle, middle + new Vector3(side, 0f, 0f), out var point))
-                    missing.Try(() => Enlist(guards, point, 0f, group, true));
+            {
+                string id = Id(camp, post++);
+                if (!Fallen.Has(id) && Placement.Near(middle, middle + new Vector3(side, 0f, 0f), out var point))
+                    missing.Try(() => Enlist(guards, point, 0f, group, true, id));
+            }
         }
 
         private static bool Enlist(List<Ped> guards, Vector3 point, float heading, RelationshipGroup group,
-            bool military)
+            bool military, string id)
         {
             var ped = CampPeople.Create(military ? "s_m_y_marine_03" : CampPeople.Settler(), point, true);
             if (ped == null) return false;
@@ -74,8 +82,11 @@ namespace UltimoRefugio.Camps
             if (military) Stationed.Hold(ped);
             else ped.Task.GuardCurrentPosition();
             guards.Add(ped);
+            Fallen.Watch(ped, id);
             return true;
         }
+
+        private static string Id(Enclosure camp, int post) => $"g:{camp.Center.X:0}:{camp.Center.Y:0}:{post}";
 
         private void Remove(Vector3 key)
         {

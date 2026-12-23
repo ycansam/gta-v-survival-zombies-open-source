@@ -3,9 +3,11 @@ namespace UltimoRefugio.Bag
     /// <summary>Un hueco del maniquí: qué es, dónde va y qué lleva puesto o en la mano.</summary>
     internal sealed class EquipSlot
     {
-        /// <summary>Columna 0 = izquierda, 1 = derecha, 2 = fila de armas (columnas 0-3 en <see cref="Row"/> 6).</summary>
+        /// <summary>Columna 0 = izquierda, 1 = derecha, 2 = fila de armas (columnas 0-5 en <see cref="Row"/> 6).</summary>
         public int Col, Row;
         public string Label, Icon;
+        /// <summary>Nombre corto de la ranura, escrito bajo las casillas de armas.</summary>
+        public string Caption;
         /// <summary>Objeto con acciones (arma, mochila); nulo si es solo ropa.</summary>
         public BagItem? Item;
         /// <summary>Descripción de la prenda puesta; nula si va vacío.</summary>

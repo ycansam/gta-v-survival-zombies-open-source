@@ -60,6 +60,7 @@ namespace UltimoRefugio.Diagnostics
         {
             var list = new List<(Vector3, float, BlipColor, string)>();
             if (SafeZones.Home is Vector3 home) list.Add((home, SurvivalSettings.RefugeRadius, BlipColor.Green, "Zona segura: tu refugio"));
+            foreach (var zone in CampaignZones.All) list.Add((zone.Center, zone.Radius, BlipColor.Blue, zone.Name));
             foreach (var s in StrongholdSettings.All)
                 list.Add((s.Center, StrongholdSettings.Radius * 1.3f, s.Army ? BlipColor.Blue : BlipColor.Green,
                     s.Army ? "Base militar" : "Zona segura: " + s.Name));

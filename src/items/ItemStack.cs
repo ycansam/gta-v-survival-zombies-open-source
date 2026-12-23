@@ -16,11 +16,17 @@ namespace UltimoRefugio.Items
         /// <summary>Ids de accesorios montados, separados por «+»; vacío si no hay.</summary>
         public string Attachments { get; set; } = "";
 
+        /// <summary>Estado de conservación; ver <see cref="ItemCondition"/>.</summary>
+        public int Condition { get; set; } = ItemCondition.Best;
+
+        public ItemStack With(int count) =>
+            new ItemStack(Def, count) { Charge = Charge, Attachments = Attachments, Condition = Condition };
+
         public float TotalWeight => Def.Weight * Count;
 
         /// <summary>Dos montones se funden solo si son del mismo tipo y no llevan estado propio.</summary>
         public bool CanMerge(ItemStack other) =>
-            other.Def == Def && Def.MaxStack > 1 && Charge == 0 && other.Charge == 0
+            other.Def == Def && Condition == other.Condition && Def.MaxStack > 1 && Charge == 0 && other.Charge == 0
             && Attachments.Length == 0 && other.Attachments.Length == 0;
     }
 }

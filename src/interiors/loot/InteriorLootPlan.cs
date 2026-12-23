@@ -11,8 +11,6 @@ namespace UltimoRefugio.Interiors.Loot
     {
         public int Index, Room, Seed, Attempts;
         public ItemStack Stack;
-        /// <summary>Si no es 0, el objeto es esta arma (sin <see cref="Stack"/>) y va por la ruta de armas.</summary>
-        public uint Weapon;
         public bool Furniture;
     }
 
@@ -30,7 +28,7 @@ namespace UltimoRefugio.Interiors.Loot
             return Math.Abs((long)Mix(key, -1)) % 100 < InteriorLootSettings.AbandonedShare * 100f ? InteriorLootSettings.Abandoned : rule;
         }
 
-        public List<PlannedItem> Build(string key, int cycle, InteriorLootRule rule, IList<int> rooms)
+        public List<PlannedItem> Build(string key, int cycle, InteriorLootRule rule, IList<int> rooms, Func<int, string> roomName)
         {
             int mix = Mix(key, cycle);
             var random = new Random(mix);
@@ -38,14 +36,18 @@ namespace UltimoRefugio.Interiors.Loot
             var plan = new List<PlannedItem>();
             if (random.NextDouble() < rule.Empty) return plan;
             double span = rule.Min + random.NextDouble() * (rule.Max - rule.Min);
-            int count = Math.Min(InteriorLootSettings.MaxPerInterior, (int)Math.Round(span * InteriorLootSettings.Amount * InteriorLootSettings.Difficulty));
+            int count = Math.Min(InteriorLootSettings.MaxPerInterior, LootTuning.Rolls((int)Math.Round(span * InteriorLootSettings.Amount * InteriorLootSettings.Difficulty)));
+            int rare = 0;
             for (int i = 0; i < count; i++)
             {
                 float quality = rule.Place == LootPlace.Abandoned && random.NextDouble() < InteriorLootSettings.AbandonedGoodRoll ? 1f : rule.Quality;
-                var stack = roller.Roll(rule.Place, quality, out uint weapon);
+                int room = rooms[i % rooms.Count];
+                LootPlace place = RoomPlaces.For(rule.Place, roomName(room));
+                if (place == LootPlace.Armory || place == LootPlace.MilArmory) quality = Math.Min(1f, quality + 0.15f);
+                var stack = roller.Roll(place, quality);
                 bool furniture = random.NextDouble() < InteriorLootSettings.FurnitureShare;
-                if (stack == null && weapon == 0) continue;
-                plan.Add(new PlannedItem { Index = i, Stack = stack, Weapon = weapon, Furniture = furniture, Room = rooms[i % rooms.Count], Seed = unchecked(mix + i * 7919) });
+                if (stack == null || RareLedger.IsRare(stack) && rare++ >= BalanceSettings.RarePerInterior) continue;
+                plan.Add(new PlannedItem { Index = i, Stack = stack, Furniture = furniture, Room = room, Seed = unchecked(mix + i * 7919) });
             }
             return plan;
         }

@@ -22,7 +22,8 @@ namespace UltimoRefugio.Interiors
         {
             if (_filled.TryGetValue(site, out int until) && Game.GameTime < until) return;
             _filled[site] = Game.GameTime + RefillMs;
-            for (int i = 0, placed = 0; i < Tries && placed < site.Infected; i++)
+            int wanted = Zones.Eased(Config.DensitySettings.Reduced(site.Infected), site.Inside);
+            for (int i = 0, placed = 0; i < Tries && placed < wanted; i++)
                 if (PlaceOne(site.Inside)) placed++;
         }
 

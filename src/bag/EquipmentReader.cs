@@ -10,8 +10,6 @@ namespace UltimoRefugio.Bag
     /// <summary>Lee del personaje lo que lleva puesto y en las manos, en el orden fijo del maniquí.</summary>
     internal static class EquipmentReader
     {
-        private const uint FlashlightHash = 2343591895, ThrownGroup = 1548507267;
-
         public const int WeaponRow = 6;
 
         public static List<EquipSlot> Read(Ped player, List<BagItem> items)
@@ -30,18 +28,23 @@ namespace UltimoRefugio.Bag
                 Comp(player, "Accesorio", "si_accessory", 1, 2, 7),
                 Comp(player, "Pantalones", "si_pants", 1, 3, 4),
                 Comp(player, "Calzado", "si_shoes", 1, 4, 6),
-                Weapon("Arma de fuego", "si_gun", 0, items, h => WeaponNames.IsPrimary(h)),
-                Weapon("Cuerpo a cuerpo", "si_melee", 1, items, h => WeaponNames.IsMelee(h)),
-                Weapon("Linterna", "si_torch", 2, items, h => h == FlashlightHash),
-                Weapon("Arrojadiza", "si_thrown", 3, items, h => WeaponNames.Group(h) == ThrownGroup),
+                Slot("Cuerpo a cuerpo", "Melé", "si_melee", 0, items, WeaponSlot.Melee),
+                Slot("Pistola", "Pistola", "si_gun", 1, items, WeaponSlot.Pistol),
+                Slot("Arma larga", "Larga", "si_gun", 2, items, WeaponSlot.Long),
+                Slot("Especial", "Especial", "si_gun", 3, items, WeaponSlot.Special),
+                Weapon("Linterna", "Linterna", "si_torch", 4, items, h => h == WeaponSlots.Flashlight),
+                Weapon("Arrojadiza", "Arroj.", "si_thrown", 5, items, h => WeaponNames.Group(h) == WeaponSlots.ThrownGroup),
             };
             return slots;
         }
 
-        private static EquipSlot Weapon(string label, string icon, int col, List<BagItem> items, System.Func<uint, bool> match) =>
+        private static EquipSlot Slot(string label, string caption, string icon, int col, List<BagItem> items, WeaponSlot slot) =>
+            Weapon(label, caption, icon, col, items, h => WeaponNames.SlotOf(h) == slot);
+
+        private static EquipSlot Weapon(string label, string caption, string icon, int col, List<BagItem> items, System.Func<uint, bool> match) =>
             new EquipSlot
             {
-                Col = col, Row = WeaponRow, Label = label, Icon = icon,
+                Col = col, Row = WeaponRow, Label = label, Caption = caption, Icon = icon,
                 Item = items.Where(i => i.Kind == BagKind.Weapon && match(unchecked((uint)i.Key))).Select(i => (BagItem?)i).FirstOrDefault(),
             };
 

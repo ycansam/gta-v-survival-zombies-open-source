@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Prueba fuera del juego del alivio tras muertes repetidas. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\..\src\config\ReliefSettings.cs" />
+    <Compile Include="..\..\src\infected\population\DeathRelief.cs" />
+  </ItemGroup>
+</Project>

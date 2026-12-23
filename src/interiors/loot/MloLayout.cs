@@ -10,6 +10,7 @@ namespace UltimoRefugio.Interiors.Loot
     internal sealed class MloRoomBox
     {
         public int Index;
+        public string Name;
         public Vector3 Min, Max;
     }
 
@@ -19,6 +20,8 @@ namespace UltimoRefugio.Interiors.Loot
         public int Room;
         public Vector3 Local;
         public float Half;
+        /// <summary>Nombre del modelo del mueble.</summary>
+        public string Name;
     }
 
     /// <summary>Habitaciones y muebles de un interior.</summary>
@@ -58,12 +61,12 @@ namespace UltimoRefugio.Interiors.Loot
                     if (line[0] == 'R')
                     {
                         if (f.Length >= 6 && Point(f[4], out Vector3 min) && Point(f[5], out Vector3 max))
-                            shape.Rooms.Add(new MloRoomBox { Index = index, Min = min, Max = max });
+                            shape.Rooms.Add(new MloRoomBox { Index = index, Name = f[3], Min = min, Max = max });
                     }
                     else if (f.Length >= 7 && Point(f[5], out Vector3 at))
                     {
                         float.TryParse(f[6], NumberStyles.Float, CultureInfo.InvariantCulture, out float half);
-                        shape.Spots.Add(new MloSpot { Room = index, Local = at, Half = half });
+                        shape.Spots.Add(new MloSpot { Room = index, Local = at, Half = half, Name = f[3] });
                     }
                 }
             }

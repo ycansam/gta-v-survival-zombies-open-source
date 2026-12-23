@@ -19,7 +19,7 @@ namespace UltimoRefugio.Bag
     {
         private const float PanelX = 70f, PanelY = 46f, PanelW = 1140f, PanelH = 630f;
         private const float EquipX = 86f, EquipW = 336f, GridX = 446f, GridY = 156f, Cell = 64f, Gap = 8f, InfoX = 902f, InfoW = 292f;
-        private const float ContentY = 104f, ContentH = 516f;
+        private const float ContentY = 104f, ContentH = 516f, NameH = 112f;
         private const int Columns = 6;
 
         private readonly Backpack _backpack;
@@ -198,7 +198,7 @@ namespace UltimoRefugio.Bag
             bool weapons = at.Row >= EquipmentReader.WeaponRow;
             if (Pressed(GTA.Control.FrontendUp))
             {
-                int target = weapons ? Find(at.Col < 2 ? 0 : 1, 5) : Find(at.Col, at.Row - 1);
+                int target = weapons ? Find(at.Col < 3 ? 0 : 1, 5) : Find(at.Col, at.Row - 1);
                 if (target < 0 && weapons) target = Find(1, 4);
                 if (target >= 0) _equip = target;
             }
@@ -206,7 +206,7 @@ namespace UltimoRefugio.Bag
             {
                 if (weapons) return;
                 int target = Find(at.Col, at.Row + 1);
-                _equip = target >= 0 ? target : Find(at.Col == 0 ? 0 : 2, EquipmentReader.WeaponRow);
+                _equip = target >= 0 ? target : Find(at.Col == 0 ? 0 : 3, EquipmentReader.WeaponRow);
             }
             else if (Pressed(GTA.Control.FrontendLeft))
             {
@@ -215,7 +215,7 @@ namespace UltimoRefugio.Bag
             }
             else if (Pressed(GTA.Control.FrontendRight))
             {
-                if (weapons) { if (at.Col < 3) _equip = Find(at.Col + 1, at.Row); else _inEquipment = false; }
+                if (weapons) { if (at.Col < 5) _equip = Find(at.Col + 1, at.Row); else _inEquipment = false; }
                 else if (at.Col == 0) _equip = Math.Max(Find(1, Math.Min(at.Row, 4)), 0);
                 else _inEquipment = false;
             }
@@ -273,26 +273,26 @@ namespace UltimoRefugio.Bag
 
         private void DrawInfo(EquipSlot slot, BagItem? gridItem, GridCell cell, Ped player)
         {
-            UiKit.Box(InfoX, ContentY, InfoW, ContentH, "Detalle");
-            float x = InfoX + 16f, y = ContentY + 34f;
+            UiKit.Box(InfoX, ContentY, InfoW, ContentH, null);
+            float x = InfoX + 16f, y = ContentY + 128f;
             var item = slot != null ? slot.Item : gridItem;
             if (!(item is BagItem it))
             {
-                string title = slot != null ? slot.Label : cell != null && cell.Slot >= 0 ? "Hueco vacío" : "";
-                UiKit.Text(title, x, y, 0.5f, UiTheme.Text, bold: true);
-                if (slot != null) UiKit.Text(slot.Worn ?? "Nada equipado", x, y + 32f, 0.36f, slot.Worn != null ? UiTheme.Good : UiTheme.Muted);
-                if (slot != null && slot.Worn != null && slot.IsGarment) UiKit.Text($"Protección +{slot.Protection}%", x, y + 62f, 0.34f, UiTheme.Text);
+                string title = slot != null ? slot.Worn ?? slot.Label : cell != null && cell.Slot >= 0 ? "Hueco vacío" : "";
+                string note = slot == null ? null : slot.Worn != null ? slot.Label : "Nada equipado";
+                SelectedName.Draw(InfoX, ContentY, InfoW, NameH, title, extra: note);
+                if (slot != null && slot.Worn != null && slot.IsGarment) UiKit.Text($"Protección +{slot.Protection}%", x, y, 0.34f, UiTheme.Text);
                 return;
             }
             var color = RarityInfo.Color(it.Rarity);
+            string name = it.Label.Split(new[] { "  [" }, StringSplitOptions.None)[0];
+            SelectedName.Draw(InfoX, ContentY, InfoW, NameH, name, color, RarityInfo.Name(it.Rarity), it.Count > 1 ? "x" + it.Count : null);
             UiKit.Slot(x, y, 84f, false, false, color, false);
             ItemGlyphs.Icon(it.Icon, it.Category, x + 8f, y + 8f, 68f, UiTheme.Text);
-            string name = it.Label.Split(new[] { "  [" }, StringSplitOptions.None)[0];
-            UiKit.Text(name, x + 98f, y + 2f, 0.42f, UiTheme.Text, bold: true);
-            UiKit.Text(RarityInfo.Name(it.Rarity).ToUpperInvariant(), x + 98f, y + 34f, 0.32f, color);
             UiKit.Text(it.Kind == BagKind.Weapon || it.Kind == BagKind.Pack || it.Kind == BagKind.Accessory ? "En uso" : "En la mochila",
-                x + 98f, y + 56f, 0.3f, UiTheme.Muted);
+                x + 98f, y + 30f, 0.34f, UiTheme.Muted);
             float row = y + 106f;
+            if (slot?.Caption != null) Line("Ranura", slot.Label, x, ref row);
             if (it.Count > 0) Line("Cantidad", it.Count.ToString(), x, ref row);
             if (it.UnitWeight > 0f) Line("Peso", $"{it.UnitWeight * it.Count:0.##} kg", x, ref row);
             if (!string.IsNullOrEmpty(it.Detail)) Line("Detalle", it.Detail, x, ref row);

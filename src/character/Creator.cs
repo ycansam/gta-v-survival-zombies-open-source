@@ -7,12 +7,13 @@ using UltimoRefugio.Menus;
 
 namespace UltimoRefugio.Character
 {
-    /// <summary>Pantalla de creación: el jugador quieto frente a la cámara.</summary>
+    /// <summary>Pantalla de creación: el jugador quieto frente a la cámara, en el estudio.</summary>
     internal sealed class Creator
     {
         private readonly Wardrobe _wardrobe;
         private readonly Panel _panel = new Panel();
         private Camera _camera;
+        private readonly CreatorStudio _studio = new CreatorStudio();
         private readonly DogPreview _dog;
         private Look _look;
 
@@ -29,6 +30,7 @@ namespace UltimoRefugio.Character
             _look = look;
             _look.Custom = true;
             _panel.Reset();
+            _studio.Enter();
             _wardrobe.Wear(_look);
             Aim();
         }
@@ -39,6 +41,7 @@ namespace UltimoRefugio.Character
             var player = Game.Player.Character;
             Function.Call(Hash.DISABLE_ALL_CONTROL_ACTIONS, 0);
             player.IsInvincible = true;
+            _studio.Light(_camera.Position);
             // Filas: campos del aspecto, el aspecto del perro y los dos botones.
             int dogRow = Look.Fields.Length;
             int rows = dogRow + 3;
@@ -62,7 +65,8 @@ namespace UltimoRefugio.Character
             return true;
         }
 
-        public void Close()
+        /// <param name="instant">Al recargar el mod no se puede esperar.</param>
+        public void Close(bool instant = false)
         {
             if (_look == null) return;
             _look = null;
@@ -73,6 +77,7 @@ namespace UltimoRefugio.Character
             var player = Game.Player.Character;
             player.IsInvincible = false;
             player.IsPositionFrozen = false;
+            _studio.Leave(instant);
         }
 
         // Al cambiar de modelo hay un ped nuevo: se vuelve a encuadrar.

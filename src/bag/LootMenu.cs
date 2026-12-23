@@ -26,6 +26,7 @@ namespace UltimoRefugio.Bag
         private readonly Inventory _inventory;
         private readonly WorldItems _world;
         private readonly Func<ItemStack, bool> _special;
+        private readonly Func<ItemStack, bool> _canTakeAll;
         private readonly List<LootEntry> _entries = new List<LootEntry>();
         private string _title;
         private Vector3 _spot;
@@ -34,12 +35,13 @@ namespace UltimoRefugio.Bag
         private string _message;
 
         /// <param name="special">Objetos que no van a la rejilla (prendas): devuelve verdadero si los ha cogido.</param>
-        public LootMenu(Backpack backpack, Inventory inventory, WorldItems world, Func<ItemStack, bool> special)
+        public LootMenu(Backpack backpack, Inventory inventory, WorldItems world, Func<ItemStack, bool> special, Func<ItemStack, bool> canTakeAll)
         {
             _backpack = backpack;
             _inventory = inventory;
             _world = world;
             _special = special;
+            _canTakeAll = canTakeAll;
         }
 
         public bool IsOpen { get; private set; }
@@ -89,7 +91,6 @@ namespace UltimoRefugio.Bag
             var entry = _entries[index];
             if (entry.Weapon.HasValue)
             {
-                if (_backpack.Free(player) <= 0) { Say("Mochila llena."); return; }
                 player.Weapons.Give(entry.Weapon.Value, entry.Ammo, false, true);
             }
             else if (!_special(entry.Stack) && !_inventory.Slots.TryAdd(entry.Stack))
@@ -104,6 +105,7 @@ namespace UltimoRefugio.Bag
         {
             for (int i = 0; i < _entries.Count;)
             {
+                if (_entries[i].Stack != null && !_canTakeAll(_entries[i].Stack)) { i++; continue; }
                 int before = _entries.Count;
                 Take(i, player);
                 if (_entries.Count == before) i++;
@@ -130,6 +132,7 @@ namespace UltimoRefugio.Bag
         private void Draw(Ped player)
         {
             UiKit.Panel(X, Y, W, H, _title.ToUpperInvariant(), $"{_entries.Count} objetos");
+            DrawSelectedName();
             UiKit.Box(X + 14f, Y + 64f, 400f, 372f, "Contenido");
             if (_entries.Count == 0) UiKit.Text("Vacío", X + 30f, Y + 100f, 0.4f, UiTheme.Muted);
             for (int row = 0; row < Rows && _first + row < _entries.Count; row++)
@@ -165,9 +168,16 @@ namespace UltimoRefugio.Bag
             var entry = _entries[_selected];
             float row = Y + 190f;
             UiKit.Text("SELECCIONADO", x + 12f, row - 22f, 0.28f, UiTheme.Muted);
-            UiKit.Text(entry.Name, x + 12f, row, 0.4f, UiTheme.Text);
-            if (entry.Weight > 0f) UiKit.Text($"Peso {entry.Weight:0.##} kg", x + 12f, row + 28f, 0.32f, UiTheme.Muted);
-            UiKit.Text(entry.Detail, x + 12f, row + 52f, 0.32f, UiTheme.Muted);
+            if (entry.Weight > 0f) UiKit.Text($"Peso {entry.Weight:0.##} kg", x + 12f, row, 0.32f, UiTheme.Muted);
+            UiKit.Text(entry.Detail, x + 12f, row + 24f, 0.32f, UiTheme.Muted);
+        }
+
+        private void DrawSelectedName()
+        {
+            if (_entries.Count == 0) return;
+            var entry = _entries[_selected];
+            SelectedName.Draw(X, Y - 84f, W, 78f, entry.Name, RarityInfo.Color(entry.Rarity), RarityInfo.Name(entry.Rarity),
+                entry.Count > 1 ? "x" + entry.Count : null);
         }
 
         private void Say(string text)

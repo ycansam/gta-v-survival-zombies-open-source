@@ -5,6 +5,7 @@ using GTA;
 using GTA.Math;
 using GTA.Native;
 using UltimoRefugio.Config;
+using UltimoRefugio.Saves.Roster;
 using UltimoRefugio.Spawning;
 using UltimoRefugio.Survivors;
 using UltimoRefugio.Memory;
@@ -102,8 +103,11 @@ namespace UltimoRefugio.Camps
             Center = ground;
             _turn = BestTurn(ground);
             // La gente antes que las tiendas: así nada les estorba al buscar sitio.
+            int clerk = 0;
             foreach (var (x, y, name, activity) in Staff)
-                if (Spot(ground, new Vector3(x, y, 0f), out var post))
+            {
+                string id = $"c:{Home.X:0}:{Home.Y:0}:s{clerk++}";
+                if (!Fallen.Has(id) && Spot(ground, new Vector3(x, y, 0f), out var post))
                     {
                     // Todos miran hacia el centro, con su mesa por delante.
                     float facing = (float)(Math.Atan2(ground.Y - post.Y, ground.X - post.X) * 180.0 / Math.PI) - 90f;
@@ -112,17 +116,24 @@ namespace UltimoRefugio.Camps
                     back.Z = 0f;
                     back.Normalize();
                     var bed = MakeBed(Bedding.Cot, post + back * 1.6f, facing);
-                    _latecomers.Try(() => Arrive(name, post, group, ped => _attendants.Add(ped, post, activity, facing, bed)));
+                    _latecomers.Try(() => Arrive(name, post, group, ped =>
+                    {
+                        _attendants.Add(ped, post, activity, facing, bed);
+                        Fallen.Watch(ped, id);
+                    }));
                 }
+            }
             for (int i = 0; i < Residents; i++)
             {
                 double angle = i * Math.PI * 2 / Residents;
                 var local = new Vector3((float)Math.Cos(angle), (float)Math.Sin(angle), 0f) * (i % 2 == 0 ? 3f : 7f);
-                if (Spot(ground, local, out var point))
+                string id = $"c:{Home.X:0}:{Home.Y:0}:r{i}";
+                if (!Fallen.Has(id) && Spot(ground, local, out var point))
                     _latecomers.Try(() => Arrive(CampPeople.Settler(), point, group, ped =>
                     {
                         Arsenal.Settler(ped);
                         _life.Add(ped);
+                        Fallen.Watch(ped, id);
                     }));
             }
             foreach (var (model, x, y, heading) in Layout)

@@ -34,6 +34,11 @@ namespace UltimoRefugio.Events
             _refuge = refuge;
         }
 
+        /// <summary>Hay una llamada en marcha.</summary>
+        public bool Active => _blip != null;
+
+        public int SecondsLeft => System.Math.Max(0, _ends - Game.GameTime) / 1000;
+
         public void Update(Ped player)
         {
             if (_next == 0) _next = Game.GameTime + IntervalMs / 2;
@@ -78,7 +83,7 @@ namespace UltimoRefugio.Events
 
         private void Assault()
         {
-            for (int i = 0; i < 25; i++)
+            for (int i = 0; i < DensitySettings.Reduced(25); i++)
             {
                 var point = World.GetSafeCoordForPed(Spawn.Around(_place, 80f, 120f), false, 16);
                 if (point != Vector3.Zero) _horde.Add(World.CreateRandomPed(point), Config.InfectedKind.Runner);

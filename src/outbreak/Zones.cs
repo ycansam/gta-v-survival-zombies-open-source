@@ -15,6 +15,12 @@ namespace UltimoRefugio.Scenario
         /// <summary>La red de carreteras, que manda sobre el campo y la montaña.</summary>
         public static RoadCover Roads;
 
+        /// <summary>El alivio tras muertes repetidas (lo pone la partida en curso).</summary>
+        public static Infected.DeathRelief Relief;
+
+        /// <summary>Cuántos quedan de <paramref name="count"/> infectados en ese punto con el alivio.</summary>
+        public static int Eased(int count, Vector3 at, float share = 0.5f) => Relief?.Scale(count, at.X, at.Y, share) ?? count;
+
         public static Density At(Vector3 position)
         {
             string zone = Name(position);

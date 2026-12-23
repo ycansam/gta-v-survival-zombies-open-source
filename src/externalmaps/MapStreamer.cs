@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using GTA;
 using GTA.Math;
@@ -24,16 +23,11 @@ namespace UltimoRefugio.ExternalMaps
         private readonly Queue<string> _pending;
         private readonly Dictionary<long, List<MapPlacement>> _grid = new Dictionary<long, List<MapPlacement>>();
         private readonly List<MapPlacement> _live = new List<MapPlacement>();
-        private readonly HashSet<string> _carried = new HashSet<string>();
-        private readonly string _carriedPath;
         private int _next;
 
         public MapStreamer(string folder)
         {
             _pending = new Queue<string>(MenyooMapReader.Files(folder));
-            _carriedPath = folder.TrimEnd('\\', '/') + "-llevados.txt";
-            try { if (File.Exists(_carriedPath)) foreach (var line in File.ReadAllLines(_carriedPath)) _carried.Add(line.Trim()); }
-            catch (Exception) { /* sin el archivo, los coches llevados reaparecen en su sitio */ }
             ScenicCars.Taken += OnCarTaken;
         }
 
@@ -142,7 +136,7 @@ namespace UltimoRefugio.ExternalMaps
         private bool IsGone(MapPlacement placement)
         {
             if (placement.Gone) return true;
-            if (_carried.Contains(placement.Key) || Taken != null && Taken(IdPrefix + placement.Key)) placement.Gone = true;
+            if (Taken != null && Taken(IdPrefix + placement.Key)) placement.Gone = true;
             return placement.Gone;
         }
 
@@ -164,12 +158,8 @@ namespace UltimoRefugio.ExternalMaps
 
         private void OnCarTaken(object tag)
         {
-            var placement = tag as MapPlacement;
-            if (placement == null) return;
-            placement.Gone = true;
-            if (!_carried.Add(placement.Key)) return;
-            try { File.AppendAllText(_carriedPath, placement.Key + Environment.NewLine); }
-            catch (Exception) { /* sin disco, reaparece en la siguiente sesión */ }
+            // Que no vuelva tras cargar lo dice la partida guardada (ScenicCars).
+            if (tag is MapPlacement placement) placement.Gone = true;
         }
 
         private static bool TryCreate(MapPlacement placement)

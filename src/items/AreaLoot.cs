@@ -24,6 +24,8 @@ namespace UltimoRefugio.Items
         private static readonly HashSet<string> Residential = new HashSet<string> { "VINE", "DAVIS", "CHAMH", "STAD", "RICHM", "VESP", "VCANA", "BEACH", "DELBE", "PBLUFF", "MIRR", "EAST_V", "BANNING", "STRAW", "RANCHO", "GOLF", "HAWICK", "KOREAT", "MOVIE", "CHIL", "PALHIGH", "SANDY", "PALETO", "GRAPES", "HARMO", "RGLEN", "GALLI", "DELSOL", "LAGO", "WVINE", "ROCKF" };
         private static readonly HashSet<string> Downtown = new HashSet<string> { "DOWNT", "DTVINE", "LEGSQU", "MORN", "WVINE", "ROCKF", "BURTON", "PBOX" };
 
+        private static readonly HashSet<string> Luxury = new HashSet<string> { "RICHM", "ROCKF", "CHIL", "GOLF" };
+
         // Subterráneos y estaciones: coordenadas aproximadas (entradas de metro, desagües y túneles); lo suyo se deja fuera, en la boca.
         private static readonly (string Name, float X, float Y, float Z, LootPlace Place, int Items)[] Special =
         {
@@ -40,20 +42,47 @@ namespace UltimoRefugio.Items
         };
 
         private readonly WorldItems _items;
-        private readonly HashSet<string> _visited = new HashSet<string>();
+        private readonly CellMemory _cells = new CellMemory(() => Game.GameTime / 1000);
+        private readonly RareLedger _rares = new RareLedger(() => Game.GameTime / 1000);
+        private readonly Func<Vector3, int> _infected;
         private int _next;
 
-        public AreaLoot(WorldItems items) => _items = items;
+        /// <param name="infected">Cuántos infectados hay alrededor de un punto: donde hay más, se encuentra algo mejor.</param>
+        public AreaLoot(WorldItems items, Func<Vector3, int> infected)
+        {
+            _items = items;
+            _infected = infected;
+        }
 
         public int Seed { get; set; }
-        public int Cells => _visited.Count;
+        public int Cells => _cells.Count;
 
-        public string SaveLine => "cells=" + string.Join(",", _visited);
+        public string SaveLine => _cells.SaveLine;
+        public string RareLine => _rares.SaveLine;
 
-        public void Restore(IEnumerable<string> keys)
+        public void Restore(IEnumerable<string> cells, IEnumerable<string> rares)
         {
-            foreach (var key in keys) _visited.Add(key);
+            _cells.Load(cells);
+            _rares.Load(rares);
         }
+
+        /// <summary>Marca en el mapa un escondite aún sin visitar; falso si no queda ninguno.</summary>
+        public bool RevealHidden()
+        {
+            for (int i = 0; i < Special.Length; i++)
+            {
+                if (_cells.Known("s" + i) || _revealed.Contains(i)) continue;
+                _revealed.Add(i);
+                var blip = World.CreateBlip(new Vector3(Special[i].X, Special[i].Y, Special[i].Z));
+                blip.Color = BlipColor.Yellow;
+                blip.Name = "Escondite: " + Special[i].Name;
+                GTA.UI.Notification.Show("El mapa señala: " + Special[i].Name + ".");
+                return true;
+            }
+            return false;
+        }
+
+        private readonly HashSet<int> _revealed = new HashSet<int>();
 
         public void Update(Ped player)
         {
@@ -68,9 +97,8 @@ namespace UltimoRefugio.Items
                 for (int cy = minY; cy <= maxY && budget > 0; cy++)
                 {
                     string key = cx + "_" + cy;
-                    if (_visited.Contains(key)) continue;
-                    _visited.Add(key);
-                    Fill(cx, cy);
+                    if (!_cells.Claim(key, out int cycle)) continue;
+                    Fill(cx, cy, cycle);
                     budget--;
                 }
         }
@@ -83,9 +111,9 @@ namespace UltimoRefugio.Items
                 var site = Special[i];
                 var at = new Vector3(site.X, site.Y, site.Z);
                 string key = "s" + i;
-                if (_visited.Contains(key) || at.DistanceTo2D(player) > 80f) continue;
-                _visited.Add(key);
-                var rng = new Random(unchecked(Seed * 31 + i * 7919));
+                // Los lugares ocultos se reponen como las celdas, si no queda nada de la vez anterior.
+                if (at.DistanceTo2D(player) > 80f || !_cells.Claim(key, out int cycle) || cycle > 0 && _items.AnyNear(at, 12f)) continue;
+                var rng = new Random(unchecked(Seed * 31 + i * 7919 + cycle * 40503));
                 var local = new LootRoller(() => rng.NextDouble());
                 for (int n = 0; n < site.Items; n++)
                 {
@@ -93,76 +121,57 @@ namespace UltimoRefugio.Items
                     if (stack == null) continue;
                     var spot = at + new Vector3((float)(rng.NextDouble() - 0.5) * 14f, (float)(rng.NextDouble() - 0.5) * 14f, 0f);
                     var safe = World.GetSafeCoordForPed(spot, false, 16);
-                    if (safe != Vector3.Zero) _items.Drop(stack, safe);
+                    if (safe != Vector3.Zero && Allowed(stack, "oculto" + i)) _items.Drop(stack, safe);
                 }
             }
         }
 
-        private void Fill(int cx, int cy)
+        private void Fill(int cx, int cy, int cycle)
         {
-            // Semilla determinista por celda y partida: la misma celda da siempre lo mismo.
-            var rng = new Random(unchecked(Seed * 73856093 ^ cx * 19349663 ^ cy * 83492791));
+            // Semilla determinista por celda, partida y reposición.
+            var rng = new Random(unchecked(Seed * 73856093 ^ cx * 19349663 ^ cy * 83492791 ^ cycle * 40503));
             var centre = new Vector3((cx + 0.5f) * CellSize, (cy + 0.5f) * CellSize, 0f);
-            if (SafeZones.Contains(centre)) return;
-            var terrain = TerrainAt(centre);
-            double chance = Math.Min(0.95, LootSettings.AreaCellChance * LootSettings.AreaDensity * Density(terrain));
+            // Si sigue habiendo cosas de antes, no se amontonan más.
+            if (SafeZones.Contains(centre) || cycle > 0 && _items.AnyNear(centre, CellSize * 0.75f)) return;
+            var zone = ZoneAt(centre);
+            var site = LootSites.At(centre);
+            double chance = site != null ? 0.95 : Math.Min(0.95, LootSettings.AreaCellChance * LootSettings.AreaDensity * ZoneProfile.Density(zone) * LootTuning.Get("zona_", zone));
             if (rng.NextDouble() > chance) return;
-            var place = PlaceAt(terrain, rng);
-            float quality = place == LootPlace.Military ? 0.9f : 0.2f;
+            var pool = ZoneProfile.Places(zone);
+            var place = site ?? pool[rng.Next(pool.Length)];
+            float quality = site != null ? 0.2f : ZoneProfile.Quality(zone);
+            if (_infected(centre) >= BalanceSettings.InfestedCount) quality = Math.Min(1f, quality + BalanceSettings.InfestedQuality);
             var local = new LootRoller(() => rng.NextDouble());
             int count = 1;
-            while (count < LootSettings.AreaMaxPerCell && rng.NextDouble() < 0.3 * LootSettings.AreaDensity * Density(terrain)) count++;
+            while (count < LootSettings.AreaMaxPerCell && rng.NextDouble() < 0.3 * LootSettings.AreaDensity * ZoneProfile.Density(zone)) count++;
+            string district = District(centre);
             for (int i = 0; i < count; i++)
             {
                 var stack = local.Roll(place, quality);
                 if (stack == null) continue;
                 var spot = centre + new Vector3((float)(rng.NextDouble() - 0.5) * CellSize, (float)(rng.NextDouble() - 0.5) * CellSize, 0f);
                 var safe = World.GetSafeCoordForPed(spot, false, 16);
-                if (safe == Vector3.Zero || SafeZones.Contains(safe)) continue;
+                if (safe == Vector3.Zero || SafeZones.Contains(safe) || !Allowed(stack, district)) continue;
                 _items.Drop(stack, safe);
             }
         }
 
-        private enum Terrain { Military, Industrial, Commercial, Residential, Road, Rural }
+        private bool Allowed(ItemStack stack, string zone) => !RareLedger.IsRare(stack) || _rares.TryTake(zone);
 
-        private static float Density(Terrain t)
-        {
-            switch (t)
-            {
-                case Terrain.Commercial: return 1.3f;
-                case Terrain.Residential: return 1.1f;
-                case Terrain.Industrial: return 1.2f;
-                case Terrain.Road: return 1.0f;
-                case Terrain.Military: return 1.2f;
-                default: return 0.7f;
-            }
-        }
+        private static string District(Vector3 at) => Function.Call<string>(Hash.GET_NAME_OF_ZONE, at.X, at.Y, 50f) ?? "";
 
-        private static Terrain TerrainAt(Vector3 at)
+        private static ZoneKind ZoneAt(Vector3 at)
         {
-            string zone = Function.Call<string>(Hash.GET_NAME_OF_ZONE, at.X, at.Y, 50f) ?? "";
-            if (zone == "ARMYB") return Terrain.Military;
-            if (Industrial.Contains(zone)) return Terrain.Industrial;
-            if (Downtown.Contains(zone)) return Terrain.Commercial;
+            string zone = District(at);
+            if (zone == "ARMYB") return ZoneKind.Military;
+            if (Interiors.InteriorSites.All.Any(s => s.Loot == LootKind.Hospital && s.Inside.DistanceTo2D(at) < 150f)) return ZoneKind.Medical;
+            if (Luxury.Contains(zone)) return ZoneKind.Luxury;
+            if (Industrial.Contains(zone)) return ZoneKind.Industrial;
+            if (Downtown.Contains(zone)) return ZoneKind.Commercial;
             bool city = Residential.Contains(zone);
             bool road = Function.Call<bool>(Hash.IS_POINT_ON_ROAD, at.X, at.Y, 50f, 0);
-            if (road && !city) return Terrain.Road;
-            return city ? Terrain.Residential : Terrain.Rural;
-        }
-
-        private static LootPlace PlaceAt(Terrain terrain, Random rng)
-        {
-            LootPlace[] pool;
-            switch (terrain)
-            {
-                case Terrain.Military: return LootPlace.Military;
-                case Terrain.Industrial: pool = new[] { LootPlace.Workshop, LootPlace.Garage, LootPlace.Truck, LootPlace.Warehouse, LootPlace.Warehouse, LootPlace.CarIndustrial, LootPlace.Office }; break;
-                case Terrain.Commercial: pool = new[] { LootPlace.Office, LootPlace.Shop, LootPlace.Supermarket, LootPlace.Pharmacy, LootPlace.Station, LootPlace.CarCivil, LootPlace.Other }; break;
-                case Terrain.Residential: pool = new[] { LootPlace.Home, LootPlace.Home, LootPlace.Home, LootPlace.Garage, LootPlace.Shop, LootPlace.CarCivil, LootPlace.CarTrunk }; break;
-                case Terrain.Road: pool = new[] { LootPlace.CarCivil, LootPlace.CarTrunk, LootPlace.Truck, LootPlace.Station, LootPlace.CarCivil, LootPlace.Other }; break;
-                default: pool = new[] { LootPlace.Other, LootPlace.Home, LootPlace.CarTrunk, LootPlace.Workshop, LootPlace.Warehouse }; break;
-            }
-            return pool[rng.Next(pool.Length)];
+            if (road && !city) return ZoneKind.Road;
+            return city ? ZoneKind.Residential : ZoneKind.Rural;
         }
     }
 }

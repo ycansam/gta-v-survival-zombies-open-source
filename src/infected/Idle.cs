@@ -20,7 +20,8 @@ namespace UltimoRefugio.Infected
         /// <summary>Vuelve caminando a su sitio y no vaga hasta pasado un rato.</summary>
         public void Return(Ped ped, Vector3 home)
         {
-            _next = Game.GameTime + 25000;
+            // Con margen para llegar andando antes de ponerse a vagar.
+            _next = Game.GameTime + System.Math.Max(25000, (int)(ped.Position.DistanceTo(home) * 1100f));
             Function.Call(Hash.TASK_FOLLOW_NAV_MESH_TO_COORD, ped, home.X, home.Y, home.Z, 1f, -1, 1.5f, 0, 0f);
         }
 

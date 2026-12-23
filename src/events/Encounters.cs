@@ -15,7 +15,7 @@ using UltimoRefugio.Config;
 namespace UltimoRefugio.Events
 {
     /// <summary>Cada poco aparece alguien: supervivientes de paso o bandidos.</summary>
-    internal sealed class Encounters
+    internal sealed partial class Encounters
     {
         private static bool Smart => Switches.On(BanditSettings.Switch);
         private static int MaxActive => Smart ? BanditSettings.MaxActive : 3;
@@ -239,7 +239,7 @@ namespace UltimoRefugio.Events
             if (!model.Request(500)) return null;
             var car = World.CreateVehicle(model, road, heading);
             model.MarkAsNoLongerNeeded();
-            if (car == null) return null;
+            if (car == null || !car.Exists()) return null;
             car.IsPersistent = true;
             car.PlaceOnGround();
             return car;

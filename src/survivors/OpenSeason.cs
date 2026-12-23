@@ -27,6 +27,8 @@ namespace UltimoRefugio.Survivors
                 Hush(ped);
                 // Los quejidos de persona sobran en los demás; el jugador conserva los suyos.
                 Function.Call(Hash.DISABLE_PED_PAIN_AUDIO, ped, true);
+                // El reparto de la campaña sigue invencible: si muere, la misión no tiene salida.
+                if (UltimoRefugio.Campaign.Stage.CastIdentity.Is(ped)) continue;
                 Function.Call(Hash.SET_CAN_ATTACK_FRIENDLY, ped, true, false);
                 Function.Call(Hash.SET_PED_CAN_BE_TARGETTED, ped, true);
                 Function.Call(Hash.SET_PED_CAN_BE_TARGETTED_BY_PLAYER, ped, Game.Player, true);

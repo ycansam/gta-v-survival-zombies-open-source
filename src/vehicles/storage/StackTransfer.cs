@@ -12,14 +12,11 @@ namespace UltimoRefugio.Vehicles
             if (taken == null) return 0;
             if (to.TryAdd(taken)) return taken.Count;
             int moved = 0;
-            while (moved < taken.Count && to.TryAdd(Copy(taken, 1))) moved++;
+            while (moved < taken.Count && to.TryAdd(taken.With(1))) moved++;
             int left = taken.Count - moved;
-            if (left > 0) GiveBack(from, Copy(taken, left));
+            if (left > 0) GiveBack(from, taken.With(left));
             return moved;
         }
-
-        private static ItemStack Copy(ItemStack source, int count) =>
-            new ItemStack(source.Def, count) { Charge = source.Charge, Attachments = source.Attachments };
 
         // Lo devuelto cabía antes de sacarlo: se vuelve a poner sin mirar el peso máximo.
         private static void GiveBack(SlotInventory box, ItemStack stack)

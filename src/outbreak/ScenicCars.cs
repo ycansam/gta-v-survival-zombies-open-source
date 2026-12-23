@@ -117,6 +117,32 @@ namespace UltimoRefugio.Scenario
         /// <summary>El jugador se ha llevado o movido el coche de una pieza: quien la guardó debe olvidarla.</summary>
         public static event Action<object> Taken;
 
+        public static string SaveLine => "spent=" + string.Join(",", Spent);
+        public static int SpentCount => Spent.Count;
+
+        /// <summary>Sitios cuyo coche ya se había llevado el jugador en la partida que se carga.</summary>
+        public static void Restore(IEnumerable<string> keys)
+        {
+            Spent.Clear();
+            foreach (var key in keys)
+                if (long.TryParse(key, out long value)) Spent.Add(value);
+        }
+
+        public static bool IsSpent(Vector3 at) => Spent.Contains(KeyOf(at));
+
+        public static void Spend(Vector3 at)
+        {
+            if (Spent.Count < MaxSpent) Spent.Add(KeyOf(at));
+        }
+
+        /// <summary>Antes de guardar: suelta ya los que el jugador se ha llevado.</summary>
+        public static void Reconcile()
+        {
+            var ride = Game.Player.Character.CurrentVehicle;
+            foreach (var entry in Entries.Values.Where(e => e.Live != null && e.Live.Exists() && (e.Live == ride || MovedThings.Is(e.Live))).ToList())
+                Release(entry);
+        }
+
         public static int Live => Entries.Values.Count(e => e.Live != null);
         /// <summary>Sitios que esperan a que se aparte el jugador o se despeje el punto.</summary>
         public static int Waiting => Entries.Values.Count(e => e.Live == null && e.Next > Game.GameTime && e.At.DistanceTo2D(Game.Player.Character.Position) < Load);
@@ -220,7 +246,7 @@ namespace UltimoRefugio.Scenario
             foreach (var entry in wanted)
             {
                 // Sin hueco no se crea nada: antes se descartan estos coches que los de plazas o los movidos.
-                if (!Pools.VehicleRoom) return;
+                if (!Pools.SceneryVehicleRoom) return;
                 if (live >= MaxLive)
                 {
                     if (!Swap(player, entry.At.DistanceTo2D(player.Position))) return;
@@ -276,7 +302,7 @@ namespace UltimoRefugio.Scenario
             UltimoRefugio.Diagnostics.Breadcrumb.Step("coche de escenario: crear " + model.Hash + " en " + ground);
             var vehicle = World.CreateVehicle(model, ground + new Vector3(0f, 0f, 0.5f), entry.Heading);
             model.MarkAsNoLongerNeeded();
-            if (vehicle == null)
+            if (vehicle == null || !vehicle.Exists())
             {
                 Rejected++;
                 wait = true;

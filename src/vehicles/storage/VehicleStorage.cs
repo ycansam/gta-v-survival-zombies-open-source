@@ -16,20 +16,17 @@ namespace UltimoRefugio.Vehicles
     /// </summary>
     internal sealed class VehicleStorage
     {
-        private const int MaxModified = 300;
-        private const string Prefix = "stash:";
-        private static readonly CultureInfo Invariant = CultureInfo.InvariantCulture;
-
         private readonly ParkedCars _parked;
         private readonly Community _community;
         private readonly Inventory _inventory;
         private readonly Func<int> _seed;
-        private readonly Func<string> _personalId;
-        private readonly Dictionary<string, SlotInventory> _boxes = new Dictionary<string, SlotInventory>();
-        // Contenedores cambiados y cuándo (orden de uso, para descartar los más antiguos).
-        private readonly Dictionary<string, int> _modified = new Dictionary<string, int>();
-        private readonly HashSet<string> _visited = new HashSet<string>();
-        private int _stamp;
+        private readonly StashBook _book;
+        private readonly HashSet<string> _rewarded = new HashSet<string>();
+        private static readonly VehicleZone[] Compartments =
+            { VehicleZone.Trunk, VehicleZone.Cabin, VehicleZone.Glovebox, VehicleZone.RearSeats, VehicleZone.Engine };
+        // Coches abiertos en la sesión, por handle: un coche suelto cambia de clave al moverse o al recordarse.
+        private readonly Dictionary<int, (int Model, string Key, bool Loose)> _known =
+            new Dictionary<int, (int Model, string Key, bool Loose)>();
 
         public VehicleStorage(ParkedCars parked, Community community, Inventory inventory, Func<int> seed, Func<string> personalId)
         {
@@ -37,99 +34,100 @@ namespace UltimoRefugio.Vehicles
             _community = community;
             _inventory = inventory;
             _seed = seed;
-            _personalId = personalId;
+            _book = new StashBook(personalId);
         }
 
         /// <summary>Contenedor de la zona (maletero o interior); nulo si el vehículo no la tiene.</summary>
         public SlotInventory Get(Vehicle vehicle, VehicleZone zone)
         {
-            if (zone != VehicleZone.Trunk && zone != VehicleZone.Cabin) return null;
-            if (zone == VehicleZone.Cabin && !VehicleClassSpace.HasCabin(vehicle.ClassType)) return null;
-            string car = StorageKey.Of(vehicle, _parked);
+            if (zone == VehicleZone.None) return null;
+            if (zone != VehicleZone.Trunk && zone != VehicleZone.Engine && !VehicleClassSpace.HasCabin(vehicle.ClassType)) return null;
+            string car = KeyFor(vehicle);
             string key = KeyOf(car, zone);
-            if (!_boxes.TryGetValue(key, out var box))
+            if (!_book.TryGet(key, out var box))
             {
                 UltimoRefugio.Diagnostics.Breadcrumb.Step("coche: generar contenido " + key);
-                _boxes[key] = box = Generate(vehicle, zone, car);
+                _book.Add(key, box = Generate(vehicle, zone, car));
             }
             // Conserva la habilidad de saqueador: un material extra la primera vez que se registra en la sesión.
-            if (_visited.Add(key) && _community.Has(Skill.Saqueador)) _inventory.Materials += 1;
+            if (_book.Visit(key) && _rewarded.Add(car) && _community.Has(Skill.Saqueador)) _inventory.Materials += 1;
             return box;
         }
 
-        /// <summary>Marca como cambiado el contenedor para que se guarde.</summary>
-        public void MarkModified(Vehicle vehicle, VehicleZone zone)
-        {
-            string key = KeyOf(StorageKey.Of(vehicle, _parked), zone);
-            if (!_boxes.ContainsKey(key)) return;
-            _modified[key] = ++_stamp;
-            Trim();
-        }
+        /// <summary>Ya registrado: se vuelve a abrir sin buscar.</summary>
+        public bool Visited(Vehicle vehicle, VehicleZone zone) => _book.Seen(KeyOf(KeyFor(vehicle), zone));
 
-        public IEnumerable<string> SaveLines => _modified.Keys.Where(_boxes.ContainsKey).Select(key =>
+        /// <summary>Marca como cambiado el contenedor para que se guarde.</summary>
+        public void MarkModified(Vehicle vehicle, VehicleZone zone) => _book.MarkModified(KeyOf(KeyFor(vehicle), zone));
+
+        public IEnumerable<string> SaveLines
         {
-            var box = _boxes[key];
-            return Prefix + key + "=" + box.Size + ";" + box.MaxWeight.ToString("0.##", Invariant) + ";"
-                + string.Join(",", ItemSerializer.WriteAll(box));
-        });
+            get
+            {
+                RefreshKeys();
+                return _book.SaveLines();
+            }
+        }
 
         /// <summary>Lee los contenedores guardados; las partidas antiguas no tienen ninguno.</summary>
         public void Load(Dictionary<string, string> data)
         {
-            _boxes.Clear();
-            _modified.Clear();
-            _visited.Clear();
-            foreach (var pair in data.Where(p => p.Key.StartsWith(Prefix, StringComparison.Ordinal)))
+            _known.Clear();
+            _rewarded.Clear();
+            _book.Load(data);
+        }
+
+        private string KeyFor(Vehicle vehicle)
+        {
+            string key = StorageKey.Of(vehicle, _parked);
+            int model = vehicle.Model.Hash;
+            if (_known.TryGetValue(vehicle.Handle, out var old) && old.Model == model && old.Loose && old.Key != key)
+                Rename(old.Key, key);
+            _known[vehicle.Handle] = (model, key, _parked.IdOf(vehicle) == null);
+            return key;
+        }
+
+        // El contenido sigue al coche: sin esto se volvería a generar en la clave nueva.
+        private void Rename(string from, string to)
+        {
+            foreach (var zone in Compartments) _book.Move(KeyOf(from, zone), KeyOf(to, zone));
+        }
+
+        private void RefreshKeys()
+        {
+            foreach (int handle in _known.Keys.ToList())
             {
-                var parts = pair.Value.Split(new[] { ';' }, 3);
-                if (parts.Length < 2 || !int.TryParse(parts[0], out int size) || size <= 0 || size > 64
-                    || !float.TryParse(parts[1], NumberStyles.Float, Invariant, out float kg)) continue;
-                var box = new SlotInventory(size, kg);
-                if (parts.Length == 3)
-                    foreach (var text in parts[2].Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries))
-                    {
-                        var stack = ItemSerializer.Read(text);
-                        if (stack != null) box.TryAdd(stack);
-                    }
-                string key = pair.Key.Substring(Prefix.Length);
-                _boxes[key] = box;
-                _modified[key] = ++_stamp;
+                var vehicle = Entity.FromHandle(handle) as Vehicle;
+                if (vehicle == null || !vehicle.Exists()) _known.Remove(handle);
+                else KeyFor(vehicle);
             }
         }
 
-        private static string KeyOf(string car, VehicleZone zone) => car + ":" + (zone == VehicleZone.Trunk ? "T" : "C");
+        // Los sufijos T y C son los de las partidas antiguas: no cambiarlos.
+        private static string KeyOf(string car, VehicleZone zone) => car + ":" + Suffix(zone);
+
+        private static string Suffix(VehicleZone zone)
+        {
+            switch (zone)
+            {
+                case VehicleZone.Trunk: return "T";
+                case VehicleZone.Glovebox: return "G";
+                case VehicleZone.RearSeats: return "R";
+                case VehicleZone.Engine: return "M";
+                default: return "C";
+            }
+        }
 
         private SlotInventory Generate(Vehicle vehicle, VehicleZone zone, string car)
         {
-            var type = vehicle.ClassType;
-            var (slots, kg) = zone == VehicleZone.Trunk ? VehicleClassSpace.Trunk(type)
+            var (slots, kg) = zone == VehicleZone.Trunk ? VehicleClassSpace.Trunk(vehicle.ClassType)
+                : zone == VehicleZone.Glovebox ? (VehicleClassSpace.GloveSlots, VehicleClassSpace.GloveKg)
+                : zone == VehicleZone.Engine ? (VehicleClassSpace.EngineSlots, VehicleClassSpace.EngineKg)
                 : (VehicleClassSpace.CabinSlots, VehicleClassSpace.CabinKg);
             var box = new SlotInventory(slots, kg);
             var random = new Random(_seed() ^ (int)StorageKey.Fnv1a(car) ^ (int)zone);
-            var roller = new LootRoller(() => random.NextDouble());
-            var place = VehicleLootPlace.Of(vehicle);
-            bool special = place == LootPlace.CarAmbulance || place == LootPlace.CarPolice || place == LootPlace.CarMilitary;
-            int rolls = zone == VehicleZone.Trunk ? random.Next(1, 5) : random.Next(0, 4);
-            for (int i = 0; i < rolls; i++)
-            {
-                var stack = roller.Roll(zone == VehicleZone.Trunk && !special ? LootPlace.CarTrunk : place, 0.2f);
-                if (stack != null) box.TryAdd(stack);
-            }
+            VehicleLoot.Fill(box, zone, VehicleLootPlace.Of(vehicle), random);
             return box;
-        }
-
-        // Pasado el tope se olvidan los cambios más antiguos, nunca los del coche personal.
-        private void Trim()
-        {
-            string mine = _personalId();
-            while (_modified.Count > MaxModified)
-            {
-                var oldest = _modified.Where(p => mine == null || !p.Key.StartsWith(mine + ":", StringComparison.Ordinal))
-                    .OrderBy(p => p.Value).Select(p => p.Key).FirstOrDefault();
-                if (oldest == null) return;
-                _modified.Remove(oldest);
-                _boxes.Remove(oldest);
-            }
         }
     }
 }

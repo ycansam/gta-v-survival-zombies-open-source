@@ -45,12 +45,7 @@ namespace UltimoRefugio.Enterables
 
         private bool Add(EnterableSite site)
         {
-            if (site.Interior == null && site.Generated)
-            {
-                int hash = site.Id.GetHashCode();
-                site.Interior = Diagnostics.Switches.On(EnterableSettings.SwitchOnline)
-                    ? InteriorCatalog.Shell("vivienda", hash) : InteriorCatalog.Story[Math.Abs(hash) % InteriorCatalog.Story.Length];
-            }
+            site.Destination = ToDef(site.Generated ? SiteInteriors.Apartment : SiteInteriors.For(site.Id));
             _sites.Add(site);
             return true;
         }
@@ -66,8 +61,16 @@ namespace UltimoRefugio.Enterables
                 {
                     Id = def.Id, Name = $"{label} ({def.Name})", Place = place, Quality = quality, Infected = infected,
                     Door = door, DoorNeedsGround = float.IsNaN(door.Z), Interior = def, Direct = def.Direct,
+                    Destination = ToDef(SiteInteriors.For(def.Id)),
                 });
             }
+        }
+
+        internal static InteriorDef ToDef(InteriorPoint point)
+        {
+            if (point == null) return null;
+            var at = new GTA.Math.Vector3(point.X, point.Y, point.Z);
+            return new InteriorDef { Id = point.Ymap, Name = point.Mlo, Center = at, Landing = at, Ipls = point.Ipls, Playable = true, Origin = "destino" };
         }
 
         // Ids de sitios que el juego ya deja entrar andando; sin archivo no hay ninguno (todos con aviso y teletransporte).
@@ -92,7 +95,7 @@ namespace UltimoRefugio.Enterables
                 case "garaje": return (LootPlace.Garage, 0.4f, 1, "garaje");
                 case "taller": return (LootPlace.Workshop, 0.35f, 1, "taller");
                 case "almacen": return (LootPlace.Warehouse, 0.45f, 2, "almacén");
-                case "club": return (LootPlace.Shop, 0.5f, 3, "club");
+                case "club": return (LootPlace.Bar, 0.5f, 3, "club");
                 case "casino": return (LootPlace.Shop, 0.7f, 3, "casino");
                 case "banco": return (LootPlace.Office, 0.8f, 3, "banco");
                 case "tienda": return (LootPlace.Supermarket, 0.3f, 1, "tienda");

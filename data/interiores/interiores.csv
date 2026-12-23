@@ -1,8 +1,8 @@
 # id|nombre|tipo|ipl|entity_sets|puerta x;y;z|interior x;y;z|rumbo|accionable|origen|directo
-apa_ch2_04_mansion_original|apa_ch2_04_mansion_original|vivienda|apa_ch2_04_mansion_original||493.28;740.14;|493.28;740.14;167.59|0|1|mpapartment|0
-hei_ch1_06e_mansion_original|hei_ch1_06e_mansion_original|vivienda|hei_ch1_06e_mansion_original||-1665.01;475.50;|-1665.01;475.50;109.76|0|1|mpheist|0
-hei_ch1_06f_mansion_original|hei_ch1_06f_mansion_original|vivienda|hei_ch1_06f_mansion_original||-1663.94;365.59;|-1663.94;365.59;82.55|0|1|mpheist|0
-hei_ch1_09_mansion_original|hei_ch1_09_mansion_original|vivienda|hei_ch1_09_mansion_original||-2602.23;1979.38;|-2602.23;1979.38;95.44|0|1|mpheist|0
+apa_ch2_04_mansion_original|apa_ch2_04_mansion_original|vivienda|apa_ch2_04_mansion_original||493.28;740.14;|493.28;740.14;167.59|0|0|mpapartment|0
+hei_ch1_06e_mansion_original|hei_ch1_06e_mansion_original|vivienda|hei_ch1_06e_mansion_original||-1665.01;475.50;|-1665.01;475.50;109.76|0|0|mpheist|0
+hei_ch1_06f_mansion_original|hei_ch1_06f_mansion_original|vivienda|hei_ch1_06f_mansion_original||-1663.94;365.59;|-1663.94;365.59;82.55|0|0|mpheist|0
+hei_ch1_09_mansion_original|hei_ch1_09_mansion_original|vivienda|hei_ch1_09_mansion_original||-2602.23;1979.38;|-2602.23;1979.38;95.44|0|0|mpheist|0
 m23_1_garage|m23_1_garage|garaje|m23_1_garage||1213.23;-3280.31;|1213.23;-3280.31;11.30|0|1|mp2023_01_g9ec|0
 m23_2_vinewood_garage|m23_2_vinewood_garage|garaje|m23_2_vinewood_garage||180.71;-1158.79;|180.71;-1158.79;30.09|0|1|mp2023_02_g9ec|0
 m24_1_bailoffice_davis|m24_1_bailoffice_davis|oficina|m24_1_bailoffice_davis||128.38;-1704.73;|128.38;-1704.73;34.87|0|1|mp2024_01|0
@@ -57,18 +57,18 @@ apa_yacht_grp12_1_int|apa_yacht_grp12_1_int|vivienda|apa_yacht_grp12_1_int||;;|-
 apa_yacht_grp12_2_int|apa_yacht_grp12_2_int|vivienda|apa_yacht_grp12_2_int||;;|-770.38;6568.26;9.71|0|0|mpapartment|0
 apa_yacht_grp12_3_int|apa_yacht_grp12_3_int|vivienda|apa_yacht_grp12_3_int||;;|-377.71;6952.94;9.71|0|0|mpapartment|0
 apa_v_mp_h_01_a|apa_v_mp_h_01_a|vivienda|apa_v_mp_h_01_a||-775.00;312.00;85.70|-793.95;328.91;219.64|0|1|mpapartment|0
-apa_v_mp_h_01_b|apa_v_mp_h_01_b|vivienda|apa_v_mp_h_01_b||-775.00;312.00;85.70|-767.05;328.84;198.69|0|1|mpapartment|0
+apa_v_mp_h_01_b|apa_v_mp_h_01_b|vivienda|apa_v_mp_h_01_b||-775.00;312.00;85.70|-767.05;328.84;198.69|0|0|mpapartment|0
 bkr_bi_hw1_13_int|bkr_bi_hw1_13_int|club|bkr_bi_hw1_13_int||981.27;-97.90;|981.27;-97.90;76.03|0|1|mpbiker|0
 xm3_warehouse|xm3_warehouse|almacen|xm3_warehouse||607.37;-419.28;|607.37;-419.28;28.57|0|1|mpchristmas3|0
 xm3_warehouse_grnd|xm3_warehouse_grnd|almacen|xm3_warehouse_grnd||623.33;-404.75;|623.33;-404.75;23.68|0|1|mpchristmas3|0
 ex_dt1_02_office_01a|ex_dt1_02_office_01a|oficina|ex_dt1_02_office_01a||-141.20;-620.90;31.00|-138.33;-629.64;170.61|0|1|mpexecutive|0
-ex_dt1_02_office_03a|ex_dt1_02_office_03a|oficina|ex_dt1_02_office_03a||-141.20;-620.90;31.00|-139.08;-629.85;169.22|0|1|mpexecutive|0
+ex_dt1_02_office_03a|ex_dt1_02_office_03a|oficina|ex_dt1_02_office_03a||-141.20;-620.90;31.00|-139.08;-629.85;169.22|0|0|mpexecutive|0
 ex_dt1_11_office_01a|ex_dt1_11_office_01a|oficina|ex_dt1_11_office_01a||-75.00;-818.00;32.00|-74.63;-817.92;245.18|0|1|mpexecutive|0
-ex_dt1_11_office_03a|ex_dt1_11_office_03a|oficina|ex_dt1_11_office_03a||-75.00;-818.00;32.00|-73.87;-818.06;243.78|0|1|mpexecutive|0
+ex_dt1_11_office_03a|ex_dt1_11_office_03a|oficina|ex_dt1_11_office_03a||-75.00;-818.00;32.00|-73.87;-818.06;243.78|0|0|mpexecutive|0
 ex_sm_13_office_01a|ex_sm_13_office_01a|oficina|ex_sm_13_office_01a||-1578.00;-566.00;35.00|-1572.52;-570.91;110.31|0|1|mpexecutive|0
-ex_sm_13_office_02a|ex_sm_13_office_02a|oficina|ex_sm_13_office_02a||-1578.00;-566.00;35.00|-1572.15;-570.81;108.92|0|1|mpexecutive|0
+ex_sm_13_office_02a|ex_sm_13_office_02a|oficina|ex_sm_13_office_02a||-1578.00;-566.00;35.00|-1572.15;-570.81;108.92|0|0|mpexecutive|0
 ex_sm_15_office_01a|ex_sm_15_office_01a|oficina|ex_sm_15_office_01a||-1384.00;-477.00;34.00|-1384.04;-477.05;73.83|0|1|mpexecutive|0
-ex_sm_15_office_03a|ex_sm_15_office_03a|oficina|ex_sm_15_office_03a||-1384.00;-477.00;34.00|-1383.80;-477.78;72.44|0|1|mpexecutive|0
+ex_sm_15_office_03a|ex_sm_15_office_03a|oficina|ex_sm_15_office_03a||-1384.00;-477.00;34.00|-1383.80;-477.78;72.44|0|0|mpexecutive|0
 hei_carrier_int1|hei_carrier_int1|otro|hei_carrier_int1||;;|3049.59;-4648.22;9.08|0|0|mpheist|0
 hei_carrier_int2|hei_carrier_int2|otro|hei_carrier_int2||;;|3063.15;-4704.36;8.94|0|0|mpheist|0
 hei_carrier_int3|hei_carrier_int3|otro|hei_carrier_int3||;;|3081.14;-4770.79;9.08|0|0|mpheist|0
@@ -79,21 +79,21 @@ h4_islandx_yacht_01_int|h4_islandx_yacht_01_int|otro|h4_islandx_yacht_01_int||;;
 h4_islandx_yacht_02_int|h4_islandx_yacht_02_int|otro|h4_islandx_yacht_02_int||;;|-3544.15;738.47;9.71|0|0|mpheist4|0
 h4_islandx_yacht_03_int|h4_islandx_yacht_03_int|otro|h4_islandx_yacht_03_int||;;|-1754.49;5331.93;9.71|0|0|mpheist4|0
 h4_islandx_mansion_office|h4_islandx_mansion_office|oficina|h4_islandx_mansion_office||;;|5010.59;-5753.03;29.75|0|0|mpheist4|0
-imp_dt1_02_cargarage_a|imp_dt1_02_cargarage_a|garaje|imp_dt1_02_cargarage_a||-141.20;-620.90;31.00|-183.86;-579.59;143.11|0|1|mpimportexport|0
-imp_dt1_02_cargarage_b|imp_dt1_02_cargarage_b|garaje|imp_dt1_02_cargarage_b||-141.20;-620.90;31.00|-110.47;-566.72;143.11|0|1|mpimportexport|0
-imp_dt1_02_cargarage_c|imp_dt1_02_cargarage_c|garaje|imp_dt1_02_cargarage_c||-141.20;-620.90;31.00|-138.39;-636.97;143.11|0|1|mpimportexport|0
-imp_dt1_02_modgarage|imp_dt1_02_modgarage|garaje|imp_dt1_02_modgarage||-141.20;-620.90;31.00|-146.41;-595.31;169.01|0|1|mpimportexport|0
-imp_dt1_11_cargarage_a|imp_dt1_11_cargarage_a|garaje|imp_dt1_11_cargarage_a||-75.00;-818.00;32.00|-78.00;-826.64;229.11|0|1|mpimportexport|0
-imp_dt1_11_cargarage_b|imp_dt1_11_cargarage_b|garaje|imp_dt1_11_cargarage_b||-75.00;-818.00;32.00|-66.31;-818.53;229.11|0|1|mpimportexport|0
-imp_dt1_11_cargarage_c|imp_dt1_11_cargarage_c|garaje|imp_dt1_11_cargarage_c||-75.00;-818.00;32.00|-83.99;-819.47;229.11|0|1|mpimportexport|0
-imp_dt1_11_modgarage|imp_dt1_11_modgarage|garaje|imp_dt1_11_modgarage||-75.00;-818.00;32.00|-74.38;-820.38;287.01|0|1|mpimportexport|0
-imp_sm_13_cargarage_a|imp_sm_13_cargarage_a|garaje|imp_sm_13_cargarage_a||-1578.00;-566.00;35.00|-1577.93;-573.66;93.61|0|1|mpimportexport|0
-imp_sm_13_cargarage_b|imp_sm_13_cargarage_b|garaje|imp_sm_13_cargarage_b||-1578.00;-566.00;35.00|-1575.16;-565.22;93.61|0|1|mpimportexport|0
-imp_sm_13_cargarage_c|imp_sm_13_cargarage_c|garaje|imp_sm_13_cargarage_c||-1578.00;-566.00;35.00|-1566.74;-568.01;93.61|0|1|mpimportexport|0
-imp_sm_13_modgarage|imp_sm_13_modgarage|garaje|imp_sm_13_modgarage||-1578.00;-566.00;35.00|-1577.72;-575.13;107.21|0|1|mpimportexport|0
-imp_sm_15_cargarage_a|imp_sm_15_cargarage_a|garaje|imp_sm_15_cargarage_a||-1384.00;-477.00;34.00|-1381.68;-478.87;64.21|0|1|mpimportexport|0
-imp_sm_15_cargarage_c|imp_sm_15_cargarage_c|garaje|imp_sm_15_cargarage_c||-1384.00;-477.00;34.00|-1381.84;-474.25;64.21|0|1|mpimportexport|0
-imp_sm_15_modgarage|imp_sm_15_modgarage|garaje|imp_sm_15_modgarage||-1384.00;-477.00;34.00|-1390.22;-474.82;80.21|0|1|mpimportexport|0
+imp_dt1_02_cargarage_a|imp_dt1_02_cargarage_a|garaje|imp_dt1_02_cargarage_a||-141.20;-620.90;31.00|-183.86;-579.59;143.11|0|0|mpimportexport|0
+imp_dt1_02_cargarage_b|imp_dt1_02_cargarage_b|garaje|imp_dt1_02_cargarage_b||-141.20;-620.90;31.00|-110.47;-566.72;143.11|0|0|mpimportexport|0
+imp_dt1_02_cargarage_c|imp_dt1_02_cargarage_c|garaje|imp_dt1_02_cargarage_c||-141.20;-620.90;31.00|-138.39;-636.97;143.11|0|0|mpimportexport|0
+imp_dt1_02_modgarage|imp_dt1_02_modgarage|garaje|imp_dt1_02_modgarage||-141.20;-620.90;31.00|-146.41;-595.31;169.01|0|0|mpimportexport|0
+imp_dt1_11_cargarage_a|imp_dt1_11_cargarage_a|garaje|imp_dt1_11_cargarage_a||-75.00;-818.00;32.00|-78.00;-826.64;229.11|0|0|mpimportexport|0
+imp_dt1_11_cargarage_b|imp_dt1_11_cargarage_b|garaje|imp_dt1_11_cargarage_b||-75.00;-818.00;32.00|-66.31;-818.53;229.11|0|0|mpimportexport|0
+imp_dt1_11_cargarage_c|imp_dt1_11_cargarage_c|garaje|imp_dt1_11_cargarage_c||-75.00;-818.00;32.00|-83.99;-819.47;229.11|0|0|mpimportexport|0
+imp_dt1_11_modgarage|imp_dt1_11_modgarage|garaje|imp_dt1_11_modgarage||-75.00;-818.00;32.00|-74.38;-820.38;287.01|0|0|mpimportexport|0
+imp_sm_13_cargarage_a|imp_sm_13_cargarage_a|garaje|imp_sm_13_cargarage_a||-1578.00;-566.00;35.00|-1577.93;-573.66;93.61|0|0|mpimportexport|0
+imp_sm_13_cargarage_b|imp_sm_13_cargarage_b|garaje|imp_sm_13_cargarage_b||-1578.00;-566.00;35.00|-1575.16;-565.22;93.61|0|0|mpimportexport|0
+imp_sm_13_cargarage_c|imp_sm_13_cargarage_c|garaje|imp_sm_13_cargarage_c||-1578.00;-566.00;35.00|-1566.74;-568.01;93.61|0|0|mpimportexport|0
+imp_sm_13_modgarage|imp_sm_13_modgarage|garaje|imp_sm_13_modgarage||-1578.00;-566.00;35.00|-1577.72;-575.13;107.21|0|0|mpimportexport|0
+imp_sm_15_cargarage_a|imp_sm_15_cargarage_a|garaje|imp_sm_15_cargarage_a||-1384.00;-477.00;34.00|-1381.68;-478.87;64.21|0|0|mpimportexport|0
+imp_sm_15_cargarage_c|imp_sm_15_cargarage_c|garaje|imp_sm_15_cargarage_c||-1384.00;-477.00;34.00|-1381.84;-474.25;64.21|0|0|mpimportexport|0
+imp_sm_15_modgarage|imp_sm_15_modgarage|garaje|imp_sm_15_modgarage||-1384.00;-477.00;34.00|-1390.22;-474.82;80.21|0|0|mpimportexport|0
 sf_yacht_01_int|sf_yacht_01_int|otro|sf_yacht_01_int||;;|-3268.47;-1583.51;9.71|0|0|mpsecurity|0
 sf_yacht_02_int|sf_yacht_02_int|otro|sf_yacht_02_int||;;|-843.62;-4816.55;9.71|0|0|mpsecurity|0
 sum_lost_yacht_int|sum_lost_yacht_int|otro|sum_lost_yacht_int||;;|3622.47;-4781.03;9.71|0|0|mpsum|0
@@ -105,7 +105,7 @@ tr_tuner_shop_strawberry|tr_tuner_shop_strawberry|taller|tr_tuner_shop_strawberr
 vw_casino_carpark|vw_casino_carpark|casino|vw_casino_carpark||925.00;46.00;81.10|1373.10;218.93;-46.52|0|0|mpvinewood|0
 vw_casino_garage|vw_casino_garage|casino|vw_casino_garage||925.00;46.00;81.10|1281.86;241.06;-46.39|0|0|mpvinewood|0
 vw_casino_main|vw_casino_main|casino|vw_casino_main||925.00;46.00;81.10|1120.47;237.24;-48.06|0|0|mpvinewood|0
-vw_casino_penthouse|vw_casino_penthouse|casino|vw_casino_penthouse||925.00;46.00;81.10|959.05;40.09;115.64|0|1|mpvinewood|0
+vw_casino_penthouse|vw_casino_penthouse|vivienda|vw_casino_penthouse||925.00;46.00;81.10|959.05;40.09;115.64|0|1|mpvinewood|0
 finbank|Union Depository|banco|FINBANK||12.00;-700.00;44.00|2.70;-667.02;16.13|0|1|mision|0
-refit_unload|Tienda Max Renda|tienda|refit_unload||-585.80;-282.70;35.50|-585.82;-282.72;35.45|0|1|mision|0
+refit_unload|Tienda Max Renda|taller|refit_unload||-585.80;-282.70;35.50|-585.82;-282.72;35.45|0|1|mision|0
 methtrailer_grp1|Parque de caravanas Lost|vivienda|methtrailer_grp1||49.50;3744.50;40.00|49.49;3744.47;46.39|0|1|mision|0

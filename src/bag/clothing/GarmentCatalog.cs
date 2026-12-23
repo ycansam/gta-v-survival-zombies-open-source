@@ -28,6 +28,19 @@ namespace UltimoRefugio.Bag.Clothing
             return _names.TryGetValue(Key(female, prop, slot, drawable, AnyTexture), out name) ? name : null;
         }
 
+        /// <summary>Todas las prendas con textura concreta de un hueco.</summary>
+        public static IEnumerable<(int Drawable, int Texture, string Name)> Enumerate(bool female, bool prop, int slot)
+        {
+            Load();
+            long prefix = Key(female, prop, slot, 0, 0) >> 40;
+            foreach (var pair in _names)
+            {
+                int texture = (int)(pair.Key & 0xFFFFF);
+                if (pair.Key >> 40 == prefix && texture != AnyTexture)
+                    yield return ((int)((pair.Key >> 20) & 0xFFFFF), texture, pair.Value);
+            }
+        }
+
         private static void Load()
         {
             if (_names != null) return;

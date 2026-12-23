@@ -85,6 +85,32 @@ namespace UltimoRefugio.Decor
 
         public void Add(DecorSource source) => _sources.Add(source);
 
+        private Func<string, bool> _taken;
+
+        /// <summary>Lo que el jugador aparta del decorado pasa a recordarse y su sitio no lo vuelve a crear.</summary>
+        public void Remember(Func<Prop, string, bool> adopt, Func<string, bool> taken)
+        {
+            _taken = taken;
+            _mobiles.Pushed = (prop, id) =>
+            {
+                if (!adopt(prop, id)) return false;
+                // Deja de ser de su celda: descargarla ya no lo borra.
+                foreach (var cell in _cells.Values)
+                {
+                    int i = cell.Props.FindIndex(p => p.Handle == prop.Handle);
+                    if (i < 0) continue;
+                    cell.Kinds[(int)cell.Spots[i].Kind]--;
+                    cell.Props.RemoveAt(i);
+                    cell.Spots.RemoveAt(i);
+                    break;
+                }
+                return true;
+            };
+        }
+
+        private static string IdOf(DecorSpot spot) => string.Format(System.Globalization.CultureInfo.InvariantCulture,
+            "decor:{0:0.0};{1:0.0}", spot.X, spot.Y);
+
         public int Live => _cells.Values.Sum(c => c.Props.Count);
 
         public int LiveBy(char kind) => _cells.Values.Where(c => c.Source.Kind == kind).Sum(c => c.Props.Count);
@@ -312,6 +338,7 @@ namespace UltimoRefugio.Decor
                     if (src != reserved && live >= DecorSettings.MaxProps - Math.Max(0, _reserve - chaosLive)) break;
                     if (distant && farLeft <= 0) break;
                     var item = cell.Todo[i];
+                    if (_taken != null && _taken(IdOf(item.Spot))) { cell.Todo.RemoveAt(i); continue; }
                     bool capped = src.LiveCap > 0 && (src.CapKind == null || item.Spot.Kind == src.CapKind.Value);
                     bool hidden = item.Spot.Sparse && new Vector3(item.Spot.X, item.Spot.Y, 0f).DistanceTo2D(focus) > SparseFrom
                         || !Visible(item.Spot, player, focus, CreateMargin);
@@ -327,7 +354,7 @@ namespace UltimoRefugio.Decor
                         cell.Props.Add(prop);
                         cell.Spots.Add(item.Spot);
                         cell.Kinds[(int)item.Spot.Kind]++;
-                        if (mobile) _mobiles.Add(prop);
+                        if (mobile) _mobiles.Add(prop, IdOf(item.Spot));
                         if (settling != null && settling.Far) _settle.Add(prop, settling);
                         if (settling != null && settling.Soft) _audit.Add(prop, settling);
                         if (capped) capLive[src.Kind]++;

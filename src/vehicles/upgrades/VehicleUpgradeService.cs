@@ -10,6 +10,7 @@ namespace UltimoRefugio.Vehicles
         private readonly PersonalCar _personal;
         private readonly VehicleUpgrades _upgrades;
         private readonly ArmorGuard _guard;
+        private Vehicle _applied;
         private int _handle = -1, _armor = -1, _tint = -1;
 
         public VehicleUpgradeService(PersonalCar personal, VehicleUpgrades upgrades, VehicleDamage damage)
@@ -41,6 +42,14 @@ namespace UltimoRefugio.Vehicles
         public void Update()
         {
             var car = _personal.Live;
+            // El que deja de ser tuyo pierde la protección (las mejoras siguen guardadas con él).
+            if (_applied != null && _applied.Exists() && !_personal.IsMine(_applied))
+            {
+                ArmorEffect.Apply(_applied, 0);
+                _handle = -1;
+                _applied = null;
+            }
+            if (car != null) _applied = car;
             if (car == null) { _handle = -1; _guard.Update(null, 0); return; }
             int armor = Armor, tint = Tint;
             if (car.Handle != _handle || armor != _armor || tint != _tint)

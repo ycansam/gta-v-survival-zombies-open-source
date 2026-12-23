@@ -7,7 +7,7 @@ namespace UltimoRefugio.Bag.Clothing
     internal static class GarmentIdentity
     {
         /// <summary>Chaleco antibalas: en los personajes propios todo drawable del hueco 9 (distinto de 0) es armadura corporal (no verificado por nombre).</summary>
-        private static readonly GarmentTypes.Type BodyArmor = GarmentTypes.T("Chaleco antibalas", GarmentTypes.Form.Masc, 15);
+        private static readonly GarmentTypes.Type BodyArmor = GarmentTypes.T(ProtectionTable.BodyArmor, GarmentTypes.Form.Masc, ProtectionTable.OfType(ProtectionTable.BodyArmor));
 
         public static bool IsFemale(int model) => model == Game.GenerateHash("mp_f_freemode_01");
 
@@ -33,7 +33,7 @@ namespace UltimoRefugio.Bag.Clothing
         {
             string real;
             var type = TypeOf(female, prop, slot, custom, drawable, texture, out real);
-            if (real == null || (type.Protection >= 6 && slot != 4 && slot != 6)) return type.Name;
+            if (real == null || (type.Protection >= 10 && slot != 4 && slot != 6)) return type.Name;
             string color = GarmentColors.Of(real, type.Form);
             return color.Length == 0 ? type.Name : type.Name + " " + color;
         }

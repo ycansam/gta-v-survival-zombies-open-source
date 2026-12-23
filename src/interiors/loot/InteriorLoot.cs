@@ -4,10 +4,10 @@ using System.Linq;
 using GTA;
 using GTA.Math;
 using UltimoRefugio.Config;
+using UltimoRefugio.Containers;
 using UltimoRefugio.Interiors.Registry;
 using UltimoRefugio.Items;
 using UltimoRefugio.Spawning;
-using UltimoRefugio.Weapons;
 
 namespace UltimoRefugio.Interiors.Loot
 {
@@ -21,13 +21,13 @@ namespace UltimoRefugio.Interiors.Loot
         public const string TagPrefix = "il|";
 
         private readonly WorldItems _items;
-        private readonly WorldWeapons _weapons;
         private readonly InteriorWatch _watch;
         private readonly InteriorLootState _state;
         private readonly SpotFinder _finder;
         private readonly InteriorLootPlan _planner;
         private readonly Func<string> _siteId;
         private readonly Func<bool> _inRefuge;
+        private readonly Func<LootPlace?> _sitePlace;
 
         private readonly List<Vector3> _placed = new List<Vector3>();
         private Queue<PlannedItem> _pending;
@@ -36,20 +36,24 @@ namespace UltimoRefugio.Interiors.Loot
         private bool _armed;
         private int _readyAt, _nextStep;
 
-        public InteriorLoot(WorldItems items, WorldWeapons weapons, InteriorWatch watch, InteriorLootState state, SpotFinder finder,
-            InteriorLootPlan planner, Func<string> siteId, Func<bool> inRefuge)
+        public InteriorLoot(WorldItems items, InteriorWatch watch, InteriorLootState state, SpotFinder finder,
+            InteriorLootPlan planner, Func<string> siteId, Func<bool> inRefuge, Func<LootPlace?> sitePlace)
         {
             _items = items;
-            _weapons = weapons;
             _watch = watch;
             _state = state;
             _finder = finder;
             _planner = planner;
             _siteId = siteId;
             _inRefuge = inRefuge;
+            _sitePlace = sitePlace;
             _watch.Changed += OnChanged;
             _items.Taken += OnTaken;
         }
+
+        /// <summary>Se ha entrado en un interior con botín (lo usan los muebles registrables).</summary>
+        public event Action<InteriorVisit> Entered;
+        public event Action Left;
 
         public void Update(Ped player)
         {
@@ -82,6 +86,7 @@ namespace UltimoRefugio.Interiors.Loot
             _pending = null;
             _shape = null;
             _key = null;
+            Left?.Invoke();
         }
 
         private void Begin()
@@ -89,12 +94,23 @@ namespace UltimoRefugio.Interiors.Loot
             string site = _siteId();
             _key = Sanitize(site != null ? "s_" + site : string.Format(System.Globalization.CultureInfo.InvariantCulture,
                 "{0}_{1:0}_{2:0}_{3:0}", _watch.Hash, _watch.Position.X, _watch.Position.Y, _watch.Position.Z));
-            InteriorLootRule rule = _planner.Adjust(_watch.Type, _key, InteriorLootSettings.For(_watch.Type));
+            // En un sitio con puerta manda su tipo: una comisaría da botín policial aunque el interior sea prestado.
+            InteriorLootRule rule = InteriorLootSettings.ForPlace(_sitePlace())
+                ?? InteriorLootSettings.ForName(_watch.Name)
+                ?? _planner.Adjust(_watch.Type, _key, InteriorLootSettings.For(_watch.Type));
             _shape = _finder.Shape(_watch.Hash);
             var rooms = _shape == null ? new List<int>() : _shape.Rooms.Where(r => r.Index > 0).Select(r => r.Index).ToList();
             if (rooms.Count == 0) rooms.Add(_watch.Room);
             InteriorLootEntry entry = _state.Enter(_key, rule.RegenMs);
-            var plan = _planner.Build(_key, entry.Cycle, rule, rooms).Where(p => !entry.Taken.Contains(p.Index));
+            Entered?.Invoke(new InteriorVisit
+            {
+                Key = _key, Cycle = entry.Cycle, Handle = _watch.Handle, Quality = rule.Quality, Place = rule.Place,
+                Shape = _shape, RoomName = RoomName,
+            });
+            // Con muebles registrables, la mitad del botín está dentro de ellos y no a la vista.
+            bool furnished = _shape != null && _shape.Spots.Any(s => ContainerClassifier.Of(s.Name) != null);
+            var plan = _planner.Build(_key, entry.Cycle, rule, rooms, RoomName)
+                .Where(p => !entry.Taken.Contains(p.Index) && (!furnished || p.Index % 2 == 0));
             _pending = new Queue<PlannedItem>(plan);
         }
 
@@ -106,19 +122,15 @@ namespace UltimoRefugio.Interiors.Loot
             for (int c = 0; c < InteriorLootSettings.CandidatesPerStep; c++)
             {
                 if (!_finder.TryFind(_watch.Handle, _shape, item, random, player.Position, _placed, out Vector3 spot)) continue;
-                if (item.Weapon != 0)
-                {
-                    // Un arma suelta ya no lleva etiqueta: se marca como cogida al crearla (WorldWeapons la guarda).
-                    _weapons.DropAt(new WeaponData { Id = item.Weapon, Ammo = WeaponLoot.Ammo(random.NextDouble) }, spot + new Vector3(0f, 0f, 0.1f));
-                    _state.MarkTaken(_key, item.Index);
-                }
-                else _items.DropTagged(item.Stack, spot, TagPrefix + _key + "|" + item.Index, true);
+                _items.DropTagged(item.Stack, spot, TagPrefix + _key + "|" + item.Index, true);
                 _placed.Add(spot);
                 _pending.Dequeue();
                 return;
             }
             if (++item.Attempts >= InteriorLootSettings.AttemptsPerItem) _pending.Dequeue();
         }
+
+        private string RoomName(int index) => _shape?.Rooms.FirstOrDefault(r => r.Index == index)?.Name;
 
         private void OnTaken(string tag)
         {

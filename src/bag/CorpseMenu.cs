@@ -23,17 +23,19 @@ namespace UltimoRefugio.Bag
         private readonly Backpack _backpack;
         private readonly Inventory _inventory;
         private readonly Func<ItemStack, bool> _special;
+        private readonly Func<ItemStack, bool> _canTakeAll;
         private readonly List<LootEntry> _entries = new List<LootEntry>();
         private Action<List<LootEntry>> _onClose;
         private int _selected, _firstRow, _messageUntil;
         private string _message;
 
         /// <param name="special">Objetos que no van a la rejilla (prendas): devuelve verdadero si los ha cogido.</param>
-        public CorpseMenu(Backpack backpack, Inventory inventory, Func<ItemStack, bool> special)
+        public CorpseMenu(Backpack backpack, Inventory inventory, Func<ItemStack, bool> special, Func<ItemStack, bool> canTakeAll)
         {
             _backpack = backpack;
             _inventory = inventory;
             _special = special;
+            _canTakeAll = canTakeAll;
         }
 
         public bool IsOpen { get; private set; }
@@ -78,8 +80,8 @@ namespace UltimoRefugio.Bag
             var entry = _entries[index];
             if (entry.Weapon.HasValue)
             {
-                if (_backpack.Free(player) <= 0) { Say("Mochila llena."); return; }
                 player.Weapons.Give(entry.Weapon.Value, entry.Ammo, false, true);
+                UltimoRefugio.Weapons.WeaponWear.Set((uint)entry.Weapon.Value, entry.Condition);
             }
             else if (!_special(entry.Stack) && !_inventory.Slots.TryAdd(entry.Stack))
             {
@@ -93,6 +95,7 @@ namespace UltimoRefugio.Bag
         {
             for (int i = 0; i < _entries.Count;)
             {
+                if (_entries[i].Stack != null && !_canTakeAll(_entries[i].Stack)) { i++; continue; }
                 int before = _entries.Count;
                 Take(i, player);
                 if (_entries.Count == before) i++;
@@ -143,11 +146,10 @@ namespace UltimoRefugio.Bag
             if (_entries.Count > 0)
             {
                 var entry = _entries[_selected];
-                var color = RarityInfo.Color(entry.Rarity);
-                UiKit.Text(entry.Name, x + 12f, Y + 90f, 0.36f, UiTheme.Text);
-                UiKit.Text(RarityInfo.Name(entry.Rarity), x + 12f, Y + 114f, 0.28f, color);
-                if (entry.Weight > 0f) UiKit.Text($"Peso {entry.Weight:0.##} kg", x + 12f, Y + 138f, 0.3f, UiTheme.Muted);
-                UiKit.Text(entry.Detail, x + 12f, Y + 160f, 0.3f, UiTheme.Muted);
+                SelectedName.Draw(X, Y - 84f, W, 78f, entry.Name, RarityInfo.Color(entry.Rarity), RarityInfo.Name(entry.Rarity),
+                    entry.Count > 1 ? "x" + entry.Count : null);
+                if (entry.Weight > 0f) UiKit.Text($"Peso {entry.Weight:0.##} kg", x + 12f, Y + 96f, 0.34f, UiTheme.Text);
+                UiKit.Text(entry.Detail, x + 12f, Y + 124f, 0.3f, UiTheme.Muted);
             }
             float fraction = _backpack.MaxWeight <= 0f ? 0f : _backpack.Weight / _backpack.MaxWeight;
             UiKit.Text($"{_backpack.Weight:0.#} / {_backpack.MaxWeight:0.#} kg", x + 12f, Y + 206f, 0.3f, UiTheme.Text);

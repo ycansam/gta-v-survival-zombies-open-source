@@ -3,6 +3,7 @@ using System.Linq;
 using GTA;
 using GTA.Native;
 using UltimoRefugio.Config;
+using UltimoRefugio.Saves.Roster;
 using UltimoRefugio.Spawning;
 
 namespace UltimoRefugio.Survivors
@@ -23,6 +24,23 @@ namespace UltimoRefugio.Survivors
 
         public IEnumerable<Ped> Peds => _peds.Values;
 
+        // Cómo estaba cada uno al guardar, hasta que vuelve a tener cuerpo.
+        private readonly Dictionary<string, ActorRecord> _saved = new Dictionary<string, ActorRecord>();
+
+        public string SaveLine => GroupRecord.Line("companions", _community.Members.Select(m =>
+        {
+            var record = new GroupRecord(m.Name);
+            if (_peds.TryGetValue(m, out var ped) && ped.Exists() && !ped.IsDead) record.Actors.Add(Actors.Capture(ped));
+            else if (_saved.TryGetValue(m.Name, out var actor)) record.Actors.Add(actor);
+            return record;
+        }).Where(r => r.Actors.Count > 0));
+
+        public void RestoreSaved(IEnumerable<string> entries)
+        {
+            foreach (var record in GroupRecord.List(entries))
+                if (record.Actors.Count > 0) _saved[record.Head[0]] = record.Actors[0];
+        }
+
         public bool IsFull => _community.Members.Count >= SurvivalSettings.MaxCompanions;
 
         /// <summary>Recupera a los miembros que no tienen cuerpo en el mundo.</summary>
@@ -30,6 +48,19 @@ namespace UltimoRefugio.Survivors
         {
             foreach (var member in _community.Members.Where(m => !_peds.ContainsKey(m)).ToList())
             {
+                // En su sitio si el jugador reaparece cerca de él; si no, a su lado.
+                if (_saved.TryGetValue(member.Name, out var actor) && Actors.At(actor).DistanceTo(player.Position) < 150f)
+                {
+                    if (!Spawn.Ground(Actors.At(actor), out _)) continue;
+                    var back = Actors.Create(actor);
+                    if (back == null) continue;
+                    Arsenal.Civilian(back, true);
+                    Follow(player, member, back);
+                    Actors.Restore(back, actor);
+                    _saved.Remove(member.Name);
+                    Diagnostics.StuckLog.Trace($"compañeros: {member.Name} repuesto");
+                    continue;
+                }
                 var point = World.GetSafeCoordForPed(Spawn.Around(player.Position, 2f, 6f), false, 16);
                 var ped = point == GTA.Math.Vector3.Zero ? null : World.CreateRandomPed(point);
                 if (ped == null) continue;
@@ -74,7 +105,7 @@ namespace UltimoRefugio.Survivors
             away.Normalize();
             var goal = ped.Position + away * 250f;
             Function.Call(Hash.TASK_FOLLOW_NAV_MESH_TO_COORD, ped, goal.X, goal.Y, goal.Z, 1f, -1, 1f, 0, 0f);
-            ped.MarkAsNoLongerNeeded();
+            ped.IsPersistent = true;
             _leaving.Add(ped);
         }
 
@@ -87,6 +118,7 @@ namespace UltimoRefugio.Survivors
                 if (!ped.Exists()) { _leaving.RemoveAt(i); continue; }
                 if (ped.Position.DistanceTo(player.Position) > 120f && !ped.IsOnScreen)
                 {
+                    Diagnostics.Removals.Log("despedido", ped);
                     ped.Delete();
                     _leaving.RemoveAt(i);
                 }
@@ -97,7 +129,7 @@ namespace UltimoRefugio.Survivors
         {
             foreach (var pair in _peds.Where(p => !p.Value.Exists() || p.Value.IsDead).ToList())
             {
-                if (pair.Value.Exists()) pair.Value.MarkAsNoLongerNeeded();
+                if (pair.Value.Exists()) Leftovers.Keep(pair.Value);
                 _peds.Remove(pair.Key);
                 _community.Lose(pair.Key);
                 GTA.UI.Notification.Show($"{pair.Key.Name} ha muerto.");

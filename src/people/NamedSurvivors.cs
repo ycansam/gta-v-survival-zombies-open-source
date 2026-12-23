@@ -94,8 +94,12 @@ namespace UltimoRefugio.People
                 }
                 if (ped.Exists() && ped.IsDead) _dead.Add(person);
                 if (ped.Exists() && !ped.IsDead && (distance <= WorldSettings.SceneLoadRadius || ped.IsOnScreen)) continue;
-                if (ped.Exists()) ped.MarkAsNoLongerNeeded();
-                if (ped.Exists() && !ped.IsDead) ped.Delete();
+                if (ped.Exists() && ped.IsDead) Spawning.Leftovers.Keep(ped);
+                else
+                {
+                    if (ped.Exists()) ped.MarkAsNoLongerNeeded();
+                    if (ped.Exists() && !ped.IsDead) ped.Delete();
+                }
                 _present.Remove(person);
             }
         }
@@ -128,7 +132,7 @@ namespace UltimoRefugio.People
             bool known = _last.TryGetValue(person.Name, out var last);
             var point = known ? last.At : World.GetSafeCoordForPed(person.Home, false, 16);
             if (point == Vector3.Zero) point = person.Home;
-            if (!Spawn.Ground(point, out point) || point.DistanceTo(Game.Player.Character.Position) < 8f) return;
+            if (!Spawn.Ground(point, out point) || !known && point.DistanceTo(Game.Player.Character.Position) < 8f) return;
             var model = new Model(person.Model);
             if (!model.IsValid || !model.Request(500)) return;
             var ped = World.CreatePed(model, point);

@@ -12,6 +12,8 @@ namespace UltimoRefugio.Scenario
     {
         private const float GroundRadius = 11f, AirRadius = 34f;
         private readonly Dictionary<int, List<Vehicle>> _parked = new Dictionary<int, List<Vehicle>>();
+        // Plaza de cada vehículo: si el jugador se lo lleva, ahí no vuelve a salir.
+        private readonly Dictionary<int, Vector3> _origin = new Dictionary<int, Vector3>();
         private readonly List<(int Site, string Model, Vector3 Spot)> _pending = new List<(int, string, Vector3)>();
 
         public void Park(int site, Outpost outpost, Vector3 center)
@@ -39,8 +41,23 @@ namespace UltimoRefugio.Scenario
         {
             // Con la pantalla en negro se puede apurar más: nadie lo ve aparecer.
             float keepAway = loading ? 8f : 30f;
+            foreach (var list in _parked.Values)
+                foreach (var taken in list.Where(v => v.Exists() && (v == player.CurrentVehicle || Memory.MovedThings.Is(v))).ToList())
+                {
+                    if (_origin.TryGetValue(taken.Handle, out var spot)) ScenicCars.Spend(spot);
+                    list.Remove(taken);
+                }
+            // Destruido: su plaza queda gastada y no sale otro nuevo al cargar.
+            foreach (var list in _parked.Values)
+                foreach (var wreck in list.Where(v => v.Exists() && v.IsDead).ToList())
+                {
+                    if (_origin.TryGetValue(wreck.Handle, out var spot)) ScenicCars.Spend(spot);
+                    list.Remove(wreck);
+                    Spawning.Leftovers.Disown(wreck);
+                }
             foreach (var wanted in _pending.ToList())
             {
+                if (ScenicCars.IsSpent(wanted.Spot)) { _pending.Remove(wanted); continue; }
                 if (wanted.Spot.DistanceTo2D(player.Position) < keepAway) continue;
                 float ground = World.GetGroundHeight(wanted.Spot + new Vector3(0f, 0f, 3f));
                 if (ground == 0f) continue;
@@ -50,11 +67,12 @@ namespace UltimoRefugio.Scenario
                 if (!model.IsValid) continue;
                 var vehicle = World.CreateVehicle(model, new Vector3(wanted.Spot.X, wanted.Spot.Y, ground + 0.5f));
                 model.MarkAsNoLongerNeeded();
-                if (vehicle == null) continue;
+                if (vehicle == null || !vehicle.Exists()) continue;
                 vehicle.IsPersistent = true;
                 vehicle.PlaceOnGround();
                 if (!_parked.TryGetValue(wanted.Site, out var list)) _parked[wanted.Site] = list = new List<Vehicle>();
                 list.Add(vehicle);
+                _origin[vehicle.Handle] = wanted.Spot;
             }
         }
 

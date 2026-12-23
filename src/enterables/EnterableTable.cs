@@ -36,15 +36,15 @@ namespace UltimoRefugio.Enterables
             Add("hosp_sandy", "la clínica de Sandy Shores", Hospital, 1839f, 3673f, 34f, 0.4f, 3);
             Add("hosp_paleto", "la clínica de Paleto", Hospital, -247f, 6331f, 32f, 0.4f, 3);
             // Armerías y comisarías: munición, armas y mochilas tácticas; lo más raro.
-            Add("ammu_adams", "la armería de Adams Apple", Police, 17f, -1113f, 29.8f, 0.8f, 2);
-            Add("ammu_latigo", "la armería de Hawick", Police, 252f, -50f, 69.9f, 0.8f, 2);
-            Add("ammu_morningwood", "la armería de Morningwood", Police, -1306f, -394f, 36.7f, 0.8f, 2);
-            Add("ammu_sandy", "la armería de Sandy Shores", Police, 1693f, 3760f, 34.7f, 0.75f, 2);
-            Add("ammu_paleto", "la armería de Paleto", Police, -330f, 6083f, 31.5f, 0.75f, 2);
-            Add("poli_missionrow", "la comisaría de Mission Row", Police, 441f, -982f, 30.7f, 0.75f, 4);
+            Add("ammu_adams", "la armería de Adams Apple", Armory, 17f, -1113f, 29.8f, 0.8f, 2);
+            Add("ammu_latigo", "la armería de Hawick", Armory, 252f, -50f, 69.9f, 0.8f, 2);
+            Add("ammu_morningwood", "la armería de Morningwood", Armory, -1306f, -394f, 36.7f, 0.8f, 2);
+            Add("ammu_sandy", "la armería de Sandy Shores", Armory, 1693f, 3760f, 34.7f, 0.75f, 2);
+            Add("ammu_paleto", "la armería de Paleto", Armory, -330f, 6083f, 31.5f, 0.75f, 2);
+            Add("poli_missionrow", "la comisaría de Mission Row", Police, 434.7f, -982f, 30.7f, 0.75f, 4);
             Add("poli_vespucci", "la comisaría de Vespucci", Police, -1096f, -845f, 19f, 0.7f, 3);
-            Add("poli_sandy", "la comisaría de Sandy Shores", Police, 1853f, 3689f, 34.3f, 0.65f, 3);
-            Add("poli_paleto", "la comisaría de Paleto", Police, -448f, 6014f, 31.7f, 0.65f, 3);
+            Add("poli_sandy", "la comisaría de Sandy Shores", Police, 1855.1f, 3683.5f, 33.3f, 0.65f, 3);
+            Add("poli_paleto", "la comisaría de Paleto", Police, -443.5f, 6016.3f, 31.7f, 0.65f, 3);
             Add("poli_davis", "la comisaría de Davis", Police, 360f, -1584f, 29.3f, 0.7f, 3);
             // Casas con interior propio del modo historia.
             Add("casa_franklin1", "la casa de Strawberry", Home, -14f, -1440f, 31.1f, 0.45f, 2);

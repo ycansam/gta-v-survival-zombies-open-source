@@ -30,6 +30,9 @@ namespace UltimoRefugio.Config
         public const Keys UpgradeRefuge = Keys.N;
         public const Keys Menu = Keys.H;
         public const Keys Backpack = Keys.I;
+        /// <summary>Registro de misiones (con mando, desde el menú).</summary>
+        public const Keys Journal = Keys.M;
+        public const Keys Music = Keys.K;
         public const Keys Save = Keys.F5;
         public const Keys Load = Keys.F9;
         public const Keys Toggle = Keys.F10;
@@ -39,7 +42,6 @@ namespace UltimoRefugio.Config
         /// <summary>Encender o apagar la linterna (solo si se tiene).</summary>
         public const Keys Flashlight = Keys.T;
         public const Keys NightFilter = Keys.J;
-        public const Keys Immortal = Keys.K;
         public const Keys Debug = Keys.U;
         public const Keys Repair = Keys.O;
         /// <summary>Apagar y encender el motor del vehículo que conduces.</summary>

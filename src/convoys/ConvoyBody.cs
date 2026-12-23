@@ -208,6 +208,28 @@ namespace UltimoRefugio.Convoys
             return true;
         }
 
+        public int EscortLost => _escort.Lost;
+        public float Engine => _truck.Exists() ? _truck.EngineHealth : 0f;
+        public float Hull => _truck.Exists() ? _truck.BodyHealth : 0f;
+
+        /// <summary>Los daños con los que se guardó.</summary>
+        public void Damage(float engine, float hull, int escortLost)
+        {
+            if (engine > 0f) _truck.EngineHealth = engine;
+            if (hull > 0f) _truck.BodyHealth = hull;
+            _escort.Thin(escortLost);
+        }
+
+        /// <summary>Ya estaba destruido al guardar: queda el casco quemado, sin explosión a la vista ni aviso.</summary>
+        public void Wreck()
+        {
+            _fallen = true;
+            _freight.Delete();
+            _escort.Delete();
+            _driver?.Delete();
+            Function.Call(Hash.EXPLODE_VEHICLE, _truck, false, true);
+        }
+
         public bool Destroyed => !_truck.Exists() || _truck.IsDead || _driver == null || !_driver.Exists() || _driver.IsDead;
 
         /// <summary>Punto por el que no pasa, para buscar otra ruta; se entrega una sola vez.</summary>

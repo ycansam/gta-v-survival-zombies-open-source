@@ -7,6 +7,9 @@ namespace UltimoRefugio.Items
     /// <summary>Elige objetos para un lugar según su perfil, su calidad y la rareza de cada objeto.</summary>
     internal sealed class LootRoller
     {
+        /// <summary>Qué armas admite la instalación; la fija el arranque (las de contenido ausente no salen).</summary>
+        public static Func<uint, bool> WeaponAllowed = _ => true;
+
         private readonly Func<double> _random;
 
         public LootRoller(Func<double> random) => _random = random;
@@ -15,23 +18,31 @@ namespace UltimoRefugio.Items
         /// <paramref name="quality"/> va de 0 (ruinas) a 1 (instalación bien guardada): sube la parte de
         /// los objetos raros sin quitar nunca los comunes. Devuelve nulo si el lugar no tiene nada que dar.
         /// </summary>
-        public ItemStack Roll(LootPlace place, float quality) => Roll(place, quality, out _);
+        public ItemStack Roll(LootPlace place, float quality) =>
+            RollGroup(place, Pick(LootProfile.For(place).ToList(), p => p.Weight * Config.LootTuning.Get("grupo_", p.Group)).Group, quality);
 
-        /// <summary>Igual que <see cref="Roll(LootPlace, float)"/>; si sale un arma, la devuelve en <paramref name="weapon"/> (y el objeto es nulo).</summary>
-        public ItemStack Roll(LootPlace place, float quality, out uint weapon)
+        /// <summary>Como <see cref="Roll(LootPlace, float)"/> pero pesando cada grupo por el mueble; nulo si no encaja ninguno.</summary>
+        public ItemStack Roll(LootPlace place, Func<LootGroup, float> factor, float quality)
         {
-            weapon = 0;
-            var category = Pick(LootProfile.For(place).Select(p => (p.Category, p.Weight)).ToList(), c => c.Weight).Category;
-            if (category == ItemCategory.Weapon)
-            {
-                weapon = WeaponLoot.Pick(place, _random);
-                return null;
-            }
-            var candidates = ItemCatalog.Items.Where(d => d.Category == category).ToList();
+            var rows = LootProfile.For(place).Where(p => factor(p.Group) > 0f).ToList();
+            // Cajones, escritorios y cajas fuertes guardan cosas personales en cualquier sitio.
+            if (factor(LootGroup.Special) > 1f && rows.All(p => p.Group != LootGroup.Special)) rows.Add((LootGroup.Special, 4f));
+            return rows.Count == 0 ? null : RollGroup(place, Pick(rows, p => p.Weight * factor(p.Group) * Config.LootTuning.Get("grupo_", p.Group)).Group, quality);
+        }
+
+        /// <summary>Un objeto de un grupo concreto; las armas de fuego salen casi siempre descargadas.</summary>
+        public ItemStack RollGroup(LootPlace place, LootGroup group, float quality)
+        {
+            var candidates = LootPools.For(place, group).Where(d => !d.IsWeapon || WeaponAllowed(d.Weapon)).ToList();
             if (candidates.Count == 0) return null;
             float boost = Math.Max(0f, Math.Min(1f, quality));
             var def = Pick(candidates, d => RarityInfo.Weight(d.Rarity) * (1f + boost * (int)d.Rarity) * RarityProfile.Factor(place, d.Rarity));
-            return new ItemStack(def, Amount(def));
+            var stack = new ItemStack(def, Amount(def));
+            if (def.IsWeapon && group != LootGroup.Melee) stack.Charge = _random() < 0.8 ? 0 : 12;
+            // La llave recuerda de qué edificio es (1..10).
+            if (def.Id == "key_site") stack.Charge = 1 + (int)(_random() * 10);
+            if (ItemCondition.Tracks(def)) stack.Condition = ItemCondition.Roll(_random(), quality);
+            return stack;
         }
 
         private int Amount(ItemDef def)

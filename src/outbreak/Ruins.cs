@@ -84,7 +84,7 @@ namespace UltimoRefugio.Scenario
                 bool highway = Wrecks.OnHighway(road);
                 if (!highway && chance >= 65) continue;
                 // Sin cupo se deja para luego: cambiar atasco por coche suelto no sería lo mismo.
-                if (highway && !Pools.VehicleRoom) continue;
+                if (highway && !Pools.SceneryVehicleRoom) continue;
                 _scenes[cell] = highway ? Jam(road, heading, random) : Build(road, heading, random);
                 // Sobre la ruta de un transporte no se queda nada.
                 _layout.Lanes?.Cut(_scenes[cell].Entities);

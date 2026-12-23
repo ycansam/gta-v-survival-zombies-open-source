@@ -21,7 +21,7 @@ namespace UltimoRefugio.Scenario
             if (!model.Request(500)) return null;
             var vehicle = World.CreateVehicle(model, position, heading);
             model.MarkAsNoLongerNeeded();
-            if (vehicle == null) return null;
+            if (vehicle == null || !vehicle.Exists()) return null;
             vehicle.IsPersistent = true;
             vehicle.PlaceOnGround();
             vehicle.DirtLevel = 15f;

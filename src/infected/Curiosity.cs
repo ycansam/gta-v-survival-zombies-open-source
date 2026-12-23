@@ -8,14 +8,20 @@ namespace UltimoRefugio.Infected
     /// <summary>Ir a mirar un punto donde ha sonado algo, rondar un poco y olvidarse.</summary>
     internal sealed class Curiosity
     {
-        private const int GiveUpMs = 30000, LoudGiveUpMs = 45000, LookAroundMs = 8000;
+        private const int GiveUpMs = 30000, LoudGiveUpMs = 45000, LookAroundMs = 8000, HighMs = 30000;
         private const float Scatter = 5f, LoudScatter = 1.5f, Same = 8f, LoudSame = 6f, Arrived = 4f;
         private Vector3 _heard, _spot;
         private int _until;
-        private bool _ordered, _looking, _loud;
+        private bool _ordered, _looking, _loud, _high;
+
+        /// <summary>A dónde va de verdad (ya en suelo accesible).</summary>
+        public Vector3 Destination { get; private set; }
 
         public bool Active => Game.GameTime < _until;
         public bool Hurry { get; private set; }
+        /// <summary>El punto queda en alto, sin camino.</summary>
+        public bool High => _high;
+        public Vector3 Spot => _heard;
 
         /// <param name="loud">Ruido fuerte del jugador: va con prisa, apenas se desvía y tarda más en rendirse.</param>
         public void Start(Vector3 at, bool hurry, bool loud = false)
@@ -30,7 +36,7 @@ namespace UltimoRefugio.Infected
             _heard = at;
             _spot = Spawn.Around(at, 0f, loud ? LoudScatter : Scatter);
             _until = Game.GameTime + (loud ? LoudGiveUpMs : GiveUpMs);
-            _ordered = _looking = false;
+            _ordered = _looking = _high = false;
             _loud = loud;
             Hurry = hurry;
         }
@@ -46,11 +52,21 @@ namespace UltimoRefugio.Infected
             {
                 _ordered = true;
                 _looking = false;
-                Function.Call(Hash.TASK_FOLLOW_NAV_MESH_TO_COORD, ped, _spot.X, _spot.Y, _spot.Z, speed, -1, 1.5f, 0, 0f);
+                // Ruido en alto: la ruta va al suelo de debajo, no al tejado.
+                var to = Destination = Reachable.Below(_spot, ped.Position);
+                _high = to.Z < _spot.Z - 1f;
+                Function.Call(Hash.TASK_FOLLOW_NAV_MESH_TO_COORD, ped, to.X, to.Y, to.Z, speed, -1, 1.5f, 0, 0f);
             }
-            else if (!_looking && ped.Position.DistanceTo2D(_spot) < Arrived)
+            else if (!_looking && ped.Position.DistanceTo2D(Destination) < Arrived)
             {
                 _looking = true;
+                // Debajo de un ruido en alto se quedan agolpados mirando arriba 30 s.
+                if (_high)
+                {
+                    _until = Game.GameTime + HighMs;
+                    Function.Call(Hash.TASK_TURN_PED_TO_FACE_COORD, ped, _spot.X, _spot.Y, _spot.Z, -1);
+                    return true;
+                }
                 _until = System.Math.Min(_until, Game.GameTime + LookAroundMs);
                 Function.Call(Hash.TASK_WANDER_IN_AREA, ped, _spot.X, _spot.Y, _spot.Z, 6f, 1f, 2f);
             }

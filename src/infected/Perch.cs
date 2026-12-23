@@ -48,6 +48,8 @@ namespace UltimoRefugio.Infected
                 double angle = (ped.Handle * 137 % 360) * Math.PI / 180.0;
                 float reach = 0.6f + ped.Handle % 3 * 0.6f;
                 var at = target.Position + new Vector3((float)Math.Cos(angle), (float)Math.Sin(angle), 0f) * reach;
+                // En alto de verdad no hay ruta hasta arriba: se va al suelo de debajo.
+                at = Reachable.Below(at, ped.Position);
                 // Solo en recta si no hay pared entre medias; si la hay, rodea por el navmesh.
                 if (Walls.Between(ped.Position, at, ped))
                     Function.Call(Hash.TASK_FOLLOW_NAV_MESH_TO_COORD, ped, at.X, at.Y, at.Z, speed, 6000, 1f, 0, 0f);

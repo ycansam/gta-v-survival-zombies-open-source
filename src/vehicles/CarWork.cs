@@ -1,7 +1,9 @@
 using GTA;
 using GTA.Math;
 using GTA.UI;
+using UltimoRefugio.Config;
 using UltimoRefugio.Memory;
+using UltimoRefugio.Search;
 using UltimoRefugio.Resources;
 
 namespace UltimoRefugio.Vehicles
@@ -20,6 +22,7 @@ namespace UltimoRefugio.Vehicles
         private readonly EngineRepair _repair;
         private readonly RepairPanel _panel;
         private readonly ParkedCars _parked;
+        private readonly Inventory _inventory;
         private readonly CarModsMenu _mods;
         private readonly System.Func<string> _personalId;
         private readonly System.Func<Vehicle, int> _armorOf;
@@ -33,6 +36,7 @@ namespace UltimoRefugio.Vehicles
             CarModsMenu mods, System.Func<string> personalId, System.Func<Vehicle, int> armorOf)
         {
             _storage = storage;
+            _inventory = inventory;
             _parked = parked;
             _mods = mods;
             _personalId = personalId;
@@ -49,7 +53,9 @@ namespace UltimoRefugio.Vehicles
             switch (_zone)
             {
                 case VehicleZone.Trunk: return (bike ? "Pulsa ~INPUT_CONTEXT~ para abrir las alforjas" : "Pulsa ~INPUT_CONTEXT~ para abrir el maletero", _anchor);
-                case VehicleZone.Cabin: return ("Pulsa ~INPUT_CONTEXT~ para registrar el interior", _anchor);
+                case VehicleZone.Cabin: return ("Pulsa ~INPUT_CONTEXT~ para registrar los asientos", _anchor);
+                case VehicleZone.Glovebox: return ("Pulsa ~INPUT_CONTEXT~ para registrar la guantera", _anchor);
+                case VehicleZone.RearSeats: return ("Pulsa ~INPUT_CONTEXT~ para registrar los asientos traseros", _anchor);
                 case VehicleZone.Engine:
                     return IsMine(_target) && _needs != null && _needs.Level == RepairLevel.None && !_mods.Busy
                         ? ("Pulsa ~INPUT_CONTEXT~ para mejorar tu vehículo (blindaje y cristales)", _anchor) : (null, Vector3.Zero);
@@ -60,7 +66,7 @@ namespace UltimoRefugio.Vehicles
         private bool IsMine(Vehicle vehicle) => vehicle != null && _personalId() != null && _parked.IdOf(vehicle) == _personalId();
 
         /// <summary>Acción con la tecla de actuar. Falso si aquí no hay nada que hacer con un vehículo.</summary>
-        public bool Use(Ped player, StorageMenu menu)
+        public bool Use(Ped player, StorageMenu menu, SearchSession search)
         {
             if (_repair.Working)
             {
@@ -73,11 +79,11 @@ namespace UltimoRefugio.Vehicles
             {
                 case VehicleZone.Trunk:
                 case VehicleZone.Cabin:
+                case VehicleZone.Glovebox:
+                case VehicleZone.RearSeats:
                     var zone = _zone;
-                    var box = _storage.Get(vehicle, zone);
-                    if (box == null) return false;
-                    menu.Open(vehicle, zone, box, () => _storage.MarkModified(vehicle, zone));
-                    return true;
+                    if (zone != VehicleZone.Trunk && !VehicleClassSpace.HasCabin(vehicle.ClassType)) return false;
+                    return Look(player, vehicle, zone, menu, search);
                 case VehicleZone.Engine:
                     if (_needs != null && _needs.Level == RepairLevel.None && IsMine(vehicle))
                     {
@@ -87,6 +93,8 @@ namespace UltimoRefugio.Vehicles
                     if (_needs == null || _needs.Level == RepairLevel.None) return false;
                     if (!_repair.CanPay(_needs))
                     {
+                        // Con herramientas, de un motor averiado que no se puede arreglar se sacan piezas.
+                        if (!IsMine(vehicle) && _inventory.Slots.Count("tools") > 0) return Look(player, vehicle, VehicleZone.Engine, menu, search);
                         Notification.Show("Faltan piezas: míralas en el panel del motor.");
                         return true;
                     }
@@ -95,6 +103,31 @@ namespace UltimoRefugio.Vehicles
                 default:
                     return false;
             }
+        }
+
+        private bool Look(Ped player, Vehicle vehicle, VehicleZone zone, StorageMenu menu, SearchSession search)
+        {
+            if (_storage.Visited(vehicle, zone)) return Open(vehicle, zone, menu);
+            var at = vehicle.Position;
+            search.Begin(player, new SearchRequest
+            {
+                Title = "Registrando: " + VehicleSource.NameOf(zone).ToLowerInvariant(), At = _anchor,
+                Kind = zone == VehicleZone.Trunk || zone == VehicleZone.Engine ? SearchKind.Trunk
+                    : zone == VehicleZone.Glovebox ? SearchKind.Glovebox : SearchKind.Furniture,
+                Valid = () => vehicle.Exists() && vehicle.Position.DistanceTo(at) < 0.5f,
+                Done = () => Open(vehicle, zone, menu),
+            });
+            return true;
+        }
+
+        private bool Open(Vehicle vehicle, VehicleZone zone, StorageMenu menu)
+        {
+            var box = _storage.Get(vehicle, zone);
+            if (box == null) return false;
+            // Se apunta ya al abrir: un autoguardado con el menú abierto no puede guardar la mochila sin el coche.
+            _storage.MarkModified(vehicle, zone);
+            menu.Open(new VehicleSource(vehicle, zone), box, () => _storage.MarkModified(vehicle, zone));
+            return true;
         }
 
         /// <summary>Cada fotograma: elige el vehículo cercano, mide la zona, lleva la reparación y dibuja el panel.</summary>

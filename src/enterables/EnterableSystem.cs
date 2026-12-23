@@ -7,6 +7,7 @@ using UltimoRefugio.Config;
 using UltimoRefugio.Diagnostics;
 using UltimoRefugio.Interiors;
 using UltimoRefugio.Items;
+using UltimoRefugio.Scenario;
 using UltimoRefugio.Spawning;
 
 namespace UltimoRefugio.Enterables
@@ -31,6 +32,8 @@ namespace UltimoRefugio.Enterables
         private int _nextDirect;
         private Vector3 _anchor;
         private int _lockUntil;
+        private int _outSince;
+        private bool _borrowed;
 
         public EnterableSystem(string interiorsCsv, WorldItems items, InteriorPopulation population, Action moved)
         {
@@ -59,9 +62,25 @@ namespace UltimoRefugio.Enterables
             }
         }
 
-        private EnterableSite Current => _state.Current == null ? null : _catalog.Find(_state.Current);
+        private EnterableSite _adhoc;
 
-        public void Restore(Dictionary<string, string> data) => _state.Restore(data);
+        private EnterableSite Current => _state.Current == null ? null
+            : _catalog.Find(_state.Current) ?? (_adhoc?.Id == _state.Current ? _adhoc : null);
+
+        /// <summary>Tipo de botín del sitio en el que se está (manda sobre el del interior prestado).</summary>
+        public LootPlace? CurrentPlace => Current?.Place;
+
+        public void Restore(Dictionary<string, string> data)
+        {
+            _state.Restore(data);
+            _ipls.Release();
+            _anchor = Vector3.Zero;
+            _outSince = 0;
+            var site = Current;
+            var def = site == null ? null : site.Destination ?? site.Interior;
+            if (def != null) _ipls.Require(def);
+            _borrowed = def != null && EnterableTransit.Borrowed(def, site.Door);
+        }
 
         public IEnumerable<string> SaveLines => _state.Lines();
 
@@ -84,7 +103,11 @@ namespace UltimoRefugio.Enterables
             if (!On) return;
             if (_state.Current != null)
             {
-                if (_anchor == Vector3.Zero) _anchor = player.Position;
+                bool inside = Indoors.Is(player);
+                if (inside && _anchor == Vector3.Zero) _anchor = player.Position;
+                if (inside || player.IsDead || !GTA.UI.Screen.IsFadedIn) _outSince = 0;
+                else if (_outSince == 0) _outSince = Game.GameTime;
+                else if (Game.GameTime - _outSince > 1000) { Outside(player); return; }
                 _ipls.Update(player.Position, _catalog, _state.Current);
                 _loot.Pump(EnterableSettings.LootPerStep);
                 return;
@@ -161,16 +184,49 @@ namespace UltimoRefugio.Enterables
                 GTA.UI.Notification.Show("No se puede entrar: el sitio no está disponible.");
                 return true;
             }
+            Go(player, site);
+            return true;
+        }
+
+        /// <summary>Entrada de reserva para otro sistema cuyo interior ha fallado: un sitio sin puerta propia en el catálogo.</summary>
+        public void EnterBorrowed(Ped player, string name, LootPlace place, int infected)
+        {
+            if (!On || _state.Current != null) return;
+            var at = player.Position;
+            _adhoc = new EnterableSite { Id = $"e{(int)at.X}_{(int)at.Y}", Name = name, Place = place, Door = at, Quality = 0.4f, Infected = infected };
+            if (!_state.Unavailable.Contains(_adhoc.Id)) Go(player, _adhoc);
+        }
+
+        private void Go(Ped player, EnterableSite site)
+        {
             bool entered = _transit.Enter(player, site, _state);
             Diagnostics.StuckLog.Trace($"[sitios] entrar {site.Id} puerta=({site.Door.X:0},{site.Door.Y:0},{site.Door.Z:0}) interior={(site.Interior == null ? "-" : site.Interior.Id)} -> {(entered ? "dentro" : "no disponible")}");
-            if (!entered) return true;
+            if (!entered) return;
             _state.Current = site.Id;
             _anchor = player.Position;
+            _borrowed = _transit.LastBorrowed;
+            _outSince = 0;
             _lockUntil = Game.GameTime + EnterableSettings.ExitLockMs;
             // El sitio se apunta como saqueado antes de soltar nada: si no hay sitio para objetos se reintenta otro día.
             if (site.Id != _state.Refuge && !_state.Looted(site.Id) && _loot.Stock(site, _anchor, !InteriorLootOn)) _state.MarkLooted(site.Id, EnterableSettings.RefillMs);
             _moved();
-            return true;
+        }
+
+        // De un interior solo se sale con el botón: al prestado se devuelve; si no, el sitio se da por cerrado sin mover al jugador.
+        private void Outside(Ped player)
+        {
+            _outSince = 0;
+            if (_borrowed && _anchor != Vector3.Zero && _anchor.DistanceTo(player.Position) < 150f)
+            {
+                InteriorCheck.Land(player, _anchor, EnterableSettings.LoadMs);
+                return;
+            }
+            _state.Current = null;
+            _anchor = Vector3.Zero;
+            _loot.Cancel();
+            _transit.Unpin();
+            _emergency.Reset();
+            StuckLog.Trace("[sitios] cerrado: ya no está dentro");
         }
 
         public void Clear()
@@ -201,7 +257,8 @@ namespace UltimoRefugio.Enterables
         // Mantener actuar lejos del ancla saca al jugador aunque el ancla sea incorrecta.
         private void DrawEmergency(Ped player)
         {
-            if (Ui.UiModal.Active || player.IsInVehicle() || CanLeave(player)) { _emergency.Reset(); return; }
+            if (Ui.UiModal.Active || player.IsInVehicle() || CanLeave(player)
+                || !Ui.InteractionArbiter.Claim("salir_emergencia", Ui.InteractionArbiter.Rest, 0f)) { _emergency.Reset(); return; }
             Ui.WorldPrompt.Show("Mantén E para salir", player.Position + new Vector3(0f, 0f, 1.3f), _emergency.Progress, Controls.Name(Controls.Interact));
             if (_emergency.Read()) { Trace(player, "emergencia (mantener)"); Leave(player); }
         }

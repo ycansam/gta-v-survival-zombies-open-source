@@ -1,7 +1,4 @@
-﻿using System.Collections.Generic;
 using GTA;
-using GTA.Math;
-using GTA.Native;
 using UltimoRefugio.Items;
 using UltimoRefugio.Resources;
 
@@ -10,12 +7,14 @@ namespace UltimoRefugio.Bag
     /// <summary>Mochila puesta: cuánto añade a la rejilla y su modelo en la espalda.</summary>
     internal sealed class BackpackGear
     {
-        private static readonly string[] Models = { "prop_michael_backpack", "p_ld_heist_bag_01", "prop_cs_shopping_bag" };
-
         private readonly Inventory _inventory;
-        private Prop _prop;
+        private readonly BackpackMount _mount;
 
-        public BackpackGear(Inventory inventory) => _inventory = inventory;
+        public BackpackGear(Inventory inventory, BackpackMount mount)
+        {
+            _inventory = inventory;
+            _mount = mount;
+        }
 
         public ItemDef Worn { get; private set; }
 
@@ -26,7 +25,7 @@ namespace UltimoRefugio.Bag
             var def = ItemCatalog.Get(id ?? "");
             if (def == null || !BackpackTypes.Is(def.Id)) return;
             Worn = def;
-            Show(player);
+            _mount.Show(player, def.Id);
         }
 
         /// <summary>Se pone la mochila del hueco. Si ya llevaba otra, se cambia (vuelve a la rejilla).</summary>
@@ -39,7 +38,7 @@ namespace UltimoRefugio.Bag
             _inventory.Slots.Take(slot, 1);
             Worn = stack.Def;
             Resize();
-            Show(player);
+            _mount.Show(player, Worn.Id);
             if (previous != null) _inventory.Slots.TryAdd(new ItemStack(previous));
             return true;
         }
@@ -52,7 +51,7 @@ namespace UltimoRefugio.Bag
             var def = Worn;
             Worn = null;
             _inventory.Resize(Inventory.BaseSlots, Inventory.BaseWeight);
-            Hide();
+            _mount.Hide();
             _inventory.Slots.TryAdd(new ItemStack(def));
             return true;
         }
@@ -60,7 +59,12 @@ namespace UltimoRefugio.Bag
         public bool CanRemove() => Worn == null
             || (UsedSlots() <= Inventory.BaseSlots - 1 && _inventory.Slots.Weight + Worn.Weight <= Inventory.BaseWeight);
 
-        public void Clear() => Hide();
+        public void Clear() => _mount.Hide();
+
+        public void Update(Ped player)
+        {
+            if (Worn != null) _mount.Keep(player, Worn.Id);
+        }
 
         private int UsedSlots()
         {
@@ -74,30 +78,6 @@ namespace UltimoRefugio.Bag
             var t = BackpackTypes.All[Worn.Id];
             int slots = t.Slots; float weight = t.Weight;
             _inventory.Resize(Inventory.BaseSlots + slots, Inventory.BaseWeight + weight);
-        }
-
-        private void Show(Ped player)
-        {
-            Hide();
-            foreach (var name in Models)
-            {
-                var model = new Model(name);
-                if (!model.IsValid || !model.Request(300)) continue;
-                var prop = World.CreateProp(model, player.Position, false, false);
-                model.MarkAsNoLongerNeeded();
-                if (prop == null) continue;
-                int bone = Function.Call<int>(Hash.GET_PED_BONE_INDEX, player, 24816); // columna
-                Function.Call(Hash.ATTACH_ENTITY_TO_ENTITY, prop, player, bone, 0.0f, -0.12f, 0.0f, 0f, 90f, 180f,
-                    false, false, false, false, 2, true);
-                _prop = prop;
-                return;
-            }
-        }
-
-        private void Hide()
-        {
-            if (_prop != null && _prop.Exists()) _prop.Delete();
-            _prop = null;
         }
     }
 }

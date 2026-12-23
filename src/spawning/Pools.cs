@@ -8,8 +8,9 @@ namespace UltimoRefugio.Spawning
     /// </summary>
     internal static class Pools
     {
+        // Vehículos: el juego deja de crear hacia 128-131; el decorado se queda antes para dejar sitio a lo que importa.
         // Margen para lo que crea el juego, y hueco para guarniciones, tiendas y vecinos.
-        private const int Spare = 21, Reserved = 45, HordeCeiling = 300, MaxVehicles = 260, RefreshMs = 250;
+        private const int Spare = 21, Reserved = 45, HordeCeiling = 300, MaxVehicles = 120, SceneryVehicles = 105, RefreshMs = 250;
 
         // Lo que admite de verdad este juego: más si se ha ampliado con tools/nightpatch.
         // Aunque el juego admita más (450), pasar de unos 340 personajes lo congela.
@@ -20,7 +21,7 @@ namespace UltimoRefugio.Spawning
         private static int MaxHorde => System.Math.Min(HordeCeiling, MaxPeds - Reserved);
 
         /// <summary>Un 20 % menos de infectados que el máximo que admite el juego, de día y de noche.</summary>
-        public static int HordeCap => MaxHorde * 80 / 100 * (IsNight ? 88 : 100) / 100;
+        public static int HordeCap => Config.DensitySettings.Reduced(MaxHorde * 80 / 100 * (IsNight ? 88 : 100) / 100);
 
         /// <summary>De noche el tope de la horda es un 12 % menor que de día (antes 30 %; sube junto al +25 % de cupo nocturno).</summary>
         private static bool IsNight { get { int h = World.CurrentTimeOfDay.Hours; return h >= 21 || h < 6; } }
@@ -36,6 +37,8 @@ namespace UltimoRefugio.Spawning
         public static bool HordeRoom { get { Read(); return _peds < MaxHorde; } }
 
         public static bool VehicleRoom { get { Read(); return _vehicles < MaxVehicles; } }
+
+        public static bool SceneryVehicleRoom { get { Read(); return _vehicles < SceneryVehicles; } }
 
         /// <summary>Se anota lo recién creado hasta la siguiente lectura.</summary>
         public static void AddPed() => _peds++;

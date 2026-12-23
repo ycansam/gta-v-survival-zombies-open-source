@@ -10,6 +10,14 @@ namespace UltimoRefugio.Bag
     /// <summary>Huecos limitados sobre lo que ya se tiene: armas, existencias y ropa.</summary>
     internal sealed class Backpack
     {
+        private static string StateOf(Garment g)
+        {
+            string key = Clothing.GarmentWear.Key(g.Model, g.Prop, g.Slot, g.Drawable, g.Texture);
+            int c = Clothing.GarmentWear.Get(key);
+            string blood = Clothing.GarmentWear.Bloody(key) ? ", ensangrentada" : "";
+            return (c >= 75 ? "en buen estado" : c >= 45 ? "gastada" : "rota") + blood;
+        }
+
         private readonly Inventory _inventory;
         private readonly Closet _closet;
         private readonly BackpackGear _gear;
@@ -27,12 +35,13 @@ namespace UltimoRefugio.Bag
         public float Weight => _inventory.Slots.Weight;
         public float MaxWeight => _inventory.Slots.MaxWeight;
 
-        public int Free(Ped player) => Math.Max(0, Capacity - Items(player).Count);
+        // Las armas equipadas van en sus ranuras: no ocupan huecos de mochila.
+        public int Free(Ped player) => Math.Max(0, Capacity - Items(player).Count(i => i.Kind != BagKind.Weapon));
 
         public List<BagItem> Items(Ped player)
         {
             var items = new List<BagItem>();
-            foreach (WeaponHash weapon in Enum.GetValues(typeof(WeaponHash)).Cast<WeaponHash>().Distinct())
+            foreach (WeaponHash weapon in UltimoRefugio.Weapons.WeaponNames.Known.Select(h => (WeaponHash)h))
             {
                 if (weapon == WeaponHash.Unarmed || weapon == WeaponHash.Parachute
                     || !Function.Call<bool>(Hash.HAS_PED_GOT_WEAPON, player, (uint)weapon, false)) continue;
@@ -56,13 +65,16 @@ namespace UltimoRefugio.Bag
             for (int i = 0; i < slots.Size; i++)
                 if (slots[i] != null)
                     items.Add(new BagItem { Kind = BagKind.Stack, Key = i, Label = Describe(slots[i]),
-                        Icon = slots[i].Def.Id, Category = slots[i].Def.Category, Rarity = slots[i].Def.Rarity, Count = slots[i].Count,
-                        UnitWeight = slots[i].Def.Weight, Detail = slots[i].Def.Category == UltimoRefugio.Items.ItemCategory.Backpack ? BackpackTypes.Describe(slots[i].Def.Id) : $"Valor de trueque {slots[i].Def.Value}" });
+                        Icon = slots[i].Def.IsWeapon ? UltimoRefugio.Weapons.WeaponNames.IconOf(slots[i].Def.Weapon) : slots[i].Def.Id, Category = slots[i].Def.Category, Rarity = slots[i].Def.Rarity, Count = slots[i].Count,
+                        UnitWeight = slots[i].Def.Weight, Detail = slots[i].Def.IsWeapon ? DescribeWeapon(slots[i]) : slots[i].Def.Category == UltimoRefugio.Items.ItemCategory.Backpack ? BackpackTypes.Describe(slots[i].Def.Id) : UltimoRefugio.Items.ItemCondition.Detail(slots[i]) });
             for (int i = 0; i < _closet.Stored.Count; i++)
                 items.Add(new BagItem { Kind = BagKind.Clothing, Key = i, Label = _closet.Stored[i].Label,
-                    Category = UltimoRefugio.Items.ItemCategory.Clothing, Count = 1, Icon = "cat_Clothing", Detail = $"Protección +{Clothing.ClothingProtection.Of(_closet.Stored[i])}% · se pone encima del aspecto" });
+                    Category = UltimoRefugio.Items.ItemCategory.Clothing, Count = 1, Icon = "cat_Clothing", Detail = $"Protección +{Clothing.ClothingProtection.Of(_closet.Stored[i])}% · {StateOf(_closet.Stored[i])} · se pone encima del aspecto" });
             return items;
         }
+
+        private static string DescribeWeapon(UltimoRefugio.Items.ItemStack stack) =>
+            $"Ranura {UltimoRefugio.Weapons.WeaponSlots.Label(UltimoRefugio.Weapons.WeaponNames.SlotOf(stack.Def.Weapon))} · {stack.Charge} balas";
 
         // El nombre que usa el propio juego, en el idioma en que esté puesto.
         private static string Name(WeaponHash weapon)

@@ -20,6 +20,8 @@ namespace UltimoRefugio.Memory
 
         private readonly Dictionary<string, List<LayoutPiece>> _groups = new Dictionary<string, List<LayoutPiece>>();
         private readonly Dictionary<string, int> _seen = new Dictionary<string, int>();
+        // Piezas que el jugador se ha llevado: siguen en el archivo del mundo y es la partida guardada la que dice cuáles faltan.
+        private readonly Dictionary<string, LayoutPiece> _gone = new Dictionary<string, LayoutPiece>();
         private readonly ForgottenZones _zones;
         private readonly string _path;
         private readonly Grounding _grounding;
@@ -35,20 +37,32 @@ namespace UltimoRefugio.Memory
 
         private void Release(LayoutPiece piece)
         {
-            if (!_groups.TryGetValue(piece.grupo, out var list) || !list.Remove(piece)) return;
-            Write();
+            if (_groups.TryGetValue(piece.grupo, out var list)) Take(list, piece);
         }
 
-        public void Load()
+        private void Take(List<LayoutPiece> list, LayoutPiece piece)
+        {
+            if (!list.Remove(piece)) return;
+            piece.Live = null;
+            _gone[Key(piece)] = piece;
+        }
+
+        public string SaveLine => "gone=" + string.Join(",", _gone.Keys);
+        public int GoneCount => _gone.Count;
+
+        public void Load(IEnumerable<string> gone)
         {
             _groups.Clear();
+            _gone.Clear();
+            var taken = new HashSet<string>(gone);
             foreach (var piece in WorldFile.Read<LayoutPiece>(_path, _zones.Seed) ?? new List<LayoutPiece>())
             {
                 // Muros de una versión anterior, que se apuntaban repetidos.
                 if (piece.grupo.StartsWith("wall") || piece.grupo.StartsWith("muro") || piece.grupo.StartsWith("cerco") || piece.grupo.StartsWith("valla")
                     || Config.StrongholdSettings.Retired.Contains(piece.grupo)) continue;
                 if (!_groups.TryGetValue(piece.grupo, out var list)) _groups[piece.grupo] = list = new List<LayoutPiece>();
-                list.Add(piece);
+                if (taken.Contains(Key(piece))) _gone[Key(piece)] = piece;
+                else list.Add(piece);
             }
             ClearCamps();
             // Si ya hay rutas de transportes, lo que traiga el almacén encima de ellas se quita.
@@ -75,7 +89,7 @@ namespace UltimoRefugio.Memory
             if (changed) Write();
         }
 
-        private void Write() => WorldFile.Write(_path, _zones.Seed, _groups.Values.SelectMany(g => g));
+        private void Write() => WorldFile.Write(_path, _zones.Seed, _groups.Values.SelectMany(g => g).Concat(_gone.Values));
 
         /// <summary>Las rutas de los transportes: lo que se apunte encima, se descarta.</summary>
         public Scenario.RouteLanes Lanes { get; set; }
@@ -170,7 +184,10 @@ namespace UltimoRefugio.Memory
             if (!_seen.TryGetValue(group, out int since)) _seen[group] = since = Game.GameTime;
             if (Game.GameTime - since < SettleMs) return false;
             var pieces = new List<LayoutPiece>();
-            foreach (var entity in entities.Where(e => e.Exists()))
+            var ride = Game.Player.Character.CurrentVehicle;
+            foreach (var stale in _gone.Keys.Where(k => k.StartsWith(group + "#")).ToList()) _gone.Remove(stale);
+            // Un coche ya movido lo recuerda ParkedCars: apuntarlo aquí lo duplicaría al cargar.
+            foreach (var entity in entities.Where(e => e.Exists() && !(e is Vehicle used && (used == ride || MovedThings.Is(used)))))
             {
                 if (!group.StartsWith("muralla") && CampZones.Blocked(entity.Position))
                 {
@@ -236,20 +253,14 @@ namespace UltimoRefugio.Memory
                 else if (!car.IsVisible) _grounding.Settle(car, Key(piece));
             }
             if (handed != null)
-            {
                 foreach (var piece in handed)
-                {
-                    piece.Live = null;
-                    if (_groups.TryGetValue(piece.grupo, out var list)) list.Remove(piece);
-                }
-                Write();
-            }
+                    if (_groups.TryGetValue(piece.grupo, out var list)) Take(list, piece);
             int built = 0;
             foreach (var item in wanted.OrderBy(w => w.Distance))
             {
                 if (built >= PerUpdate) return;
                 bool vehicle = item.Piece.vehiculo;
-                if (vehicle && !Pools.VehicleRoom) continue;
+                if (vehicle && !Pools.SceneryVehicleRoom) continue;
                 if (!Create(item.Piece)) continue;
                 built++;
                 if (vehicle) Pools.AddVehicle();
@@ -271,8 +282,7 @@ namespace UltimoRefugio.Memory
                 var taken = group.Value.FirstOrDefault(p => p.Live != null && p.Live.Handle == ride.Handle);
                 if (taken == null) continue;
                 ride.IsPositionFrozen = false;
-                group.Value.Remove(taken);
-                Write();
+                Take(group.Value, taken);
                 return;
             }
         }
@@ -288,7 +298,7 @@ namespace UltimoRefugio.Memory
             UltimoRefugio.Diagnostics.Breadcrumb.Step((piece.vehiculo ? "crear vehiculo " : "crear pieza ") + piece.modelo + " en " + at);
             Entity entity = piece.vehiculo ? (Entity)World.CreateVehicle(model, at) : World.CreatePropNoOffset(model, at, false);
             model.MarkAsNoLongerNeeded();
-            if (entity == null) return false;
+            if (entity == null || !entity.Exists()) return false;
             entity.IsPersistent = true;
             // Exactamente donde estaba y quieto: a lo lejos no hay suelo que lo sostenga.
             entity.PositionNoOffset = at;

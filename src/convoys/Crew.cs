@@ -20,7 +20,7 @@ namespace UltimoRefugio.Convoys
         public static Vehicle Vehicle(string name, Vector3 position, float heading)
         {
             var vehicle = World.CreateVehicle(new Model(name), position, heading);
-            if (vehicle == null) return null;
+            if (vehicle == null || !vehicle.Exists()) return null;
             vehicle.IsPersistent = true;
             vehicle.PlaceOnGround();
             Function.Call(Hash.SET_VEHICLE_ENGINE_ON, vehicle, true, true, false);

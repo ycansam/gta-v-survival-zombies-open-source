@@ -6,6 +6,7 @@
   - Vehículos de cualquier origen, conducidos o empujados >1,5 m, entran en `cars=` con id `m<t>-<n>` (`ParkedCars.Adopt`); persistentes, nunca expulsados por `Evict` ni borrados por barridos (`MovedThings.Is`); si no hay hueco en la reserva se reintenta cada pasada. Tope 400 registros: se olvida el más antiguo (ni el personal ni el que se conduce) y queda en `traza.txt`.
   - Objetos colocados por el mod (`Layout`) que alguien mueva, a `props=` (`MovedProps`, tope 800, `PropBudget`). No se recuerdan los de `DecorStreamer`, `MobileProps` ni mapas externos: se regeneran en su sitio.
   - «Nueva partida» borra `cars=` y `props=`.
+- Botín: `cont:`, `cells=`, `raros=`, `unicos=`, `suceso=`, `ropa_estado=`, `ropa_sangre=`, `linterna=`; ver [botin](../botin/CLAUDE.md).
 - Maleteros e interiores cambiados (`stash:`) y el coche personal (`mycar=`): [vehiculos](../vehiculos/CLAUDE.md).
 - Zonas olvidadas (~18 % del mapa): sin restos, coches enteros con gasolina y cajas sin marcar en el mapa (`src/memory/ForgottenZones.cs`).
 - También se guardan: personajes con nombre (sitio, salud, muerte), bajas de cada puesto, gasolineras y servicios en espera.

@@ -35,7 +35,7 @@ namespace UltimoRefugio.Infected
     internal sealed class Census
     {
         public const float Size = 60f;
-        private const int Spare = 3, SparseBelow = 40, DeathDelayMs = 60000;
+        private const int Spare = 2, SparseBelow = 40, DeathDelayMs = 60000;
 
         public static readonly InfectedKind[] Kinds =
             { InfectedKind.Walker, InfectedKind.Runner, InfectedKind.Brute, InfectedKind.Screamer };
@@ -52,8 +52,12 @@ namespace UltimoRefugio.Infected
         public static Vector3 Middle((int X, int Y) id, float height) =>
             new Vector3((id.X + 0.5f) * Size, (id.Y + 0.5f) * Size, height);
 
+        /// <summary>Cuántos caben en esa zona, con el alivio tras muertes repetidas.</summary>
+        public static int Capacity((int X, int Y) id) =>
+            Zones.Eased(FullCapacity(id), Middle(id, 30f), Hash(id, 19349663, 83492791) % 1000 / 1000f);
+
         /// <summary>Cuántos caben de fábrica en esa zona; varía de una a otra.</summary>
-        public static int Capacity((int X, int Y) id)
+        private static int FullCapacity((int X, int Y) id)
         {
             int quota = Zones.Quota(Middle(id, 30f));
             if (quota < SparseBelow) return Sparse(id, quota / 11f) + Group(id);

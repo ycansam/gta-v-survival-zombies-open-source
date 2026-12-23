@@ -22,7 +22,7 @@ namespace UltimoRefugio.Weapons
         {
             new Kind { ItemId = "att_suppressor", Matches = n => n.Contains("Supp") },
             new Kind { ItemId = "att_light", Matches = n => n.Contains("Flsh") },
-            new Kind { ItemId = "att_grip", Matches = n => n.Contains("Afgrip") },
+            new Kind { ItemId = "att_grip", Matches = n => n.Contains("AfGrip") },
             new Kind { ItemId = "att_scope", Matches = n => n.Contains("Scope") && (n.Contains("Medium") || n.Contains("Large") || n.Contains("Max")) },
             new Kind { ItemId = "att_holo", Matches = n => n.Contains("Scope") && (n.Contains("Macro") || n.Contains("Small")) },
             new Kind { ItemId = "att_mag", Matches = n => n.Contains("Clip02") || n.Contains("Clip03") },
@@ -37,7 +37,7 @@ namespace UltimoRefugio.Weapons
         /// <summary>El componente que este arma admite para el accesorio, o 0 si no es compatible.</summary>
         public static uint ComponentFor(string itemId, uint weapon) =>
             Candidates.TryGetValue(itemId, out var options)
-                ? options.FirstOrDefault(c => Function.Call<bool>(Hash.DOES_WEAPON_TAKE_WEAPON_COMPONENT, c, weapon))
+                ? options.FirstOrDefault(c => Function.Call<bool>(Hash.DOES_WEAPON_TAKE_WEAPON_COMPONENT, weapon, c))
                 : 0u;
 
         /// <summary>Accesorios que lleva puestos el arma, como (objeto, componente).</summary>
@@ -46,7 +46,7 @@ namespace UltimoRefugio.Weapons
             var worn = new List<(string, uint)>();
             foreach (var pair in Candidates)
                 foreach (uint component in pair.Value)
-                    if (Function.Call<bool>(Hash.DOES_WEAPON_TAKE_WEAPON_COMPONENT, component, weapon)
+                    if (Function.Call<bool>(Hash.DOES_WEAPON_TAKE_WEAPON_COMPONENT, weapon, component)
                         && Function.Call<bool>(Hash.HAS_PED_GOT_WEAPON_COMPONENT, ped, weapon, component))
                     { worn.Add((pair.Key, component)); break; }
             return worn;

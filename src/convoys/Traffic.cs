@@ -10,7 +10,7 @@ using UltimoRefugio.Spawning;
 namespace UltimoRefugio.Convoys
 {
     /// <summary>Todos los transportes del mapa: avanzan, toman cuerpo cerca y se reponen.</summary>
-    internal sealed class Traffic
+    internal sealed partial class Traffic
     {
         private static readonly float[] Shifts = { 0f, 20f, -20f, 40f, -40f, 60f, -60f, 90f, -90f, 130f, -130f };
         private readonly List<Convoy> _convoys = new List<Convoy>();
@@ -135,6 +135,7 @@ namespace UltimoRefugio.Convoys
 
         private void Travel(Convoy convoy, Ped player, RelationshipGroup group, float seconds)
         {
+            if (convoy.Restored != null) { PutBack(convoy, player, group); return; }
             if (convoy.Wrecked) return;
             // Con el GPS listo, sin ruta no avanza campo a través: espera su ruta.
             if (Game.GameTime >= convoy.ScaleAt)

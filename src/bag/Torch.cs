@@ -7,15 +7,13 @@ using UltimoRefugio.Items;
 namespace UltimoRefugio.Bag
 {
     /// <summary>
-    /// Linterna con la luz ORIGINAL del juego (la del arma WEAPON_FLASHLIGHT), sin luz propia del mod.
-    /// Se tiene si el arma está en el personaje o el objeto «flashlight» en la mochila. Con ella, la tecla
-    /// <see cref="Controls.Flashlight"/> la enciende o apaga; encendida, se mantiene activa la luz nativa
-    /// del arma con SET_FLASH_LIGHT_ACTIVE_HISTORY cada fotograma (así alumbra sin tener que apuntar).
-    /// Interruptor «linterna_original»: apagado, el mod no toca nada.
+    /// Linterna: se tiene si el arma está en el personaje o el objeto «flashlight» en la mochila. Con ella, la tecla
+    /// <see cref="Controls.Flashlight"/> la enciende o apaga; el haz lo dibuja el mod cada fotograma, porque la luz
+    /// del arma del juego solo se ve al apuntar. Interruptor «linterna_original»: apagado, el mod no toca nada.
     /// </summary>
     internal static class Torch
     {
-        private static bool _wanted = true, _has;
+        private static bool _wanted, _has, _raise;
         private static WeaponHash _fitted;
 
         /// <summary>Hay linterna (en el inventario o equipada) y el sistema está activo.</summary>
@@ -26,8 +24,10 @@ namespace UltimoRefugio.Bag
 
         public static void Toggle()
         {
+            StuckLog.Trace($"linterna: pulsada tiene={_has} interruptor={Switches.On("linterna_original")} estaba={_wanted}");
             if (!Available) return;
             _wanted = !_wanted;
+            _raise = _wanted;
             GTA.UI.Screen.ShowSubtitle(_wanted ? "Linterna encendida" : "Linterna apagada", 1200);
         }
 
@@ -40,25 +40,13 @@ namespace UltimoRefugio.Bag
             // Solo en el inventario: se da el arma (sin equipar) para que exista la luz original.
             if (!weapon) player.Weapons.Give(WeaponHash.Flashlight, 1, false, false);
             if (player.IsInVehicle()) return;
-            if (!_wanted) { Sync(player, false); return; }
+            if (!_wanted) return;
             var current = player.Weapons.Current.Hash;
-            // Manos vacías: la linterna en la mano. Con otra arma: se le monta el accesorio de linterna del propio juego (una vez por arma).
-            if (current == WeaponHash.Unarmed) player.Weapons.Select(WeaponHash.Flashlight);
-            else if (current != WeaponHash.Flashlight && current != _fitted) { Fit(player, current); _fitted = current; }
-            Sync(player, true);
-        }
-
-        private static int _pulseAt;
-
-        // SET_FLASH_LIGHT_ACTIVE_HISTORY solo anota el estado y no enciende la luz. La luz se conmuta con el mismo control que usa el
-        // jugador (H a pie, INPUT_VEH_HEADLIGHT): se lee IS_FLASH_LIGHT_ON y, si no coincide con lo deseado, se pulsa un fotograma.
-        private static void Sync(Ped player, bool want)
-        {
-            bool on = Function.Call<bool>(Hash.IS_FLASH_LIGHT_ON, player);
-            if (on == want) { _pulseAt = 0; return; }
-            if (Game.GameTime < _pulseAt) return;
-            _pulseAt = Game.GameTime + 700;
-            Function.Call(Hash.SET_CONTROL_VALUE_NEXT_FRAME, 0, (int)Control.VehicleHeadlight, 1f);
+            // Solo al encender: con las manos vacías se saca la linterna; después se puede guardar.
+            if (_raise && current == WeaponHash.Unarmed) player.Weapons.Select(WeaponHash.Flashlight);
+            else if (current != WeaponHash.Unarmed && current != WeaponHash.Flashlight && current != _fitted) { Fit(player, current); _fitted = current; }
+            _raise = false;
+            TorchBeam.Draw(player);
         }
 
         private static readonly WeaponComponentHash[] FlashParts =

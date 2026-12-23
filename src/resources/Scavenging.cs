@@ -4,6 +4,7 @@ using GTA;
 using GTA.Math;
 using UltimoRefugio.Bag;
 using UltimoRefugio.Config;
+using UltimoRefugio.Search;
 using UltimoRefugio.Spawning;
 using UltimoRefugio.Survivors;
 
@@ -95,10 +96,22 @@ namespace UltimoRefugio.Resources
         /// <summary>Dónde está la caja a mano, para el aviso flotante.</summary>
         public Vector3 PromptAt(Ped player) { int id = Reachable(player); return id < 0 ? player.Position : _crates[id].Prop.Position + new Vector3(0f, 0f, 0.8f); }
 
-        public void Loot(Ped player, LootMenu menu)
+        /// <summary>Empieza a registrar la caja a mano; <paramref name="after"/> corre cuando se termina.</summary>
+        public void Loot(Ped player, LootMenu menu, SearchSession search, System.Action after)
         {
             int id = Reachable(player);
             if (id < 0) return;
+            var at = _crates[id].Prop.Position;
+            search.Begin(player, new SearchRequest
+            {
+                Title = $"Registrando caja: {_zones[id / 100].Kind}", At = at, Kind = SearchKind.Crate,
+                Valid = () => _crates.TryGetValue(id, out var c) && c.Prop.Exists(),
+                Done = () => { Open(player, menu, id); after(); },
+            });
+        }
+
+        private void Open(Ped player, LootMenu menu, int id)
+        {
             var crate = _crates[id].Prop.Position;
             var stacks = LootTable.Give(_zones[id / 100].Kind, player, out string note);
             // Un saqueador encuentra además materiales.

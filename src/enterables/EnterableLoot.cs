@@ -66,7 +66,7 @@ namespace UltimoRefugio.Enterables
             double angle = index * 2.4;
             var near = inside + new Vector3((float)Math.Cos(angle), (float)Math.Sin(angle), 0f) * (1.5f + 0.5f * index);
             var point = World.GetSafeCoordForPed(near, false, 16);
-            if (point == Vector3.Zero || Indoors.At(point) != Indoors.At(inside)) point = inside;
+            if (point == Vector3.Zero || Math.Abs(point.Z - inside.Z) > 2f || Indoors.At(point) != Indoors.At(inside)) point = inside;
             _items.Drop(stack, point + new Vector3(0f, 0f, 0.1f));
         }
     }

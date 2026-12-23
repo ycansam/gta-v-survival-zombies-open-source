@@ -30,7 +30,9 @@ namespace UltimoRefugio.Events
                 var stack = _roller.Roll(LootPlace.Infected, tier.Quality);
                 if (stack == null) continue;
                 names.Add(stack.Def.Name);
-                if (!_inventory.Slots.TryAdd(stack)) _drop?.Invoke(stack, at);
+                // Armas y ropa van al suelo: se equipan o van al ropero al cogerlas.
+                bool loose = stack.Def.IsWeapon || stack.Def.Category == ItemCategory.Clothing;
+                if (loose || !_inventory.Slots.TryAdd(stack)) _drop?.Invoke(stack, at);
             }
             return names.Count == 0 ? "" : " " + string.Join(", ", names) + ".";
         }

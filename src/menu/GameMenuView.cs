@@ -9,24 +9,24 @@ namespace UltimoRefugio.Menus
     {
         private const float Width = 640f, RowH = 46f;
 
-        private static float MainHeight => 48f + 12f + MenuRows.All.Length * RowH + 50f;
+        private static float HeightFor(int rows) => 48f + 12f + rows * RowH + 50f;
 
-        /// <summary>Zona clicable de la fila <paramref name="i"/> del menú principal.</summary>
-        public static RectangleF RowRect(int i) =>
-            new RectangleF((1280f - Width) / 2f + 10f, (720f - MainHeight) / 2f + 60f + i * RowH, Width - 20f, RowH - 4f);
+        /// <summary>Zona clicable de la fila <paramref name="i"/> de una página de <paramref name="rows"/> filas.</summary>
+        public static RectangleF RowRect(int i, int rows) =>
+            new RectangleF((1280f - Width) / 2f + 10f, (720f - HeightFor(rows)) / 2f + 60f + i * RowH, Width - 20f, RowH - 4f);
 
         /// <summary>Panel de confirmar (para mantener el botón izquierdo).</summary>
         public static RectangleF ConfirmRect => new RectangleF((1280f - 560f) / 2f, (720f - 230f) / 2f, 560f, 230f);
 
-        public static void DrawMain(int selected)
+        public static void DrawMain(MenuRow[] rows, int selected, bool help)
         {
-            int n = MenuRows.All.Length;
-            float h = MainHeight, x = (1280f - Width) / 2f, y = (720f - h) / 2f;
-            UiKit.Panel(x, y, Width, h, "Último Refugio", "Menú");
+            int n = rows.Length;
+            float h = HeightFor(n), x = (1280f - Width) / 2f, y = (720f - h) / 2f;
+            UiKit.Panel(x, y, Width, h, "Último Refugio", help ? "Ayuda" : "Menú");
             float ry = y + 60f;
             for (int i = 0; i < n; i++, ry += RowH)
             {
-                var row = MenuRows.All[i];
+                var row = rows[i];
                 bool on = i == selected;
                 if (on)
                 {
@@ -37,7 +37,7 @@ namespace UltimoRefugio.Menus
                 UiKit.Text(row.Label, x + 66f, ry + 8f, 0.4f, on ? UiTheme.Text : UiTheme.Muted);
                 UiKit.Text(row.Description, x + Width - 26f, ry + 12f, 0.3f, UiTheme.Muted, Alignment.Right);
             }
-            Hints(x + 20f, y + h - 36f, "Elegir", "Cerrar");
+            Hints(x + 20f, y + h - 36f, "Elegir", help ? "Volver" : "Cerrar");
         }
 
         public static void DrawConfirm(MenuRow row, float progress)

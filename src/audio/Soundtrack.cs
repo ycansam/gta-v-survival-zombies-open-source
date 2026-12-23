@@ -45,6 +45,7 @@ namespace UltimoRefugio.Audio
             float seconds = Math.Min(0.2f, (now - _last) / 1000f);
             _last = now;
             if (fighting) _fightUntil = now + QuietMs;
+            if (Off) { Hush(); _next = now; return; }
 
             if (_reader == null)
             {
@@ -65,7 +66,32 @@ namespace UltimoRefugio.Audio
                 End(_playingCamp ? Spawn.Next(5000, 15000) : Spawn.Next(60000, 180000));
         }
 
+        /// <summary>Calla el ambiente mientras suena otra cosa (una escena).</summary>
+        public void Hush()
+        {
+            if (_reader != null) End(ChangeMs);
+        }
+
         public void Dispose() => Stop();
+
+        private static string OffMark => Path.Combine(Diagnostics.Switches.Folder, "musica-apagada.txt");
+        private static bool? _off;
+
+        /// <summary>Música de ambiente apagada por el jugador; se recuerda entre sesiones.</summary>
+        public static bool Off => _off ?? (_off = File.Exists(OffMark)).Value;
+
+        public static void Toggle()
+        {
+            _off = !Off;
+            try
+            {
+                if (_off.Value) File.WriteAllText(OffMark, "Música de ambiente apagada. Se enciende con K.");
+                else File.Delete(OffMark);
+            }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+            GTA.UI.Screen.ShowSubtitle(_off.Value ? "Música ambiente apagada" : "Música ambiente encendida", 1500);
+        }
 
         private void Start(bool inCamp)
         {

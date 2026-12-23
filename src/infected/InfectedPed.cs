@@ -67,6 +67,11 @@ namespace UltimoRefugio.Infected
         public InfectedKind Kind { get; }
         public Ped Target { get; private set; }
 
+        /// <summary>Última vez (Game.GameTime) que se le vio en pantalla.</summary>
+        public int SeenAt { get; set; } = -100000;
+        /// <summary>Última vez que perseguía al jugador.</summary>
+        public int ChasedAt { get; set; } = -100000;
+
         /// <summary>Víctima a la que acaba de matar; se entrega una sola vez.</summary>
         public Ped TakeKill()
         {
@@ -78,10 +83,50 @@ namespace UltimoRefugio.Infected
         public float VoicePitch { get; }
         public bool Dormant => _idle.Dormant;
         public bool Curious => _curiosity.Active;
+        public Vector3 Bound => _curiosity.Destination;
         public int NextScreamAt { get; set; }
         public int NextVoiceAt { get; set; }
         public int NextPackAt { get; set; }
         public bool JustAttacked { get; set; }
+        /// <summary>El jugador le ha dado: durante un rato no se deja llevar por tiroteos ajenos.</summary>
+        public int ProvokedUntil { get; set; }
+
+        private const int SiegeMs = 30000, BoredMs = 90000;
+        private int _siegeSince, _gaveUpAt;
+        private Vector3 _gaveUpSpot;
+
+        /// <summary>Un ruido nuevo del jugador mientras está debajo: vuelve a contar.</summary>
+        public void RenewSiege(int noiseAt)
+        {
+            if (_siegeSince != 0 && noiseAt > _siegeSince) _siegeSince = noiseAt;
+        }
+
+        /// <summary>Ya se aburrió de él: no vuelve a fijarlo mientras siga arriba en el mismo sitio y callado.</summary>
+        public bool Bored(Ped player, int noiseAt)
+        {
+            if (_gaveUpAt == 0) return false;
+            var at = player.Position;
+            if (Game.GameTime - _gaveUpAt > BoredMs || noiseAt > _gaveUpAt || at.DistanceTo2D(_gaveUpSpot) > 12f
+                || at.Z < _gaveUpSpot.Z - 1.2f || Ped.Position.DistanceTo(at) <= Trail.Touch) _gaveUpAt = 0;
+            return _gaveUpAt != 0;
+        }
+
+        private void GiveUp(Vector3 spot)
+        {
+            Target = null;
+            _siegeSince = 0;
+            _gaveUpAt = Game.GameTime;
+            _gaveUpSpot = spot;
+            _perch.Reset();
+            _curiosity.Stop();
+            _ordered = true;
+            _night = Night.Is;
+            _toVehicle = _hidden = _direct = _wander = _wasCurious = _homeward = false;
+            Ped.Task.ClearAll();
+            // Cada uno a un punto distinto alrededor de su origen: se esparcen.
+            _idle.Return(Ped, Spawn.Around(Trail.Home, 0f, 8f));
+            Diagnostics.StuckLog.Trace($"infectado {Ped.Handle}: se aburre del sitio en alto y vuelve a su origen ({Ped.Position.DistanceTo(Trail.Home):0} m)");
+        }
         /// <summary>Lo que sabe de su presa: dónde la vio por última vez.</summary>
         public Trail Trail { get; } = new Trail();
         public bool IsGone => !Ped.Exists() || Ped.IsDead;
@@ -105,10 +150,16 @@ namespace UltimoRefugio.Infected
             if (hidden && !_hidden && target.Handle == Game.Player.Character.Handle) Diagnostics.StuckLog.Add(Ped.Position, $"infectado {Ped.Handle}: te pierde de vista, va a la última posición ({Trail.LastKnown.DistanceTo(target.Position):0} m de ti)");
             if (target != null && vehicle == null && _perch.Stuck(Ped, target))
             {
+                if (target.Handle == Game.Player.Character.Handle)
+                {
+                    if (_siegeSince == 0) _siegeSince = Game.GameTime;
+                    else if (Game.GameTime - _siegeSince > SiegeMs) { GiveUp(target.Position); return; }
+                }
                 Besiege(target, night);
                 return;
             }
             if (target == null) _perch.Reset();
+            _siegeSince = 0;
             // Solo va directo a la presa si no hay pared entre los dos; si la hay, sigue el navmesh.
             bool direct = target != null && vehicle == null && !hidden
                 && Ped.Position.DistanceTo(target.Position) < DirectRange && !Walls.Between(Ped.Position, target.Position, Ped);
@@ -228,6 +279,11 @@ namespace UltimoRefugio.Infected
             {
                 _wasCurious = false;
                 _idle.Reset();
+                if (_curiosity.High)
+                {
+                    GiveUp(_curiosity.Spot);
+                    return;
+                }
                 if (_homeward)
                 {
                     _homeward = false;
@@ -328,7 +384,7 @@ namespace UltimoRefugio.Infected
                 && SafeZones.Contains(Target.Position)) return;
             // A los militares de las escoltas los infectados les hacen menos daño.
             if (Convoys.Escort.IsMember(Target)) damage = System.Math.Max(1, damage * 2 / 5);
-            Target.ApplyDamage(damage);
+            Bag.Clothing.ZombieHit.Apply(Target, damage);
             _bitten = Target;
             if (!_knockdown.Try(Target, Ped, Kind.KnockChance)) _reaction.React(Target, Ped, Kind.Damage);
             // Heridas a la vista: sangre y ropa rasgada en la víctima.

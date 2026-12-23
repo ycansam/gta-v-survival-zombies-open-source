@@ -9,29 +9,11 @@ namespace UltimoRefugio.Resources
     /// <summary>Qué sale de una caja según el tipo de zona.</summary>
     internal static class LootTable
     {
-        private static readonly (WeaponHash Weapon, int Ammo, string Name)[] Shop =
-        {
-            (WeaponHash.Pistol, 48, "una pistola"), (WeaponHash.PumpShotgun, 24, "una escopeta"),
-            (WeaponHash.MicroSMG, 90, "un subfusil"), (WeaponHash.Knife, 1, "un cuchillo"),
-            (WeaponHash.Bat, 1, "un bate"),
-        };
-        private static readonly (WeaponHash Weapon, int Ammo, string Name)[] Station =
-        {
-            (WeaponHash.CombatPistol, 60, "una pistola de policía"), (WeaponHash.PumpShotgun, 32, "una escopeta"),
-            (WeaponHash.SMG, 90, "un subfusil"), (WeaponHash.Nightstick, 1, "una porra"),
-        };
-        private static readonly (WeaponHash Weapon, int Ammo, string Name)[] Army =
-        {
-            (WeaponHash.CarbineRifle, 120, "una carabina"), (WeaponHash.AssaultRifle, 120, "un fusil de asalto"),
-            (WeaponHash.SniperRifle, 20, "un fusil de precisión"), (WeaponHash.Grenade, 3, "granadas"),
-            (WeaponHash.MG, 150, "una ametralladora"),
-        };
-
         private static readonly LootRoller Roller = new LootRoller(() => Spawn.Range(0f, 1f));
 
         /// <summary>
-        /// Sortea los objetos de la caja (se dejan en el suelo, no en la mochila) y, en zonas armadas,
-        /// da además un arma. <paramref name="note"/> recoge el aviso del arma, si lo hay.
+        /// Sortea los objetos de la caja (se dejan en el suelo, no en la mochila); las zonas armadas
+        /// traen además un arma segura. <paramref name="note"/> recoge el aviso del blindaje, si lo hay.
         /// </summary>
         public static List<ItemStack> Give(LootKind kind, Ped player, out string note)
         {
@@ -45,17 +27,31 @@ namespace UltimoRefugio.Resources
             note = null;
             switch (kind)
             {
-                case LootKind.Armas: note = Arm(player, Shop); break;
+                case LootKind.Armas: AddWeapon(found, kind, 40, 50); break;
                 case LootKind.Policia:
                     player.Armor = System.Math.Min(100, player.Armor + 50);
-                    note = Arm(player, Station) + " y un chaleco";
+                    AddWeapon(found, kind, 35, 50);
+                    note = "Encuentras un chaleco.";
                     break;
                 case LootKind.Militar:
                     player.Armor = 100;
-                    note = Arm(player, Army) + " y blindaje";
+                    AddWeapon(found, kind, 20, 40);
+                    if (Spawn.Next(0, 100) < 20) player.Weapons.Give(WeaponHash.Grenade, 3, false, true);
+                    note = "Encuentras blindaje.";
                     break;
             }
             return found;
+        }
+
+        // Un arma segura: cuerpo a cuerpo o pistola según los porcentajes; el resto, arma larga.
+        private static void AddWeapon(List<ItemStack> found, LootKind kind, int melee, int pistol)
+        {
+            int roll = Spawn.Next(0, 100);
+            var group = roll < melee ? LootGroup.Melee : roll < melee + pistol ? LootGroup.CommonGun : LootGroup.RareGun;
+            var stack = Roller.RollGroup(PlaceOf(kind), group, QualityOf(kind));
+            if (stack == null) return;
+            if (group != LootGroup.Melee) stack.Charge = 24;
+            found.Add(stack);
         }
 
         private static LootPlace PlaceOf(LootKind kind)
@@ -65,7 +61,7 @@ namespace UltimoRefugio.Resources
                 case LootKind.Comida: return LootPlace.Supermarket;
                 case LootKind.Medicinas: return LootPlace.Pharmacy;
                 case LootKind.Hospital: return LootPlace.Hospital;
-                case LootKind.Armas: return LootPlace.Shop;
+                case LootKind.Armas: return LootPlace.Armory;
                 case LootKind.Policia: return LootPlace.Police;
                 case LootKind.Militar: return LootPlace.Military;
                 default: return LootPlace.Workshop;
@@ -74,12 +70,5 @@ namespace UltimoRefugio.Resources
 
         private static float QualityOf(LootKind kind) =>
             kind == LootKind.Militar ? 0.9f : kind == LootKind.Policia ? 0.6f : 0.3f;
-
-        private static string Arm(Ped player, (WeaponHash Weapon, int Ammo, string Name)[] options)
-        {
-            var (weapon, ammo, name) = options[Spawn.Next(0, options.Length)];
-            player.Weapons.Give(weapon, ammo, false, true);
-            return name;
-        }
     }
 }

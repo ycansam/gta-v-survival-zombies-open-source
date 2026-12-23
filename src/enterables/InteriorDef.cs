@@ -10,6 +10,8 @@ namespace UltimoRefugio.Enterables
         public Vector3 Center;
         /// <summary>Puerta propia en el mundo (z a NaN si hay que sacarla del suelo); nula si solo sirve de interior prestado.</summary>
         public Vector3? Door;
+        /// <summary>Punto de aterrizaje conocido dentro; se prueba antes que los suelos de habitación.</summary>
+        public Vector3? Landing;
         public bool Playable;
         /// <summary>El juego ya deja entrar andando por su puerta: el mod no avisa ni teletransporta.</summary>
         public bool Direct;

@@ -7,6 +7,8 @@ namespace UltimoRefugio.Vehicles
     {
         public const int CabinSlots = 4;
         public const float CabinKg = 10f;
+        public const int GloveSlots = 3, EngineSlots = 3;
+        public const float GloveKg = 3f, EngineKg = 25f;
 
         /// <summary>Las motos y las bicis no tienen interior: solo alforjas.</summary>
         public static bool HasCabin(VehicleClass type) => type != VehicleClass.Motorcycles && type != VehicleClass.Cycles;

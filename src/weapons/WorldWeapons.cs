@@ -88,6 +88,7 @@ namespace UltimoRefugio.Weapons
                 if (_near == null) return null;
                 var rarity = RarityInfo.Name(WeaponNames.RarityOf(_near.Data.Id));
                 string accessories = _near.Data.Components.Count > 0 ? $", {_near.Data.Components.Count} accesorios" : "";
+                if (_near.Data.Condition < 75) accessories += _near.Data.Condition >= 45 ? ", desgastada" : ", oxidada";
                 return $"Pulsa ~INPUT_CONTEXT~ para coger {WeaponNames.Name(_near.Data.Id)} [{rarity}] ({_near.Data.Ammo} balas{accessories})";
             }
         }

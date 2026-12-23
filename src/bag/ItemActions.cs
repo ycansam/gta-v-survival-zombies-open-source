@@ -20,10 +20,13 @@ namespace UltimoRefugio.Bag
         private readonly UltimoRefugio.Weapons.WorldWeapons _world;
         private readonly UltimoRefugio.Items.WorldItems _items;
         private readonly BackpackGear _gear;
+        private readonly UltimoRefugio.Weapons.OneWeapon _weapons;
 
-        public ItemActions(Inventory inventory, Needs needs, Closet closet, UltimoRefugio.Weapons.WorldWeapons world, UltimoRefugio.Items.WorldItems items, BackpackGear gear)
+        public ItemActions(Inventory inventory, Needs needs, Closet closet, UltimoRefugio.Weapons.WorldWeapons world, UltimoRefugio.Items.WorldItems items, BackpackGear gear,
+            UltimoRefugio.Weapons.OneWeapon weapons)
         {
             _gear = gear;
+            _weapons = weapons;
             _world = world;
             _items = items;
             _inventory = inventory;
@@ -86,6 +89,49 @@ namespace UltimoRefugio.Bag
         public void Holster(Ped player) =>
             Function.Call(Hash.SET_CURRENT_PED_WEAPON, player, unchecked((uint)WeaponHash.Unarmed), true);
 
+        /// <summary>Usa la llave de un edificio; verdadero si se ha gastado. Lo pone el arranque.</summary>
+        public System.Func<int, Ped, bool> OpenSite;
+
+        // Dentro del estuche: un accesorio, munición y, a veces, una pistola.
+        private void OpenCase(Ped player)
+        {
+            var roller = new LootRoller(() => UltimoRefugio.Spawning.Spawn.Range(0f, 1f));
+            var at = player.Position + player.ForwardVector * 0.8f;
+            _items.Drop(roller.RollGroup(LootPlace.Police, LootGroup.Attachment, 0.6f), at);
+            _items.Drop(roller.RollGroup(LootPlace.Police, LootGroup.Ammo, 0.6f), at);
+            if (UltimoRefugio.Spawning.Spawn.Next(0, 100) < 35) _items.Drop(roller.RollGroup(LootPlace.Police, LootGroup.CommonGun, 0.6f), at);
+            Notification.Show("Abres el estuche y dejas el contenido en el suelo.");
+        }
+
+        /// <summary>Marca un escondite en el mapa; lo pone el arranque.</summary>
+        public System.Func<bool> RevealStash;
+
+        private static bool StartCar(Ped player)
+        {
+            var car = World.GetClosestVehicle(player.Position, 6f);
+            if (car == null || !car.Exists()) { Notification.Show("No hay ningún coche cerca."); return false; }
+            car.LockStatus = VehicleLockStatus.Unlocked;
+            car.IsEngineRunning = true;
+            Notification.Show("La llave encaja: el coche arranca.");
+            return true;
+        }
+
+        // Limpia o repara el arma de fuego que se empuña.
+        private static bool Service(Ped player, bool parts)
+        {
+            uint weapon = Function.Call<uint>(Hash.GET_SELECTED_PED_WEAPON, player);
+            var slot = UltimoRefugio.Weapons.WeaponNames.SlotOf(weapon);
+            if (slot == UltimoRefugio.Weapons.WeaponSlot.None || slot == UltimoRefugio.Weapons.WeaponSlot.Melee)
+            {
+                Notification.Show("Empuña un arma de fuego.");
+                return false;
+            }
+            if (UltimoRefugio.Weapons.WeaponWear.Get(weapon) >= 100) { Notification.Show("Esa arma está perfecta."); return false; }
+            UltimoRefugio.Weapons.WeaponWear.Add(weapon, parts ? 100f : UltimoRefugio.Weapons.JamRule.KitRestore);
+            Notification.Show(parts ? "Arma reparada." : "Arma limpia.");
+            return true;
+        }
+
         private void UseStack(int slot, Ped player)
         {
             var stack = _inventory.Slots[slot];
@@ -93,22 +139,59 @@ namespace UltimoRefugio.Bag
             bool used;
             switch (stack.Def.Category)
             {
+                case ItemCategory.Tool when stack.Def.Id == "gun_kit" || stack.Def.Id == "gun_parts":
+                    if (!Service(player, stack.Def.Id == "gun_parts")) return;
+                    used = true;
+                    break;
+                case ItemCategory.Special when UltimoRefugio.Stories.StoryTexts.Of(stack.Def.Id) != null:
+                    Notification.Show(UltimoRefugio.Stories.StoryTexts.Of(stack.Def.Id));
+                    return;
+                case ItemCategory.Special when stack.Def.Id == "car_key":
+                    if (!StartCar(player)) return;
+                    used = true;
+                    break;
+                case ItemCategory.Special when stack.Def.Id == "map_stash":
+                    if (!(RevealStash?.Invoke() ?? false)) { Notification.Show("El mapa no marca nada que no conozcas."); return; }
+                    used = true;
+                    break;
+                case ItemCategory.Gear when stack.Def.Id == "gun_case":
+                    OpenCase(player);
+                    used = true;
+                    break;
+                case ItemCategory.Special when stack.Def.Id == "key_site":
+                    if (!(OpenSite?.Invoke(stack.Charge - 1, player) ?? false)) return;
+                    used = true;
+                    break;
                 case ItemCategory.Food when _needs.Food < 95f:
-                    _needs.Food = Math.Min(100f, _needs.Food + NeedsSettings.FoodPortion);
+                    _needs.Eat(stack, player);
                     used = true;
                     break;
                 case ItemCategory.Drink when _needs.Water < 95f:
-                    _needs.Water = Math.Min(100f, _needs.Water + NeedsSettings.WaterPortion);
+                    _needs.Drink(stack, player);
+                    used = true;
+                    break;
+                case ItemCategory.Medicine when stack.Def.Id == "antiseptic" && UltimoRefugio.Bag.Clothing.GarmentWear.AnyBloody:
+                    UltimoRefugio.Bag.Clothing.GarmentWear.Wash();
+                    player.ClearBloodDamage();
+                    Notification.Show("Limpias la sangre de la ropa.");
                     used = true;
                     break;
                 case ItemCategory.Medicine when player.Health < player.MaxHealth:
                     player.Health = Math.Min(player.MaxHealth, player.Health + Healing);
                     used = true;
                     break;
+                case ItemCategory.Ammo:
+                    if (!AmmoLoad.Load(stack.Def.Id, player)) { Notification.Show("No llevas un arma que use esa munición."); return; }
+                    used = true;
+                    break;
                 case ItemCategory.Attachment:
                     if (!Attach(stack, player)) return;
                     used = true;
                     break;
+                case ItemCategory.Weapon:
+                    // Se saca antes para que la que estaba en la ranura tenga sitio donde ir.
+                    _weapons.Equip(player, UltimoRefugio.Weapons.WeaponData.FromStack(_inventory.Slots.Take(slot, 1)));
+                    return;
                 case ItemCategory.Backpack:
                     if (!_gear.Equip(slot, player)) Notification.Show("Vacía antes la mochila puesta: no cabría lo que llevas.");
                     return;

@@ -7,18 +7,24 @@ namespace UltimoRefugio.Bag.Clothing
     {
         private const int RefreshMs = 1000;
         private int _last = -1, _percent, _nextRead;
+        private static int _settled;
 
         public int Percent => _percent;
 
+        /// <summary>Daño ya reducido en origen (<see cref="ZombieHit"/>): no se le devuelve nada.</summary>
+        public static void Settled(int lost) => _settled += lost;
+
         public void Update(Ped player)
         {
-            if (player == null || !player.Exists() || player.IsDead) { _last = -1; return; }
+            if (player == null || !player.Exists() || player.IsDead) { _last = -1; _settled = 0; return; }
             int now = Game.GameTime;
             if (now >= _nextRead) { _percent = ClothingProtection.Total(player); _nextRead = now + RefreshMs; }
             int health = player.Health;
-            if (_last >= 0 && health < _last && _percent > 0)
+            int settled = _settled;
+            _settled = 0;
+            if (_last >= 0 && health < _last - settled && _percent > 0)
             {
-                int lost = _last - health;
+                int lost = _last - health - settled;
                 // Una caída enorme de golpe no es daño (cambio de modelo, muerte): no se toca.
                 if (lost <= player.MaxHealth / 2)
                 {

@@ -34,15 +34,16 @@ namespace UltimoRefugio.Resources
         public int Materials { get => Slots.Count(MaterialsId); set => Set(MaterialsId, value); }
         public int Fuel { get => Slots.Count(FuelId); set => Set(FuelId, value); }
 
-        public bool TakeWater() => Take(WaterId, 1);
+        /// <summary>La mejor bebida que no esté caducada; nulo si no queda.</summary>
+        public ItemStack TakeWater() => Slots.TakeBest(WaterId, ItemCondition.Stale);
         public bool TakeFuel() => Take(FuelId, 1);
-        public bool TakeFood() => Take(FoodId, 1);
+        public ItemStack TakeFood() => Slots.TakeBest(FoodId, ItemCondition.Stale);
         public bool TakeMedicine() => Take(MedicineId, 1);
         /// <summary>Gasta valor de trueque (chatarra primero, luego lo más barato y común).</summary>
         public bool TakeMaterials(int amount) => Pay(amount);
 
         /// <summary>Valor de trueque de todo lo que se puede entregar como pago.</summary>
-        public int Wealth => Payable().Sum(s => s.Def.Value * s.Count);
+        public int Wealth => Payable().Sum(s => ItemCondition.Value(s) * s.Count);
 
         /// <summary>Paga con los objetos de menos valor y menos rareza hasta cubrir el precio; sin cambio.</summary>
         public bool Pay(int value)
@@ -53,11 +54,11 @@ namespace UltimoRefugio.Resources
             foreach (var slot in Enumerable.Range(0, Slots.Size)
                 .Where(i => Slots[i] != null && IsPayable(Slots[i]))
                 .OrderBy(i => Slots[i].Def.Id == MaterialsId ? 0 : 1)
-                .ThenBy(i => Slots[i].Def.Value).ThenBy(i => (int)Slots[i].Def.Rarity).ToList())
+                .ThenBy(i => ItemCondition.Value(Slots[i])).ThenBy(i => (int)Slots[i].Def.Rarity).ToList())
             {
                 while (paid < value && Slots[slot] != null)
                 {
-                    paid += Slots[slot].Def.Value;
+                    paid += ItemCondition.Value(Slots[slot]);
                     Slots.Take(slot, 1);
                 }
                 if (paid >= value) break;

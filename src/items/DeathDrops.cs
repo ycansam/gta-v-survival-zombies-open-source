@@ -29,22 +29,13 @@ namespace UltimoRefugio.Items
 
         private readonly LootRoller _roller = new LootRoller(() => Spawn.Range(0f, 1f));
         private readonly HashSet<int> _done = new HashSet<int>();
-        private readonly Dictionary<int, List<LootEntry>> _loot = new Dictionary<int, List<LootEntry>>();
+        private readonly CorpseStash<LootEntry> _loot = new CorpseStash<LootEntry>();
         private int _next;
 
         /// <summary>Saca lo que lleva el cadáver (vacío si nada); lo no cogido se devuelve con <see cref="Store"/>.</summary>
-        public List<LootEntry> Take(int handle)
-        {
-            if (!_loot.TryGetValue(handle, out var list)) return new List<LootEntry>();
-            _loot.Remove(handle);
-            return list;
-        }
+        public List<LootEntry> Take(int handle) => _loot.Take(handle);
 
-        public void Store(int handle, IEnumerable<LootEntry> rest)
-        {
-            var list = rest.ToList();
-            if (list.Count > 0) _loot[handle] = list;
-        }
+        public void Store(int handle, IEnumerable<LootEntry> rest) => _loot.Store(handle, rest);
 
         public void Update(Ped player)
         {
@@ -57,8 +48,8 @@ namespace UltimoRefugio.Items
             {
                 if (body == player || !body.IsHuman || !body.IsDead || !_done.Add(body.Handle)) continue;
                 Function.Call(Hash.SET_PED_MONEY, body, 0);
-                var carried = Outposts.IsSoldier(body) ? SoldierLoot() : CommonLoot(player);
-                if (carried.Count > 0) _loot[body.Handle] = carried;
+                var carried = Outposts.IsSoldier(body) ? SoldierLoot() : CommonLoot(RoleOf(body));
+                _loot.Store(body.Handle, carried);
             }
         }
 
@@ -66,7 +57,7 @@ namespace UltimoRefugio.Items
         private void Prune()
         {
             _done.RemoveWhere(h => !Alive(h));
-            foreach (var h in _loot.Keys.Where(h => !Alive(h)).ToList()) _loot.Remove(h);
+            foreach (var h in _loot.Handles.Where(h => !Alive(h))) _loot.Forget(h);
             if (_done.Count <= 400) return;
             _done.Clear();
             _loot.Clear();
@@ -78,19 +69,22 @@ namespace UltimoRefugio.Items
             return entity != null && entity.Exists();
         }
 
-        private List<LootEntry> CommonLoot(Ped player)
+        private static CorpseRole RoleOf(Ped body)
+        {
+            int hash = body.Model.Hash;
+            foreach (var model in CorpseRole.Models)
+                if (Game.GenerateHash(model) == hash) return CorpseRole.Of(model);
+            return CorpseRole.Of(null);
+        }
+
+        private List<LootEntry> CommonLoot(CorpseRole role)
         {
             var list = new List<LootEntry>();
-            if (Spawn.Next(0, 100) >= 40) return list;
-            var stack = _roller.Roll(LootPlace.Infected, 0.1f);
-            if (stack == null) return list;
-            if (stack.Def.Category == ItemCategory.Clothing)
-            {
-                var garment = Garment.Random(player);
-                if (garment == null) return list;
-                stack = new ItemStack(ItemCatalog.Get("garment")) { Attachments = garment.Serialize().Replace(':', '_') };
-            }
-            list.Add(LootEntry.Of(stack));
+            if (Spawn.Next(0, 100) < role.Carry * Config.LootTuning.Get("cadaveres") && _roller.Roll(role.Place, role.Factor, 0.1f) is ItemStack stack)
+                list.Add(LootEntry.Of(stack));
+            if (Spawn.Next(0, 100) < role.Personal)
+                list.Add(LootEntry.Of(new ItemStack(ItemCatalog.Get(CorpseRole.PersonalItems[Spawn.Next(0, CorpseRole.PersonalItems.Length)]))));
+            if (role.Uniform != null && Spawn.Next(0, 100) < 8) list.Add(LootEntry.Of(new ItemStack(ItemCatalog.Get(role.Uniform))));
             return list;
         }
 
@@ -107,7 +101,7 @@ namespace UltimoRefugio.Items
             for (int i = 0; i < rolls; i++)
             {
                 var stack = _roller.Roll(LootPlace.Soldier, 0.8f);
-                if (stack != null && stack.Def.Category != ItemCategory.Clothing) list.Add(LootEntry.Of(stack));
+                if (stack != null) list.Add(LootEntry.Of(stack));
             }
             return list;
         }

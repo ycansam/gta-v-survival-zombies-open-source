@@ -2,6 +2,8 @@ using System.Collections.Generic;
 using System.Linq;
 using GTA;
 using UltimoRefugio.Bag;
+using UltimoRefugio.Config;
+using UltimoRefugio.Search;
 using UltimoRefugio.Items;
 using UltimoRefugio.Spawning;
 using UltimoRefugio.Survivors;
@@ -17,6 +19,7 @@ namespace UltimoRefugio.Resources
         private readonly Inventory _inventory;
         private readonly Community _community;
         private readonly DeathDrops _drops;
+        private readonly HashSet<int> _rewarded = new HashSet<int>();
         private Ped _candidate;
 
         public Searching(Inventory inventory, Community community, DeathDrops drops)
@@ -41,17 +44,33 @@ namespace UltimoRefugio.Resources
                 .FirstOrDefault(p => p.IsHuman && p.IsDead && !_searched.Contains(p.Handle));
         }
 
-        public bool Search(Ped player, CorpseMenu menu)
+        public bool Search(Ped player, CorpseMenu menu, SearchSession search, System.Action after)
         {
             if (Prompt == null) return false;
             var body = _candidate;
+            search.Begin(player, new SearchRequest
+            {
+                Title = "Registrando cadáver", At = body.Position, Kind = SearchKind.Corpse,
+                Valid = () => body.Exists(),
+                Done = () => { Open(body, menu); after(); },
+            });
+            return true;
+        }
+
+        private void Open(Ped body, CorpseMenu menu)
+        {
             _searched.Add(body.Handle);
             _candidate = null;
             // Armas que lleva (Arsenal) y objetos guardados al morir (DeathDrops); nada cae al suelo.
-            var carried = Arsenal.Withdraw(body).Select(w => LootEntry.Gun(w, Spawn.Next(8, 31))).ToList();
+            var carried = Arsenal.Withdraw(body).Select(w =>
+            {
+                var gun = LootEntry.Gun(w, Spawn.Next(8, 31));
+                gun.Condition = ItemCondition.Roll(Spawn.Next(0, 100) / 100.0, 0.3f);
+                return gun;
+            }).ToList();
             var entries = carried.Concat(_drops.Take(body.Handle)).ToList();
-            if (_community.Has(Skill.Saqueador)) _inventory.Materials += 1;
-            if (entries.Count == 0) { GTA.UI.Notification.Show("No queda nada útil."); return true; }
+            if (_rewarded.Add(body.Handle) && _community.Has(Skill.Saqueador)) _inventory.Materials += 1;
+            if (entries.Count == 0) { GTA.UI.Notification.Show("No queda nada útil."); return; }
             menu.Open(entries, rest =>
             {
                 if (rest.Count == 0) return;
@@ -60,7 +79,6 @@ namespace UltimoRefugio.Resources
                 _drops.Store(body.Handle, rest.Where(e => !carried.Contains(e)));
                 _searched.Remove(body.Handle);
             });
-            return true;
         }
     }
 }

@@ -1,23 +1,29 @@
-using System;
+﻿using System;
 using GTA;
 using GTA.Math;
 using GTA.Native;
 using GTA.UI;
 using UltimoRefugio.Config;
+using UltimoRefugio.Interiors;
 using UltimoRefugio.Scenario;
 using UltimoRefugio.Spawning;
 
 namespace UltimoRefugio.Enterables
 {
     /// <summary>
-    /// Pasa de la puerta al interior y vuelve, con fundido. Primero busca el interior real tras la puerta (puntos con interior a 2,5 a 6 m);
-    /// si no lo hay, usa el interior propio del catálogo o uno prestado del modo historia.
+    /// Pasa de la puerta al interior y vuelve, con fundido. Usa el destino del sitio (SiteInteriors) o su interior propio del catálogo
+    /// y, si no vale, uno prestado del mismo tipo (SubstituteInteriors). Cada destino se comprueba (InteriorCheck); si ninguno vale, se vuelve a la puerta.
     /// </summary>
     internal sealed class EnterableTransit
     {
         private readonly IplLoader _ipls;
         private float _heading;
         private int _pinned;
+
+        /// <summary>El último interior usado está lejos de la puerta (más de 60 m en planta).</summary>
+        public bool LastBorrowed { get; private set; }
+
+        public static bool Borrowed(InteriorDef def, Vector3 door) => def.Center.DistanceTo2D(door) > 60f;
 
         private readonly EnterableRooms _rooms;
 
@@ -32,9 +38,8 @@ namespace UltimoRefugio.Enterables
             bool ok = Resolve(player, site);
             if (!ok)
             {
-                player.IsPositionFrozen = false;
-                player.Position = state.Back;
                 Unpin();
+                InteriorCheck.Land(player, state.Back, EnterableSettings.LoadMs);
                 state.Unavailable.Add(site.Id);
                 Notification.Show("No se puede entrar: el sitio no está disponible.");
             }
@@ -54,7 +59,7 @@ namespace UltimoRefugio.Enterables
             Screen.FadeOut(EnterableSettings.FadeMs);
             Script.Wait(EnterableSettings.FadeMs);
             Unpin();
-            player.Position = to;
+            InteriorCheck.Land(player, to, EnterableSettings.LoadMs);
             player.Heading = _heading;
             left();
             Script.Wait(300);
@@ -66,21 +71,23 @@ namespace UltimoRefugio.Enterables
         {
             if (_pinned != 0) Function.Call(Hash.UNPIN_INTERIOR, _pinned);
             _pinned = 0;
+            _ipls.Release();
         }
 
         private bool Resolve(Ped player, EnterableSite site)
         {
             var door = site.Door;
             if (float.IsNaN(door.Z)) door = new Vector3(door.X, door.Y, player.Position.Z);
-            if (site.Interior == null && Probe(door, out var behind) && Settle(player, behind)) return true;
-            var candidates = site.Interior != null ? new[] { site.Interior }
-                : InteriorCatalog.Story;
-            int start = site.Interior != null ? 0 : Math.Abs(site.Id.GetHashCode()) % candidates.Length;
-            for (int k = 0; k < candidates.Length; k++)
+            var own = site.Destination ?? site.Interior;
+            if (own != null && TryInterior(player, own)) { LastBorrowed = Borrowed(own, door); return true; }
+            foreach (var def in SubstituteInteriors.For(site.Place, door))
             {
-                var def = candidates[(start + k) % candidates.Length];
-                if (TryInterior(player, def)) return true;
+                if (!TryInterior(player, def)) continue;
+                LastBorrowed = Borrowed(def, door);
+                Diagnostics.StuckLog.Trace($"[sitios] interior prestado {def.Id} para {site.Id}");
+                return true;
             }
+            Diagnostics.StuckLog.Trace($"[sitios] ningun interior valido para {site.Id}: de vuelta a la puerta");
             return false;
         }
 
@@ -93,29 +100,33 @@ namespace UltimoRefugio.Enterables
             int rooms = tries.Count;
             foreach (float dz in new[] { 0f, -3f, 3f, -6f, 6f, -9f, 9f, -12f, 12f })
                 tries.Add(def.Center + new Vector3(0f, 0f, dz));
+            if (def.Landing.HasValue) { tries.Insert(0, def.Landing.Value); rooms++; }
             for (int i = 0; i < tries.Count; i++)
             {
                 var at = tries[i];
                 int interior = Indoors.At(at);
                 if (interior == 0) continue;
+                InteriorOpener.Open(at);
                 Function.Call(Hash.PIN_INTERIOR_IN_MEMORY, interior);
                 _pinned = interior;
                 int give = Game.GameTime + EnterableSettings.LoadMs;
                 while (Game.GameTime < give && !Function.Call<bool>(Hash.IS_INTERIOR_READY, interior)) Script.Wait(50);
-                if (Settle(player, at))
+                if (Settle(player, at) && InteriorCheck.Inside(player, at.Z))
                 {
                     if (i < rooms) Diagnostics.StuckLog.Trace($"[sitios] suelo de habitacion id={def.Id} en ({at.X:0},{at.Y:0},{at.Z:0})");
                     return true;
                 }
                 Unpin();
             }
+            _ipls.Release();
             return false;
         }
 
         // Puntos con interior a 2,5, 4 y 6 m de la puerta, en 16 direcciones.
         internal static bool Probe(Vector3 door, out Vector3 inside)
         {
-            float z = (Spawn.Ground(door, out var ground) ? ground.Z : door.Z) + 0.6f;
+            // Un suelo muy distinto de la puerta es un tejado o una marquesina: se usa la altura de la puerta.
+            float z = (Spawn.Ground(door, out var ground) && Math.Abs(ground.Z - door.Z) < 2f ? ground.Z : door.Z) + 0.6f;
             foreach (float dist in new[] { 2.5f, 4f, 6f })
                 for (int k = 0; k < 16; k++)
                 {

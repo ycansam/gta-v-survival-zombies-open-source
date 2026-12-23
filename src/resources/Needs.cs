@@ -1,6 +1,7 @@
 using System;
 using GTA;
 using UltimoRefugio.Config;
+using UltimoRefugio.Items;
 using UltimoRefugio.Survivors;
 
 namespace UltimoRefugio.Resources
@@ -30,18 +31,36 @@ namespace UltimoRefugio.Resources
             Food = Math.Max(0f, Food - minutes * rate * 100f / NeedsSettings.FoodMinutes);
             Water = Math.Max(0f, Water - minutes * rate * 100f / NeedsSettings.WaterMinutes);
 
-            if (Food < NeedsSettings.ConsumeBelow && _inventory.TakeFood())
+            if (Food < NeedsSettings.ConsumeBelow && _inventory.TakeFood() is ItemStack ration)
             {
-                Food = Math.Min(100f, Food + NeedsSettings.FoodPortion);
+                Eat(ration, player);
                 _community.Cheer(2);
                 GTA.UI.Notification.Show("Coméis una ración.");
             }
-            if (Water < NeedsSettings.ConsumeBelow && _inventory.TakeWater())
+            if (Water < NeedsSettings.ConsumeBelow && _inventory.TakeWater() is ItemStack drink)
             {
-                Water = Math.Min(100f, Water + NeedsSettings.WaterPortion);
+                Drink(drink, player);
                 GTA.UI.Notification.Show("Bebéis agua.");
             }
             Suffer(player);
+        }
+
+        public void Eat(ItemStack stack, Ped player) =>
+            Food = Math.Min(100f, Food + NeedsSettings.FoodPortion * Digest(stack, player));
+
+        public void Drink(ItemStack stack, Ped player) =>
+            Water = Math.Min(100f, Water + NeedsSettings.WaterPortion * Digest(stack, player));
+
+        // Devuelve la parte que alimenta y aplica el daño de lo que está en mal estado.
+        private static float Digest(ItemStack stack, Ped player)
+        {
+            var (portion, damage) = Consumption.Of(stack.Condition);
+            if (damage > 0)
+            {
+                player.ApplyDamage(damage);
+                GTA.UI.Notification.Show("Estaba en mal estado: te sienta mal.");
+            }
+            return portion;
         }
 
         private void Suffer(Ped player)

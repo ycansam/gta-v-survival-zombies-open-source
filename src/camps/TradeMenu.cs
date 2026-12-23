@@ -241,10 +241,11 @@ namespace UltimoRefugio.Camps
             var at = _front + new Vector3(0f, 0f, 0.5f) + player.ForwardVector * 5f;
             var vehicle = World.CreateVehicle(model, at, player.Heading);
             model.MarkAsNoLongerNeeded();
-            if (vehicle == null) return false;
+            if (vehicle == null || !vehicle.Exists()) return false;
             vehicle.IsPersistent = true;
             Function.Call(Hash.SET_VEHICLE_CUSTOM_PRIMARY_COLOUR, vehicle, 95, 70, 50);
             Function.Call(Hash.SET_VEHICLE_DIRT_LEVEL, vehicle, 11f);
+            Memory.MovedThings.Keep(vehicle);
             return true;
         }
 

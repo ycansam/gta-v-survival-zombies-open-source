@@ -61,6 +61,9 @@ namespace UltimoRefugio.Infected
             _file.Save(_census, _seed, _horde.Members.Where(m => !m.IsGone).Select(Census.Snapshot));
         }
 
+        /// <summary>Borra el censo en disco: la siguiente carga reparte de nuevo con la semilla.</summary>
+        public void Forget() => _file.Delete();
+
         public void Update(Ped player, Vector3? refuge, bool loading)
         {
             // Cada medio segundo se decide a quién toca; los cuerpos se crean de pocos en pocos.

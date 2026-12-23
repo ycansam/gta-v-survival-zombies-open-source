@@ -13,12 +13,16 @@ namespace UltimoRefugio.Events
     {
         private const float Forget = 380f, ChaseEnds = 30f;
         private readonly Blip _blip;
-        private bool _onFoot;
+        public bool OnFoot { get; set; }
+        public string Name { get; }
+        public BlipColor Colour { get; }
         private readonly Queue<System.Func<Ped>> _pending = new Queue<System.Func<Ped>>();
         private int _nextFill;
 
         public Encounter(bool hostile, List<Ped> crew, Vehicle vehicle, BlipColor colour, string name)
         {
+            Name = name;
+            Colour = colour;
             Hostile = hostile;
             Crew = crew;
             Vehicle = vehicle;
@@ -47,9 +51,11 @@ namespace UltimoRefugio.Events
         public void Update(Ped player)
         {
             Fill();
-            if (!Hostile || _onFoot || Vehicles.Count == 0 || Fleeing) return;
+            // Sin vehículo el punto va sobre el primero del grupo: no se queda en su cadáver.
+            if (Vehicle == null && _blip.Exists() && Crew[0].Exists() && Crew[0].IsDead) _blip.Delete();
+            if (!Hostile || OnFoot || Vehicles.Count == 0 || Fleeing) return;
             if (!Alive.Any(p => p.Position.DistanceTo(player.Position) < ChaseEnds)) return;
-            _onFoot = true;
+            OnFoot = true;
             foreach (var ped in Alive) ped.Task.FightAgainst(player);
         }
 
@@ -97,7 +103,8 @@ namespace UltimoRefugio.Events
             foreach (var entity in entities.Where(e => e.Exists()))
             {
                 if (delete && (current == null || entity.Handle != current.Handle)) entity.Delete();
-                else entity.MarkAsNoLongerNeeded();
+                else if (!delete && entity is Ped ped) Leftovers.Keep(ped);
+                else Leftovers.Disown(entity);
             }
         }
     }

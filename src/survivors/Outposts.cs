@@ -5,6 +5,7 @@ using GTA;
 using GTA.Math;
 using GTA.Native;
 using UltimoRefugio.Config;
+using UltimoRefugio.Saves.Roster;
 using UltimoRefugio.Spawning;
 
 namespace UltimoRefugio.Survivors
@@ -43,6 +44,24 @@ namespace UltimoRefugio.Survivors
         }
 
         public Outposts(Factions factions) => _factions = factions;
+
+        // Dónde estaba cada defensor vivo de los puestos que ahora no tienen cuerpo.
+        private readonly Dictionary<string, List<ActorRecord>> _saved = new Dictionary<string, List<ActorRecord>>();
+
+        public string PostsLine => GroupRecord.Line("posts", OutpostSettings.All.Select(o =>
+        {
+            var record = new GroupRecord(o.Name);
+            if (_active.TryGetValue(o, out var group)) record.Actors.AddRange(Living(group));
+            else if (_saved.TryGetValue(o.Name, out var saved)) record.Actors.AddRange(saved);
+            return record;
+        }).Where(r => r.Actors.Count > 0));
+
+        public void RestorePosts(IEnumerable<string> entries)
+        {
+            foreach (var record in GroupRecord.List(entries)) _saved[record.Head[0]] = record.Actors;
+        }
+
+        private static IEnumerable<ActorRecord> Living(IEnumerable<Ped> group) => group.Where(p => p.Exists() && !p.IsDead).Select(Actors.Capture);
 
         public Memory.SiteMemory Sites { get; set; }
 
@@ -111,6 +130,23 @@ namespace UltimoRefugio.Survivors
             if (size <= 0 || !Spawn.Ground(outpost.Position, out var center)) return;
             // Los civiles viven donde se montó su campamento.
             if (!outpost.Military && Sites != null && !Sites.Find(outpost.Position, out center)) return;
+            if (_saved.TryGetValue(outpost.Name, out var saved))
+            {
+                foreach (var actor in saved.Take(size))
+                {
+                    var ped = Actors.Create(actor);
+                    if (ped == null) continue;
+                    group.Add(Arm(ped, outpost.Military));
+                    Actors.Restore(ped, actor);
+                    if (outpost.Military) Stationed.Hold(ped);
+                    else Patrol(ped, center);
+                }
+                if (group.Count == 0) return;
+                _active[outpost] = group;
+                _saved.Remove(outpost.Name);
+                Diagnostics.StuckLog.Trace($"puestos: {outpost.Name} repuesto con {group.Count}/{saved.Count}");
+                return;
+            }
             var posts = wall == null ? new List<(Vector3 At, float Heading)>() : wall.GatePosts().ToList();
             for (int i = 0; i < size; i++)
             {
@@ -166,6 +202,7 @@ namespace UltimoRefugio.Survivors
         private void Dismiss(Outpost outpost)
         {
             _losses[outpost.Name] = Lost(outpost);
+            _saved[outpost.Name] = Living(_active[outpost]).ToList();
             foreach (var ped in _active[outpost].Where(p => p.Exists())) ped.Delete();
             _active.Remove(outpost);
             _waited.Remove(outpost);

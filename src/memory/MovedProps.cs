@@ -21,6 +21,19 @@ namespace UltimoRefugio.Memory
 
         public string SaveLine => "props=" + string.Join(",", _records.Values.Select(r => r.Serialize()));
 
+        public int Count => _records.Count;
+
+        public void Sync()
+        {
+            foreach (var pair in _live)
+                if (pair.Value.Exists() && !pair.Value.IsPositionFrozen && _records.TryGetValue(pair.Key, out var record)
+                    && pair.Value.Position.DistanceTo(Game.Player.Character.Position) < Forget)
+                {
+                    record.Position = pair.Value.Position;
+                    record.Rotation = pair.Value.Rotation;
+                }
+        }
+
         public void Load(IEnumerable<string> lines)
         {
             foreach (var record in lines.Select(PropRecord.Parse).Where(r => r != null)) _records[record.Id] = record;

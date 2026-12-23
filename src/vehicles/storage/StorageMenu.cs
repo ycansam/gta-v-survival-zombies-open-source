@@ -23,11 +23,11 @@ namespace UltimoRefugio.Vehicles
 
         private readonly Inventory _inventory;
         private readonly Func<ItemStack, bool> _special;
+        private readonly Func<ItemStack, bool> _canTakeAll;
         private readonly int[] _selected = new int[2];
         private readonly int[] _firstRow = new int[2];
         private SlotInventory _box;
-        private Vehicle _vehicle;
-        private VehicleZone _zone;
+        private IStorageSource _source;
         private Action _onChanged;
         private string _title;
         private int _side, _messageUntil;
@@ -35,38 +35,37 @@ namespace UltimoRefugio.Vehicles
         private string _message;
 
         /// <param name="special">Objetos que no van a la rejilla (prendas): devuelve verdadero si los ha cogido.</param>
-        public StorageMenu(Inventory inventory, Func<ItemStack, bool> special)
+        public StorageMenu(Inventory inventory, Func<ItemStack, bool> special, Func<ItemStack, bool> canTakeAll)
         {
             _inventory = inventory;
             _special = special;
+            _canTakeAll = canTakeAll;
         }
 
         public bool IsOpen { get; private set; }
 
         /// <param name="onChanged">Se llama al cerrar si el contenido ha cambiado, para que se guarde.</param>
-        public void Open(Vehicle vehicle, VehicleZone zone, SlotInventory box, Action onChanged)
+        public void Open(IStorageSource source, SlotInventory box, Action onChanged)
         {
-            _vehicle = vehicle;
-            _zone = zone;
+            _source = source;
             _box = box;
             _onChanged = onChanged;
-            var type = vehicle.ClassType;
-            _title = zone == VehicleZone.Trunk ? $"{VehicleClassSpace.TrunkName(type)} — {VehicleClassSpace.ClassName(type)}" : "Interior";
+            _title = source.SideTitle;
             _side = 0;
             _selected[0] = _selected[1] = 0;
             _firstRow[0] = _firstRow[1] = 0;
             _changed = false;
             _message = null;
             _messageUntil = 0;
-            UltimoRefugio.Diagnostics.Breadcrumb.Step("coche: abrir contenedor " + _title);
-            Function.Call(Hash.SET_VEHICLE_DOOR_OPEN, vehicle, zone == VehicleZone.Trunk ? 5 : 0, false, false);
+            UltimoRefugio.Diagnostics.Breadcrumb.Step("abrir contenedor " + _title);
+            source.Opened();
             IsOpen = true;
         }
 
         public void Update(Ped player)
         {
             if (!IsOpen) return;
-            if (_vehicle == null || !_vehicle.Exists() || _vehicle.Position.DistanceTo(player.Position) > 8f) { Close(); return; }
+            if (_source == null || !_source.Valid(player)) { Close(); return; }
             Function.Call(Hash.DISABLE_ALL_CONTROL_ACTIONS, 0);
             var pack = _inventory.Slots;
             Navigate(pack);
@@ -84,10 +83,9 @@ namespace UltimoRefugio.Vehicles
         public void Close()
         {
             IsOpen = false;
-            if (_vehicle != null && _vehicle.Exists())
-                Function.Call(Hash.SET_VEHICLE_DOOR_SHUT, _vehicle, _zone == VehicleZone.Trunk ? 5 : 0, false);
+            _source?.Closed();
             if (_changed) _onChanged?.Invoke();
-            _vehicle = null;
+            _source = null;
             _box = null;
         }
 
@@ -140,7 +138,7 @@ namespace UltimoRefugio.Vehicles
             }
             int moved = StackTransfer.Move(from, to, index, count);
             if (moved > 0) _changed = true;
-            else Say(to == _box ? "No cabe en el coche." : "No te cabe: tira algo o usa una mochila mayor.");
+            else Say(to == _box ? "No cabe aquí." : "No te cabe: tira algo o usa una mochila mayor.");
         }
 
         private void TakeAll(SlotInventory pack)
@@ -149,7 +147,7 @@ namespace UltimoRefugio.Vehicles
             for (int i = 0; i < _box.Size; i++)
             {
                 var stack = _box[i];
-                if (stack == null) continue;
+                if (stack == null || !_canTakeAll(stack)) continue;
                 if (_special(stack)) { _box.Take(i, stack.Count); moved++; continue; }
                 moved += StackTransfer.Move(_box, pack, i, int.MaxValue);
             }
@@ -164,7 +162,7 @@ namespace UltimoRefugio.Vehicles
             DrawSide(1, "Tu mochila", pack, RightX);
             var shown = Side(_side, pack)[_selected[_side]];
             DrawStrip(shown);
-            if (Game.GameTime < _messageUntil) UiKit.Text(_message, LeftX, StripY - 22f, 0.32f, UiTheme.Accent);
+            if (Game.GameTime < _messageUntil) UiKit.Text(_message, LeftX, StripY - 30f, 0.32f, UiTheme.Accent);
             float x = PanelX + 20f, y = PanelY + PanelH - 34f;
             x += UiKit.Hint(InputGlyphs.Accept, "Pasar montón", x, y);
             x += UiKit.Hint(InputGlyphs.Drop, "Pasar uno", x, y);
@@ -194,19 +192,16 @@ namespace UltimoRefugio.Vehicles
         {
             UiKit.Slot(x, y, Cell, selected, false, stack == null ? (Color?)null : RarityInfo.Color(stack.Def.Rarity), stack == null);
             if (stack == null) return;
-            ItemGlyphs.Icon(stack.Def.Id, stack.Def.Category, x + 9f, y + 7f, Cell - 18f, UiTheme.Text);
+            ItemGlyphs.Icon(ItemIcons.Of(stack.Def), stack.Def.Category, x + 9f, y + 7f, Cell - 18f, UiTheme.Text);
             if (stack.Count > 1) UiKit.Text("x" + stack.Count, x + Cell - 6f, y + Cell - 20f, 0.32f, UiTheme.Text, Alignment.Right);
         }
 
         private static void DrawStrip(ItemStack stack)
         {
-            UiKit.Box(LeftX, StripY, 1100f, 56f, null);
-            if (stack == null) { UiKit.Text("Hueco vacío", LeftX + 16f, StripY + 16f, 0.4f, UiTheme.Muted); return; }
-            var color = RarityInfo.Color(stack.Def.Rarity);
-            UiKit.Text(stack.Def.Name, LeftX + 16f, StripY + 14f, 0.42f, UiTheme.Text, bold: true);
-            UiKit.Text(RarityInfo.Name(stack.Def.Rarity), LeftX + 380f, StripY + 17f, 0.34f, color);
-            UiKit.Text($"Peso {stack.TotalWeight:0.##} kg", LeftX + 640f, StripY + 17f, 0.34f, UiTheme.Muted);
-            UiKit.Text($"Valor {stack.Def.Value * stack.Count}", LeftX + 860f, StripY + 17f, 0.34f, UiTheme.Muted);
+            if (stack == null) { SelectedName.Draw(LeftX, StripY - 4f, 1100f, 76f, "Hueco vacío"); return; }
+            SelectedName.Draw(LeftX, StripY - 4f, 1100f, 76f, LootEntry.Of(stack).Name, RarityInfo.Color(stack.Def.Rarity),
+                RarityInfo.Name(stack.Def.Rarity), (ItemCondition.Name(stack) is string state ? state + "  ·  " : "")
+                    + $"x{stack.Count}  ·  Peso {stack.TotalWeight:0.##} kg  ·  Valor {ItemCondition.Value(stack) * stack.Count}");
         }
 
         private static int Used(SlotInventory inv)

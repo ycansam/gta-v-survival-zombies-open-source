@@ -194,6 +194,8 @@ namespace UltimoRefugio.Decor
             return line;
         }
 
+        public void Remember(System.Func<GTA.Prop, string, bool> adopt, System.Func<string, bool> taken) => _streamer.Remember(adopt, taken);
+
         public void Clear() => _streamer.Clear();
     }
 }

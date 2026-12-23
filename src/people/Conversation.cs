@@ -14,6 +14,7 @@ namespace UltimoRefugio.People
         private const int LineLength = 62;
 
         private readonly HashSet<string> _done = new HashSet<string>();
+        private readonly HashSet<string> _heard = new HashSet<string>();
         private readonly Panel _panel = new Panel();
         private readonly Inventory _inventory;
         private readonly Community _community;
@@ -34,6 +35,15 @@ namespace UltimoRefugio.People
         public string SaveLine => "favors=" + string.Join(",", _done);
 
         public void Restore(IEnumerable<string> done) => _done.UnionWith(done);
+
+        /// <summary>Encargos que ya te han pedido, para el registro de misiones.</summary>
+        public string HeardLine => "favors_heard=" + string.Join(",", _heard);
+
+        public void RestoreHeard(IEnumerable<string> heard) => _heard.UnionWith(heard);
+
+        public IEnumerable<Person> Pending => Cast.All.Where(p => p.Favor != null && _heard.Contains(p.Name) && !_done.Contains(p.Name));
+
+        public IEnumerable<Person> Completed => Cast.All.Where(p => _done.Contains(p.Name));
 
         public void Open(Person person, Ped ped)
         {
@@ -92,6 +102,7 @@ namespace UltimoRefugio.People
             {
                 _asked = true;
                 _reply = favor.Ask;
+                return _heard.Add(_person.Name);
             }
             else if (Stock(favor.Wants) < favor.Amount) _reply = "Con eso no llega. Vuelve cuando lo tengas todo.";
             else

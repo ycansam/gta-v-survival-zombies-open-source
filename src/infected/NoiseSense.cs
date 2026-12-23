@@ -29,21 +29,26 @@ namespace UltimoRefugio.Infected
         private int _peakUntil, _lastCar, _nextMelee;
         private float _lastBody, _lastSpeed;
 
+        public Gunfights Shots { get; } = new Gunfights();
+        /// <summary>Último ruido suelto del jugador (tiro, golpe, claxon, choque).</summary>
+        public int OwnPulseAt { get; private set; }
+
         /// <summary>Lo que hace sonar el jugador; llamada de cada fotograma.</summary>
         public void Listen(Ped player)
         {
             _noises.RemoveAll(n => Game.GameTime >= n.Until);
+            Shots.Update(player, this);
             if (player.IsShooting)
             {
-                float radius = Loudness.Of(player);
-                if (radius > 0f) { Emit(player.Position, radius, false, true); Show(radius); }
+                float radius = Loudness.Of(player) * NoiseSettings.PlayerShotScale;
+                if (radius > 0f) { Emit(player.Position, radius, true, true); Show(radius); }
             }
             else if (Game.GameTime >= _nextMelee && Loudness.IsMelee(player) && Function.Call<bool>(Hash.IS_PED_PERFORMING_MELEE_ACTION, player))
                 Strike(player.Position, NoiseSettings.MeleeSwing);
             // Ruido continuo de coche (según la velocidad) o de carrera; andando casi no se oye y con sigilo nada.
             float steady = Presence.StepRadius(player);
             _steady.At = player.Position;
-            _steady.Radius = steady;
+            _steady.Radius = steady * StormCover.Hearing;
             _steady.Until = steady >= 2f ? Game.GameTime + 200 : 0;
             _steady.Own = true;
             _walk = steady;
@@ -96,12 +101,15 @@ namespace UltimoRefugio.Infected
                 // El pulso (disparo, claxon) se entrega una sola vez: el radar lo ensancha y lo encoge solo.
                 float pulse = _peak;
                 _peak = 0f;
-                return System.Math.Max(_walk, pulse) * carry;
+                return System.Math.Max(_walk, pulse) * carry * StormCover.Hearing;
             }
         }
 
         public void Emit(Vector3 at, float radius, bool urgent = false, bool own = false, bool pack = false)
         {
+            // La lluvia tapa lo que hace el jugador, no los tiroteos ajenos ni los gritos.
+            if (own) radius *= StormCover.Hearing;
+            if (own && !pack) OwnPulseAt = Game.GameTime;
             int until = Game.GameTime + NoiseSettings.LingerMs;
             if (pack && _noises.Count(n => n.Pack) >= NoiseSettings.PackMaxNoises)
             {

@@ -85,7 +85,9 @@ namespace UltimoRefugio.Bag
                 case ItemCategory.Food: list.Add(O("use", "Consumir", InputGlyphs.Accept, _needs.Food >= 95f ? "No tienes hambre." : null)); break;
                 case ItemCategory.Drink: list.Add(O("use", "Beber", InputGlyphs.Accept, _needs.Water >= 95f ? "No tienes sed." : null)); break;
                 case ItemCategory.Medicine: list.Add(O("use", "Usar (curar)", InputGlyphs.Accept, player.Health >= player.MaxHealth ? "Ya estás sano." : null)); break;
+                case ItemCategory.Ammo: list.Add(O("use", "Cargar arma", InputGlyphs.Accept, AmmoBlock(gridSlot, player))); break;
                 case ItemCategory.Attachment: list.Add(O("use", "Montar", InputGlyphs.Accept, AttachBlock(item, player))); break;
+                case ItemCategory.Weapon: list.Add(O("use", "Equipar", InputGlyphs.Accept)); break;
                 case ItemCategory.Backpack: list.Add(O("use", "Equipar", InputGlyphs.Accept)); break;
             }
             bool many = item.Count > 1;
@@ -101,6 +103,12 @@ namespace UltimoRefugio.Bag
         {
             for (int i = 0; i < _backpack.Slots.Size; i++) if (_backpack.Slots[i] == null) return true;
             return false;
+        }
+
+        private string AmmoBlock(int gridSlot, Ped player)
+        {
+            var stack = _backpack.Slots[gridSlot];
+            return stack != null && AmmoLoad.WeaponFor(stack.Def.Id, player) != 0 ? null : "No llevas un arma que use esa munición.";
         }
 
         private static string AttachBlock(BagItem item, Ped player)

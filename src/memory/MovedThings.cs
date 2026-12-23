@@ -16,6 +16,7 @@ namespace UltimoRefugio.Memory
         private const int SweepMs = 500;
 
         private static Func<Vehicle, bool> _isMoved;
+        private static Func<Vehicle, bool> _adopt;
 
         private readonly ParkedCars _cars;
         private readonly MovedProps _props;
@@ -27,6 +28,7 @@ namespace UltimoRefugio.Memory
             _cars = cars;
             _props = props;
             _isMoved = cars.IsMoved;
+            _adopt = cars.Adopt;
         }
 
         /// <summary>Zonas donde un vehículo no cuenta como movido por el jugador (bajo un camión de transporte y su escolta).</summary>
@@ -34,6 +36,14 @@ namespace UltimoRefugio.Memory
 
         /// <summary>Filtro común de los barridos: un vehículo movido por el jugador no se borra.</summary>
         public static bool Is(Vehicle vehicle) => vehicle != null && _isMoved != null && _isMoved(vehicle);
+
+        /// <summary>Un vehículo que el jugador recibe (comprado): se recuerda aunque no lo haya movido aún.</summary>
+        public static void Keep(Vehicle vehicle) => _adopt?.Invoke(vehicle);
+
+        public int PropCount => _props.Count;
+
+        /// <summary>Al guardar: la posición actual de los objetos movidos.</summary>
+        public void Sync() => _props.Sync();
 
         /// <summary>Un objeto de un mapa externo que el jugador ha movido; el id es la clave estable de su colocación original.</summary>
         public bool AdoptMapProp(Prop prop, string placementId) => prop != null && prop.Exists() && !prop.IsPositionFrozen && _props.Adopt(prop, placementId);
@@ -57,7 +67,8 @@ namespace UltimoRefugio.Memory
             if (entity is Vehicle car)
             {
                 var driver = car.Driver;
-                return (driver == null || !driver.Exists()) && _cars.Adopt(car);
+                // Si el barrido general ya lo adoptó, quien lo colocó tiene que soltarlo igual: si no, se duplica al cargar.
+                return (driver == null || !driver.Exists()) && (_cars.IsMoved(car) || _cars.Adopt(car));
             }
             return entity is Prop prop && _props.Adopt(prop);
         }

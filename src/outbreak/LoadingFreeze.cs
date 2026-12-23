@@ -47,6 +47,9 @@ namespace UltimoRefugio.Scenario
 
         private bool _playerHeldByUs;
 
+        /// <summary>Suelta todo aunque la carga no haya terminado.</summary>
+        public void Cancel(Ped player) => Release(player);
+
         private void Release(Ped player)
         {
             if (!_clock && _held.Count == 0 && !_playerHeldByUs) return;

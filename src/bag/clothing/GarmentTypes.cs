@@ -12,7 +12,7 @@ namespace UltimoRefugio.Bag.Clothing
         }
 
         /// <summary>Protección total máxima (%).</summary>
-        public const int Cap = 60;
+        public const int Cap = ProtectionTable.Cap;
 
         public static Type T(string n, Form f, int p) => new Type(n, f, p);
 

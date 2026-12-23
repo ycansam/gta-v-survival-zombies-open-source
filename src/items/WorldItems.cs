@@ -41,23 +41,14 @@ namespace UltimoRefugio.Items
         public string RarityCounts => string.Join(" ", _items.GroupBy(i => i.Stack.Def.Rarity).OrderBy(g => g.Key)
             .Select(g => $"{RarityInfo.Name(g.Key)}:{g.Count()}"));
 
-        public string SaveLine => "items=" + string.Join(",", _items.Where(i => i.Tag == null).Select(i => ItemSerializer.Write(i.Stack) + ":"
-            + string.Format(CultureInfo.InvariantCulture, "{0};{1};{2}", i.Position.X, i.Position.Y, i.Position.Z)));
+        public string SaveLine => "items=" + string.Join(",", _items.Where(i => i.Tag == null)
+            .Select(i => GroundRules.Write(i.Stack, i.Position.X, i.Position.Y, i.Position.Z)));
 
         public void Restore(IEnumerable<string> entries)
         {
             foreach (var entry in entries)
-            {
-                int cut = entry.LastIndexOf(':');
-                if (cut < 0) continue;
-                var stack = ItemSerializer.Read(entry.Substring(0, cut));
-                var at = entry.Substring(cut + 1).Split(';');
-                if (stack == null || at.Length != 3
-                    || !float.TryParse(at[0], NumberStyles.Float, CultureInfo.InvariantCulture, out float x)
-                    || !float.TryParse(at[1], NumberStyles.Float, CultureInfo.InvariantCulture, out float y)
-                    || !float.TryParse(at[2], NumberStyles.Float, CultureInfo.InvariantCulture, out float z)) continue;
-                _items.Add(new Lying { Stack = stack, Position = new Vector3(x, y, z) });
-            }
+                if (GroundRules.Read(entry, out var stack, out float x, out float y, out float z))
+                    _items.Add(new Lying { Stack = stack, Position = new Vector3(x, y, z) });
         }
 
         /// <summary>Deja el objeto en el suelo; si hay demasiados, se olvida el más antiguo.</summary>
@@ -101,18 +92,21 @@ namespace UltimoRefugio.Items
         public string Prompt => _near == null ? null
             : $"Pulsa ~INPUT_CONTEXT~ para coger {Label(_near.Stack)}";
 
+        /// <summary>Si hay algo tirado a menos de esa distancia en planta.</summary>
+        public bool AnyNear(GTA.Math.Vector3 at, float radius) => _items.Any(i => i.Position.DistanceTo2D(at) < radius);
+
         /// <param name="special">Objetos que no van a la rejilla (prendas): devuelve verdadero si los ha recogido.</param>
         public bool PickUp(Inventory inventory, System.Func<ItemStack, bool> special)
         {
             if (_near == null) return false;
             var item = _near;
-            if (special(item.Stack)) { Forget(item); RaiseTaken(item); return true; }
-            if (!inventory.Slots.TryAdd(item.Stack))
+            bool wasSpecial = false;
+            if (!GroundRules.Take(item.Stack, s => wasSpecial = special(s), inventory.Slots))
             {
                 GTA.UI.Notification.Show("No te cabe: tira algo o usa una mochila mayor.");
                 return true;
             }
-            GTA.UI.Notification.Show($"Recoges {Label(item.Stack)}.");
+            if (!wasSpecial) GTA.UI.Notification.Show($"Recoges {Label(item.Stack)}.");
             Forget(item);
             RaiseTaken(item);
             return true;
@@ -140,21 +134,29 @@ namespace UltimoRefugio.Items
 
         private static void Create(Lying item)
         {
-            foreach (var name in ItemModels.For(item.Stack.Def))
+            var def = item.Stack.Def;
+            if (def.IsWeapon)
             {
-                var model = new Model(name);
-                if (!model.IsValid || !model.Request(300)) continue;
-                UltimoRefugio.Diagnostics.Breadcrumb.Step("crear objeto de suelo " + name + " en " + item.Position);
-                var prop = World.CreateProp(model, item.Fixed ? item.Position : item.Position + new Vector3(0f, 0f, 0.15f), false, true);
-                model.MarkAsNoLongerNeeded();
-                if (prop == null) continue;
-                if (!item.Fixed) Function.Call(Hash.PLACE_OBJECT_ON_GROUND_PROPERLY, prop);
-                // Congelado solo hasta que cargue el suelo (no se hunde); luego pasa a ser dinámico (ver Follow).
-                prop.IsPositionFrozen = true;
-                item.Settled = item.Fixed;
-                item.Prop = prop;
-                return;
+                int hash = Function.Call<int>(Hash.GET_WEAPONTYPE_MODEL, def.Weapon);
+                if (TryCreate(item, new Model(hash), def.Id)) return;
             }
+            foreach (var name in ItemModels.For(def))
+                if (TryCreate(item, new Model(name), name)) return;
+        }
+
+        private static bool TryCreate(Lying item, Model model, string name)
+        {
+            if (!model.IsValid || !model.Request(300)) return false;
+            UltimoRefugio.Diagnostics.Breadcrumb.Step("crear objeto de suelo " + name + " en " + item.Position);
+            var prop = World.CreateProp(model, item.Fixed ? item.Position : item.Position + new Vector3(0f, 0f, 0.15f), false, true);
+            model.MarkAsNoLongerNeeded();
+            if (prop == null) return false;
+            if (!item.Fixed) Function.Call(Hash.PLACE_OBJECT_ON_GROUND_PROPERLY, prop);
+            // Congelado solo hasta que cargue el suelo (no se hunde); luego pasa a ser dinámico (ver Follow).
+            prop.IsPositionFrozen = true;
+            item.Settled = item.Fixed;
+            item.Prop = prop;
+            return true;
         }
 
         /// <summary>Con el suelo cargado el objeto se suelta con física y colisión; si se mueve, el dato lo sigue.</summary>

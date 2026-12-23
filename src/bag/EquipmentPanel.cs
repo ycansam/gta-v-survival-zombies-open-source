@@ -31,8 +31,8 @@ namespace UltimoRefugio.Bag
         {
             if (slot.Row >= EquipmentReader.WeaponRow)
             {
-                float step = (width - 20f - 4f * SlotSize) / 3f + SlotSize;
-                return new PointF(x + 10f + slot.Col * step, y + 6f + 6f * (SlotSize + Gap) + 14f);
+                float step = (width - 8f - SlotSize) / 5f;
+                return new PointF(x + 4f + slot.Col * step, y + 6f + 6f * (SlotSize + Gap) + 14f);
             }
             float left = slot.Col == 0 ? x + 10f : x + width - 10f - SlotSize;
             return new PointF(left, y + 6f + slot.Row * (SlotSize + Gap));
@@ -43,6 +43,8 @@ namespace UltimoRefugio.Bag
             Color? ring = slot.Item is BagItem item ? UltimoRefugio.Items.RarityInfo.Color(item.Rarity)
                 : slot.Worn != null ? Color.FromArgb(150, UiTheme.Good) : (Color?)null;
             UiKit.Slot(at.X, at.Y, SlotSize, selected, false, ring, !slot.Filled);
+            if (slot.Caption != null)
+                UiKit.Text(slot.Caption, at.X + SlotSize / 2f, at.Y + SlotSize + 1f, 0.22f, selected ? UiTheme.Accent : UiTheme.Muted, GTA.UI.Alignment.Center);
             if (slot.Item is BagItem held)
                 ItemGlyphs.Icon(held.Icon, held.Category, at.X + 6f, at.Y + 6f, SlotSize - 12f, UiTheme.Text);
             else
