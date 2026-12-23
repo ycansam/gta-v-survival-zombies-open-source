@@ -24,6 +24,7 @@
 - [plan/campana/CLAUDE.md](plan/campana/CLAUDE.md) — guion, criterio de cierre e investigación de la campaña.
 - [plan/auditoria/CLAUDE.md](plan/auditoria/CLAUDE.md) — auditoría del overhaul de supervivencia: qué existe, qué cambiar, orden.
 - [plan/objetivo/CLAUDE.md](plan/objetivo/CLAUDE.md) — requisitos del /goal y su estado.
+- [sistemas/primera-persona/CLAUDE.md](sistemas/primera-persona/CLAUDE.md) — cámara, manos, andar, linterna, sonidos del cuerpo y opciones.
 - [sistemas/objetos/CLAUDE.md](sistemas/objetos/CLAUDE.md) — objetos, mochila, suelo, armas y accesorios.
 - [sistemas/botin/CLAUDE.md](sistemas/botin/CLAUDE.md) — rarezas, estado, ajustes del botín y comprobación.
 - [sistemas/botin/contenedores/CLAUDE.md](sistemas/botin/contenedores/CLAUDE.md) — muebles registrables y búsqueda con tiempo y ruido.
