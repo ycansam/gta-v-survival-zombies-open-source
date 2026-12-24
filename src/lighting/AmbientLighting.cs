@@ -25,11 +25,18 @@ namespace UltimoRefugio.Lighting
         private int _mapSeed, _nextSelect;
         private static readonly Comparison<AmbientLamp> ByDistance = (a, b) => a.Distance2.CompareTo(b.Distance2);
 
+        private readonly LightSplit<AmbientLamp> _split = new LightSplit<AmbientLamp>();
+        private static readonly Func<AmbientLamp, float> XOf = l => l.Position.X, YOf = l => l.Position.Y;
+        private static readonly Func<AmbientLamp, uint> IdOf = l => l.Id;
+
         public AmbientLighting(InteriorWatch watch, string folder) { _watch = watch; _map = new LampMap(folder); }
 
         /// <summary>Luces dibujadas este fotograma.</summary>
         public int Drawn { get; private set; }
         public int Known => _scanner.Count;
+        /// <summary>De las elegidas, cuántas son cercanas y cuántas lejanas.</summary>
+        public int NearChosen => _split.Near;
+        public int FarChosen => _split.Far;
 
         public void Frame(Ped player, int seed, bool active)
         {
@@ -70,7 +77,7 @@ namespace UltimoRefugio.Lighting
             }
             if (!inside && outdoor > 0f && Diagnostics.Switches.On("luces_mapa")) AddMapLamps(at, seed, near);
             near.Sort(ByDistance);
-            for (int i = 0; i < near.Count && i < LightingSettings.MaxLights; i++) _chosen.Add(near[i]);
+            _split.Select(near, _chosen, LightingSettings.NearLights, inside ? 0 : LightingSettings.FarLights, LightingSettings.FarCell, XOf, YOf, IdOf);
         }
 
         private static long DedupeKey(float x, float y) { return ((long)(int)Math.Floor(x / LightingSettings.MapDedupe) << 32) ^ (uint)(int)Math.Floor(y / LightingSettings.MapDedupe); }

@@ -262,6 +262,8 @@ namespace UltimoRefugio
             _people = new NamedSurvivors(factions);
             _talk = new Conversation(_inventory, _community);
             Config.LootTuning.Load(soundFolder);
+            Config.CapsSettings.Load(soundFolder);
+            _stress = new EngineLimits.Stress.StressRunner(System.IO.Path.Combine(soundFolder, "estres.csv"));
             _scavenging = new Scavenging(_inventory, _community, _worldItems);
             _deathDrops = new UltimoRefugio.Items.DeathDrops();
             _searching = new Searching(_inventory, _community, _deathDrops);
@@ -423,6 +425,9 @@ namespace UltimoRefugio
             _civilization.ApplyEveryFrame(_creator.IsOpen ? 0 : _alarm.Stars);
             if (_creator.IsOpen || player.IsDead) return;
             _strongholds.Towns.Glow(player);
+            EngineLimits.LimitsStatus.Update(Game.GameTime);
+            _limitsPanel.Draw();
+            _stress.Draw();
             DebugMap.Draw();
             if (DebugMap.On)
             {
@@ -438,7 +443,7 @@ namespace UltimoRefugio
             if (Game.GameTime >= _nextLightLog)
             {
                 _nextLightLog = Game.GameTime + 60000;
-                Diagnostics.StuckLog.Add(player.Position, $"luces: dibujadas={camps} muelles={docks} ambientales={_ambientLighting?.Drawn ?? 0}/{_ambientLighting?.Known ?? 0} hora={World.CurrentTimeOfDay.Hours} recintos={_walls.Enclosures.Count()} refugio={_refuge.Position.HasValue} campamentos de refugiados={_refugees.Centers.Count()}");
+                Diagnostics.StuckLog.Add(player.Position, $"luces: dibujadas={camps} muelles={docks} ambientales={_ambientLighting?.Drawn ?? 0}/{_ambientLighting?.Known ?? 0} cercanas={_ambientLighting?.NearChosen ?? 0} lejanas={_ambientLighting?.FarChosen ?? 0} hora={World.CurrentTimeOfDay.Hours} recintos={_walls.Enclosures.Count()} refugio={_refuge.Position.HasValue} campamentos de refugiados={_refugees.Centers.Count()}");
             }
             Convoys.StopCounter.Draw(player, _traffic.All);
             _freeze.Update(player, _loading.Loading, !Screen.IsFadedOut && !Screen.IsFadingIn, _horde.Members.Select(m => m.Ped));
@@ -466,6 +471,19 @@ namespace UltimoRefugio
         }
 
         private int _nextLightLog;
+        private readonly EngineLimits.Diagnostics.LimitsPanel _limitsPanel = new EngineLimits.Diagnostics.LimitsPanel();
+        private readonly EngineLimits.Stress.StressRunner _stress;
+
+        public void ToggleLimitsPanel() => _limitsPanel.Toggle();
+
+        /// <summary>Con la prueba de estrés en marcha el mundo del mod no avanza.</summary>
+        public bool Stressing => _stress.Running;
+
+        public void ToggleStress(Ped player)
+        {
+            if (_stress.Running) _stress.Stop("parada por el jugador");
+            else if (_loading.GroundReady && !_loading.Loading) _stress.Start(player);
+        }
         private Lighting.AmbientLighting _ambientLighting;
         private bool _decorSwitched;
         private readonly Infected.RunOver _runOver = new Infected.RunOver();
@@ -478,6 +496,12 @@ namespace UltimoRefugio
         {
             if (!_ready) return;
             Menus.FrameOverlay.Show(DrawFrame);
+            // La prueba de estrés necesita el mundo quieto: nada del mod crea, borra ni guarda mientras dura.
+            if (_stress.Running)
+            {
+                _stress.Update(player);
+                return;
+            }
             _packGear.Update(player);
             if (_creator.IsOpen)
             {
@@ -493,7 +517,7 @@ namespace UltimoRefugio
             if (_talk.IsOpen) _talk.Update();
             _refugees.Trade.Update(player);
             // Se guarda al levantarse, ya de día.
-            if (_refugees.Rest.Update(player)) SaveGame(player, true);
+            if (_refugees.Rest.Update(player)) SaveGame(player, true, true);
             _noise.Listen(player);
             if (UltimoRefugio.Diagnostics.Switches.On("blips")) _noiseRadar.Update(player.Position, _noise.Reach);
             // El minimapa dice la verdad: círculos con la vista y el ruido reales, y puntos solo dentro de lo que alcanzan.
@@ -1030,8 +1054,14 @@ namespace UltimoRefugio
             if (!PanelInZone) _refugePanel.Draw(_refugeMaterials.Check());
         }
 
-        public void SaveGame(Ped player, bool announce = false)
+        /// <summary>Deja una copia fija de lo recién guardado.</summary>
+        public System.Action Kept { get; set; }
+
+        /// <param name="keep">Guardado pedido por el jugador: además queda una copia que no se vuelve a escribir.</param>
+        public void SaveGame(Ped player, bool announce = false, bool keep = false)
         {
+            // Lo creado por la prueba de estrés no debe entrar en la partida.
+            if (_stress.Running) return;
             _nextAutosave = Game.GameTime + AutosaveMs;
             UltimoRefugio.Diagnostics.Breadcrumb.Step("guardar: estado del jugador");
             SyncWorld(player);
@@ -1039,6 +1069,7 @@ namespace UltimoRefugio
             TraceWorld("guardado");
             UltimoRefugio.Diagnostics.Breadcrumb.Step("guardar: partida");
             bool saved = Persist();
+            if (saved && keep) Kept?.Invoke();
             UltimoRefugio.Diagnostics.Breadcrumb.Step("guardar: fin");
             if (saved && announce) UltimoRefugio.Ui.SaveIndicator.Show();
         }
@@ -1059,9 +1090,13 @@ namespace UltimoRefugio
 
         private void RaiseScene(Vector3 around, string createdElsewhere)
         {
+            UltimoRefugio.Diagnostics.StuckLog.Trace("jugador: escena coches");
             _cars.Raise(around, createdElsewhere);
+            UltimoRefugio.Diagnostics.StuckLog.Trace("jugador: escena decorado");
             _layout.Raise(around, Memory.SceneRules.RaiseRadius);
+            UltimoRefugio.Diagnostics.StuckLog.Trace("jugador: escena objetos");
             _moved.RaiseProps(around);
+            UltimoRefugio.Diagnostics.StuckLog.Trace("jugador: escena lista");
         }
 
         private void TraceWorld(string when) => Diagnostics.StuckLog.Trace($"mundo {when}: coches={_cars.Count} objetos={_moved.PropCount} "
@@ -1108,6 +1143,7 @@ namespace UltimoRefugio
         /// <param name="died">Descarte tras morir: se apunta la muerte para el alivio de la zona.</param>
         public void Discard(bool undress = true, bool died = false)
         {
+            _stress.Abort();
             // Descartar también ocurre tras un fallo: cerrar paneles no puede impedir el resto de la limpieza.
             try { CloseUi(); }
             catch (System.Exception error) when (!(error is System.Threading.ThreadAbortException))
@@ -1286,7 +1322,7 @@ namespace UltimoRefugio
 
         // El censo de infectados va dentro de la partida: mundo y gente son siempre del mismo momento.
         private void Write() =>
-            _save.Write(_inventory, _needs, _community, _refuge.Position, _refuge.Level, _nests.Burned, _snapshot.Lines.Concat(new[] { _nests.SaveLine, _scavenging.SaveLine, _rescue.SaveLine, _worldWeapons.SaveLine, _worldItems.SaveLine, _interiorLootState.SaveLine, _packGear.SaveLine, _areaLoot.SaveLine, _areaLoot.RareLine, _stories.SaveLine, _supplies.SaveLine, _supplies.CrateLine, _corpses.SaveLine, _indoorHorde.SaveLine, _bunkers.SaveLine, Diagnostics.Discovery.SaveLine, _talk.SaveLine, _cars.SaveLine, _cars.PhotoLine, _cars.CurrentLine, _moved.PropsLine, _closet.SaveLine, _closet.WornLine, UltimoRefugio.Bag.Clothing.GarmentStains.SaveLine, _strongholds.SaveLine, "seed=" + _forgotten.Seed, "world=" + WorldVersion,
+            _save.Write(_inventory, _needs, _community, _refuge.Position, _refuge.Level, _nests.Burned, _snapshot.Lines.Concat(new[] { _nests.SaveLine, _scavenging.SaveLine, _rescue.SaveLine, _worldWeapons.SaveLine, _worldItems.SaveLine, _interiorLootState.SaveLine, _packGear.SaveLine, _areaLoot.SaveLine, _areaLoot.RareLine, _stories.SaveLine, _supplies.SaveLine, _supplies.CrateLine, _corpses.SaveLine, _indoorHorde.SaveLine, _bunkers.SaveLine, Diagnostics.Discovery.SaveLine, _talk.SaveLine, _cars.SaveLine, _cars.PhotoLine, _cars.CurrentLine, _moved.PropsLine, _closet.SaveLine, _closet.WornLine, UltimoRefugio.Bag.Clothing.GarmentStains.SaveLine, _strongholds.SaveLine, "seed=" + _forgotten.Seed, "world=" + WorldVersion, UltimoRefugio.Saves.Loading.LootReset.SaveLine,
                 _people.SaveLine, _outposts.SaveLine, _fuel.SaveLine, _refugees.SaveLine, _personal.SaveLine, _upgrades.SaveLine, _dog.SaveLine, _campaign.SaveLine, _talk.HeardLine, _layout.SaveLine, Scenario.ScenicCars.SaveLine })
                 .Concat(_campaign.StepLines)
                 .Concat(_storage.SaveLines)

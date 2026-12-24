@@ -44,6 +44,9 @@ Mod de supervivencia zombi para el modo historia de GTA V Legacy, inspirado en e
 | `assets/music/` | Música CC0; se copia a `scripts/UltimoRefugio/music/` |
 | `assets/sounds/` | Gemidos CC0; se copian a `scripts/UltimoRefugio/` del juego |
 | `tools/` | Comprobación de documentación e iconos (`icons.py` genera `assets/icons/`, que se copia a `scripts/UltimoRefugio/icons/`) |
+| `native/limits/`, `src/enginelimits/` | Plugin ASI, panel y prueba de estrés; ver `docs/sistemas/limites/CLAUDE.md` |
+| `tools/rodaje/` | DLL aparte que rueda la escaleta del tráiler (F11); `instalar.ps1` la instala y `-Quitar` la retira |
+| `tools/trailer/` | Monta el tráiler (`guion.py` escaleta, `montar.py` vídeo, `sonido.py` banda) |
 | `tools/CampaignSim/` | Recorre la campaña fuera del juego (`dotnet run -c Release`) |
 | `tools/LootSim/` | Comprueba tablas, límites, guardado y duplicación del botín fuera del juego |
 
@@ -55,7 +58,6 @@ Los ajustes del botín están en `scripts/UltimoRefugio/botin.ini` (se crea solo
 Arranca solo. Insert recarga el mod sin cerrar el juego. H o cruceta arriba: menú (guardar, cargar, personaje, nueva partida, ayuda); cruceta abajo: mochila. E: saquear, reclutar o quemar un nido. B: fijar refugio. N: mejorarlo. Mando: cruceta derecha para actuar; mantenerla (con aviso y barra) fija o mejora el refugio. F5 guardar, F9 cargar (mando: desde el menú; autoguardado cada 3 min). F10: apagar o encender el mod.
 
 Documentación: `docs/CLAUDE.md`.
-
 Si el mod falla, el detalle queda en `scripts/UltimoRefugio/error.txt` y no se guarda la partida.
 
 Mapas externos de Menyoo: se colocan solos desde `scripts/UltimoRefugio/mapas/`; ver `docs/sistemas/mapas-externos/CLAUDE.md` (`src/externalmaps/`).

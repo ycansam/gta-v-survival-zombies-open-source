@@ -30,6 +30,13 @@ namespace UltimoRefugio.Startup
         /// <summary>Tras Enter: si hay que llevar al jugador a donde guardó (falso en partida nueva).</summary>
         public bool Resume { get; private set; }
 
+        /// <summary>Vuelve a mostrar el menú principal con el juego ya en marcha.</summary>
+        public void Reopen()
+        {
+            _opened = false;
+            Active = true;
+        }
+
         public StartOutcome Update()
         {
             _cover.Hold();

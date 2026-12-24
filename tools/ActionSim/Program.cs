@@ -20,6 +20,8 @@ namespace ActionSim
             AmmoChecks.Run(Check);
             BanditChecks.Run(Check);
             PursuitChecks.Run(Check);
+            DoorChecks.Run(Check);
+            RefuelChecks.Run(Check);
             foreach (var failure in failures) Console.WriteLine("FALLO " + failure);
             Console.WriteLine($"{total} comprobaciones, {failures.Count} fallos");
             return failures.Count == 0 ? 0 : 1;

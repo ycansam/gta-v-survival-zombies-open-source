@@ -19,23 +19,24 @@ namespace UltimoRefugio.Resources
         {
             var found = new List<ItemStack>();
             int rolls = Spawn.Next(2, 5);
+            var place = PlaceOf(kind);
             for (int i = 0; i < rolls; i++)
             {
-                var stack = Roller.Roll(PlaceOf(kind), QualityOf(kind));
+                var stack = Roller.Roll(place, group => CrateRules.Factor(place, group), QualityOf(kind));
                 if (stack != null) found.Add(stack);
             }
             note = null;
             switch (kind)
             {
-                case LootKind.Armas: AddWeapon(found, kind, 40, 50); break;
+                case LootKind.Armas: AddWeapon(found, kind); break;
                 case LootKind.Policia:
                     player.Armor = System.Math.Min(100, player.Armor + 50);
-                    AddWeapon(found, kind, 35, 50);
+                    AddWeapon(found, kind);
                     note = "Encuentras un chaleco.";
                     break;
                 case LootKind.Militar:
                     player.Armor = 100;
-                    AddWeapon(found, kind, 20, 40);
+                    AddWeapon(found, kind);
                     if (Spawn.Next(0, 100) < 20) player.Weapons.Give(WeaponHash.Grenade, 3, false, true);
                     note = "Encuentras blindaje.";
                     break;
@@ -43,9 +44,11 @@ namespace UltimoRefugio.Resources
             return found;
         }
 
-        // Un arma segura: cuerpo a cuerpo o pistola según los porcentajes; el resto, arma larga.
-        private static void AddWeapon(List<ItemStack> found, LootKind kind, int melee, int pistol)
+        // Munición segura y un arma: cuerpo a cuerpo o pistola según los porcentajes; el resto, arma larga.
+        private static void AddWeapon(List<ItemStack> found, LootKind kind)
         {
+            var (melee, pistol) = CrateRules.WeaponShares(PlaceOf(kind));
+            if (Roller.RollGroup(PlaceOf(kind), LootGroup.Ammo, QualityOf(kind)) is ItemStack ammo) found.Add(ammo);
             int roll = Spawn.Next(0, 100);
             var group = roll < melee ? LootGroup.Melee : roll < melee + pistol ? LootGroup.CommonGun : LootGroup.RareGun;
             var stack = Roller.RollGroup(PlaceOf(kind), group, QualityOf(kind));

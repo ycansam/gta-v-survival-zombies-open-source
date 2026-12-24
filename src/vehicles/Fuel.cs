@@ -55,27 +55,22 @@ namespace UltimoRefugio.Vehicles
 
         public string Prompt(Ped player)
         {
-            var vehicle = Nearby(player);
-            if (vehicle == null)
+            var (offer, _, station) = Offer(player);
+            switch (offer)
             {
-                var pumps = _stations.Near(player.Position, NeedsSettings.StationRadius);
-                if (pumps == null) return null;
-                return pumps.Stock >= NeedsSettings.CanAmount && _inventory.Slots.CanAdd(new Items.ItemStack(Items.ItemCatalog.Get("fuel_can"), 1))
-                    ? $"Pulsa ~INPUT_CONTEXT~ para llenar un bidón ({(int)pumps.Stock} l en la gasolinera)" : null;
+                case RefuelOffer.Pump: return $"Pulsa ~INPUT_CONTEXT~ para repostar ({(int)station.Stock} l en la gasolinera)";
+                case RefuelOffer.UseCan: return "Pulsa ~INPUT_CONTEXT~ para usar una garrafa";
+                case RefuelOffer.FillCan: return $"Pulsa ~INPUT_CONTEXT~ para llenar un bidón ({(int)station.Stock} l en la gasolinera)";
+                case RefuelOffer.EmptyStation: return "La gasolinera está vacía hasta la próxima reposición";
+                default: return null;
             }
-            if (Level(vehicle) > 90f) return null;
-            var station = _stations.Near(vehicle.Position, NeedsSettings.StationRadius);
-            if (station != null)
-                return station.Stock > 0f ? $"Pulsa ~INPUT_CONTEXT~ para repostar ({(int)station.Stock} l en la gasolinera)"
-                    : "La gasolinera está vacía hasta la próxima reposición";
-            return _inventory.Fuel > 0 ? "Pulsa ~INPUT_CONTEXT~ para usar una garrafa" : null;
         }
 
         public bool Refuel(Ped player, Search.SearchSession session)
         {
-            if (Prompt(player) == null) return false;
-            var vehicle = Nearby(player);
-            if (vehicle == null) return FillCan(player);
+            var (offer, vehicle, _) = Offer(player);
+            if (offer == RefuelOffer.FillCan) return FillCan(player);
+            if (offer != RefuelOffer.Pump && offer != RefuelOffer.UseCan) return false;
             if (player.IsInVehicle()) return Pour(vehicle);
             // Desde fuera se llena manteniendo el botón: si se suelta, no se gasta nada.
             session.Begin(player, new Search.SearchRequest
@@ -88,16 +83,26 @@ namespace UltimoRefugio.Vehicles
             return true;
         }
 
+        private (RefuelOffer Offer, Vehicle Vehicle, GasStations.Station Station) Offer(Ped player)
+        {
+            var vehicle = Nearby(player);
+            var station = _stations.Near(vehicle?.Position ?? player.Position, NeedsSettings.StationRadius);
+            bool room = station != null && _inventory.Slots.CanAdd(new Items.ItemStack(Items.ItemCatalog.Get("fuel_can"), 1));
+            var offer = RefuelChoice.Of(vehicle == null ? (float?)null : Level(vehicle), station?.Stock, _inventory.Fuel, room,
+                NeedsSettings.CanBelow, NeedsSettings.CanAmount);
+            return (offer, vehicle, station);
+        }
+
         private bool Pour(Vehicle vehicle)
         {
             var station = _stations.Near(vehicle.Position, NeedsSettings.StationRadius);
             float amount;
-            if (station != null)
+            if (station != null && station.Stock > 0f)
             {
                 amount = _stations.Take(station, Math.Min(NeedsSettings.StationAmount, 100f - Level(vehicle)));
                 if (amount <= 0f) return false;
             }
-            else if (_inventory.TakeFuel()) amount = NeedsSettings.CanAmount;
+            else if (Level(vehicle) < NeedsSettings.CanBelow && _inventory.TakeFuel()) amount = NeedsSettings.CanAmount;
             else return false;
             _tanks[vehicle.Handle] = Math.Min(100f, Level(vehicle) + amount);
             UltimoRefugio.Ui.Notices.Info($"Depósito al {(int)_tanks[vehicle.Handle]} %.");

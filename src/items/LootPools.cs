@@ -50,14 +50,18 @@ namespace UltimoRefugio.Items
                 case Food: return Military(place) ? "food_meal food_can" : null;
                 case LootGroup.Backpack: return Military(place) ? "bag_medium bag_large" : null;
                 case Medicine:
+                    if (place == Strongbox) return "antibiotics medkit painkillers";
                     if (place == Bathroom) return "bandage painkillers antiseptic";
                     return Military(place) || place == Hospital || place == Pharmacy || place == CarAmbulance || place == FireStation
                         ? "bandage painkillers medkit antibiotics antiseptic saline surgical_kit" : null;
                 case Gear: return Police(place) || place == Armory || place == Locker ? "flashlight handcuffs gun_case" : null;
                 case Electronic: return place == LootPlace.Police || place == CarPolice ? "radio batteries" : null;
                 case Special:
-                    return (Military(place) || place == Government ? "keycard mil_case " : "keycard ")
-                        + "jewels watch figurine photo briefcase car_key safe_key key_site map_stash note_clinic note_family note_guard note_radio note_driver note_soldier";
+                    // Lo de valor y los recuerdos son de la gente; en lo militar solo hay credenciales y papeles.
+                    if (Military(place)) return "keycard mil_case note_soldier note_radio map_stash key_site";
+                    if (place == Strongbox) return "jewels watch figurine car_key key_site map_stash briefcase";
+                    return (place == Government ? "keycard mil_case " : "")
+                        + "jewels watch figurine photo briefcase car_key safe_key key_site map_stash note_clinic note_family note_guard note_radio note_driver";
                 default: return null;
             }
         }
@@ -102,6 +106,8 @@ namespace UltimoRefugio.Items
             if (place == Armory) return "sawnoff dbshotgun microsmg minismg " + common;
             if (Military(place))
                 return common + " advancedrifle militaryrifle heavyrifle tacticalrifle carbinemk2 mg combatmg sniper marksman heavysniper";
+            // En casas y campamentos, escopeta de caza.
+            if (place == Camp || place == Home) return "dbshotgun sawnoff pumpshotgun";
             return "sawnoff dbshotgun microsmg minismg";
         }
 

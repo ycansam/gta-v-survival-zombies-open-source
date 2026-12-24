@@ -21,6 +21,9 @@ namespace UltimoRefugio.Items
             return 0f;
         }
 
+        /// <summary>Lo que un cuerpo puede llevar encima: nada de bultos.</summary>
+        public static bool Carries(ItemDef def) => def.Group != LootGroup.Building && def.Weight < 2f;
+
         public static readonly string[] PersonalItems = { "photo", "car_key", "watch", "jewels", "note_family", "safe_key" };
 
         private static readonly CorpseRole Civil = new CorpseRole();
@@ -31,7 +34,7 @@ namespace UltimoRefugio.Items
                 Groups = new[] { (Gear, 4f), (Ammo, 2f), (Medicine, 1f), (Electronic, 1f), (CommonGun, 0.2f) } },
             ["s_m_m_paramedic_01"] = new CorpseRole { Place = LootPlace.CarAmbulance, Carry = 65, Groups = new[] { (Medicine, 1f) } },
             ["s_m_y_construct_01"] = new CorpseRole { Place = LootPlace.Construction, Carry = 55, Uniform = "cloth_work",
-                Groups = new[] { (Tool, 3f), (Building, 2f), (Scrap, 1f), (Drink, 1f) } },
+                Groups = new[] { (Tool, 3f), (Melee, 1f), (Scrap, 1f), (Drink, 1f) } },
             ["a_m_m_farmer_01"] = new CorpseRole { Place = LootPlace.Camp, Carry = 50, Groups = new[] { (Food, 3f), (Tool, 2f), (Melee, 0.5f) } },
             ["a_m_m_business_01"] = new CorpseRole { Place = LootPlace.Office, Personal = 25,
                 Groups = new[] { (Electronic, 2f), (Gear, 1f), (Drink, 1f) } },

@@ -14,7 +14,7 @@ namespace UltimoRefugio.Menus
         {
             new MenuRow { Choice = MenuChoice.None, Label = "Seguir jugando", Description = "Cierra el menú", Icon = "mi_play" },
             new MenuRow { Choice = MenuChoice.Save, Label = "Guardar partida", Description = "Escribe el progreso ahora", Icon = "save" },
-            new MenuRow { Choice = MenuChoice.Load, Label = "Cargar última partida", Description = "Vuelve al último guardado", Icon = "mi_load",
+            new MenuRow { Choice = MenuChoice.Load, Label = "Cargar partida", Description = "Elige entre tus partidas guardadas", Icon = "mi_load",
                 ConfirmText = "Se pierde lo jugado desde el último guardado." },
             new MenuRow { Choice = MenuChoice.NewGame, Label = "Nueva partida", Description = "Empieza de cero", Icon = "mi_new",
                 ConfirmText = "Se borra la partida actual por completo." },
@@ -39,6 +39,9 @@ namespace UltimoRefugio.Menus
             new MenuRow { Choice = MenuChoice.LeaveInterior, Label = "Salir del interior", Description = "Si estás atrapado dentro de un sitio", Icon = "mi_help" },
             new MenuRow { Choice = MenuChoice.SkipObjective, Label = "Saltar objetivo de la campaña", Description = "Si un objetivo se ha quedado atascado", Icon = "mi_help",
                 ConfirmText = "Se da por cumplido el objetivo actual." },
+            new MenuRow { Choice = MenuChoice.Limits, Label = "Diagnóstico de límites", Description = "Mostrar u ocultar reservas y memoria", Icon = "mi_help" },
+            new MenuRow { Choice = MenuChoice.Stress, Label = "Prueba de estrés", Description = "Empezar o parar", Icon = "mi_help",
+                ConfirmText = "El mundo del mod se para mientras dura. Puede cerrar el juego." },
             new MenuRow { Choice = MenuChoice.Back, Label = "Volver", Description = "Al menú", Icon = "mi_play" },
         };
 

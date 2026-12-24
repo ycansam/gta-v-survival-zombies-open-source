@@ -11,6 +11,7 @@
     <Reference Include="System.Windows.Forms" />
     <Reference Include="System.Drawing" />
     <Compile Include="..\..\src\actions\*.cs" LinkBase="actions" />
+    <Compile Include="..\..\src\vehicles\workshop\DoorReach.cs;..\..\src\vehicles\RefuelChoice.cs" LinkBase="vehicles" />
     <Compile Include="..\..\src\ui\Canvas.cs;..\..\src\bag\BagItem.cs;..\..\src\bag\BagList.cs" LinkBase="ui" />
     <Compile Include="..\..\src\bag\ammo\AmmoTable.cs;..\..\src\bag\ammo\AmmoBook.cs;..\..\src\bag\ammo\AmmoCard.cs;..\..\src\weapons\WeaponSlots.cs" LinkBase="ammo" />
     <Compile Include="..\..\src\items\ItemDef.cs;..\..\src\items\ItemCatalog.cs;..\..\src\items\WeaponCatalog.cs;..\..\src\items\ItemStack.cs;..\..\src\items\SlotInventory.cs;..\..\src\items\Exchange.cs;..\..\src\items\ItemCondition.cs;..\..\src\items\Rarity.cs;..\..\src\items\LootGroup.cs;..\..\src\items\CategoryNames.cs;..\..\src\config\LootTuning.cs;..\..\src\config\BalanceSettings.cs" LinkBase="items" />

@@ -8,7 +8,9 @@ namespace UltimoRefugio.Spawning
     /// <summary>Custodia cadáveres y vivos sin dueño para que no desaparezcan a la vista.</summary>
     internal static class Leftovers
     {
-        private const int StaleMs = 120000, CrowdedMs = 20000, SoftCap = 24, HardCap = 32;
+        private const int StaleMs = 120000, CrowdedMs = 20000;
+        private static int SoftCap => Config.CapsSettings.Get("cadaveres_blando");
+        private static int HardCap => System.Math.Max(SoftCap, Config.CapsSettings.Get("cadaveres_duro"));
 
         private sealed class Item
         {

@@ -67,11 +67,13 @@ namespace UltimoRefugio.Diagnostics
                 if (!Game.IsLoading && now >= _countAt)
                 {
                     _countAt = now + 2000;
-                    _peds = World.GetAllPeds().Length;
-                    _vehicles = World.GetAllVehicles().Length;
-                    _props = World.GetAllProps().Length;
+                    _peds = World.PedCount;
+                    _vehicles = World.VehicleCount;
+                    _props = World.PropCount;
                 }
-                text.AppendLine($"personajes={_peds} vehiculos={_vehicles} objetos={_props}  capacidad_personajes={World.PedCapacity} pico_personajes={UltimoRefugio.Spawning.Pools.PeakPeds}");
+                text.AppendLine($"personajes={_peds} vehiculos={_vehicles} objetos={_props}  capacidad_personajes={World.PedCapacity} capacidad_vehiculos={World.VehicleCapacity} capacidad_objetos={World.PropCapacity} pico_personajes={UltimoRefugio.Spawning.Pools.PeakPeds}");
+                EngineLimits.LimitsStatus.Update(now);
+                text.AppendLine(EngineLimits.LimitsStatus.Summary());
                 text.AppendLine("interruptores: " + Switches.Summary());
                 text.AppendLine("últimos eventos del mod:");
                 foreach (string line in StuckLog.Recent().Reverse().Take(25).Reverse()) text.AppendLine("  " + line);

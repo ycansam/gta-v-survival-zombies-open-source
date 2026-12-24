@@ -6,8 +6,9 @@ namespace LootSim
 {
     internal static class Program
     {
-        private static int Main()
+        private static int Main(string[] args)
         {
+            if (args.Length == 2 && args[0] == "--tabla") { ProbabilityTable.Write(args[1]); return 0; }
             Checks.Tables();
             Checks.Catalog();
             SlotChecks.Run();
@@ -21,6 +22,7 @@ namespace LootSim
             BackpackChecks.Run(Checks.Failures);
             AmmoFeedChecks.Run(Checks.Failures);
             SnapshotChecks.Run(Checks.Failures);
+            LiquidChecks.Run(Checks.Failures);
             if (Checks.Failures.Count == 0)
             {
                 Checks.Sampling();

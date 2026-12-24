@@ -8,8 +8,8 @@ namespace UltimoRefugio.Spawning
     /// </summary>
     internal static class PropBudget
     {
-        /// <summary>Se deja de crear al llegar aquí, con margen bajo el tope del juego.</summary>
-        public const int Limit = 1900;
+        /// <summary>Se deja de crear al llegar aquí; sube solo si la reserva del juego está ampliada de verdad.</summary>
+        public static int Limit => Config.CapsSettings.PropLimit(World.PropCapacity);
 
         private static int _next, _count;
 
@@ -20,13 +20,13 @@ namespace UltimoRefugio.Spawning
                 if (Game.GameTime >= _next)
                 {
                     _next = Game.GameTime + 400;
-                    _count = World.GetAllProps().Length;
+                    _count = World.PropCount;
                 }
                 return _count;
             }
         }
 
-        public static bool HasRoom => Count < Limit;
+        public static bool HasRoom => Count < Limit && Config.CapsSettings.EntitiesFit(Pools.Peds, Pools.Vehicles, Count);
 
         /// <summary>Anota un objeto recién creado: la cuenta guardada sigue al día hasta el siguiente recuento real.</summary>
         public static void Added() => _count++;

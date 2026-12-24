@@ -10,7 +10,8 @@ namespace UltimoRefugio
     internal sealed partial class Survival
     {
         /// <param name="resume">Solo al entrar al juego: devuelve al jugador a donde guardó.</param>
-        public void Start(Ped player, bool resume, GTA.Math.Vector3? diedAt = null, Campaign.ResumeMark mission = null)
+        public void Start(Ped player, bool resume, GTA.Math.Vector3? diedAt = null, Campaign.ResumeMark mission = null,
+            Resources.ReviveNeeds revive = Resources.ReviveNeeds.Floor)
         {
             bool afterDeath = diedAt.HasValue;
             _diedAt = diedAt;
@@ -45,6 +46,7 @@ namespace UltimoRefugio
                                  System.Linq.Enumerable.Where(data.Keys, k => k.StartsWith("stash:")))))
                         data.Remove(key);
                 }
+                LootReset.Apply(data);
                 _forgotten.Seed = seed != 0 ? seed : System.Environment.TickCount | 1;
             });
 
@@ -84,31 +86,36 @@ namespace UltimoRefugio
 
             load.Add(LoadPhase.Jugador, () =>
             {
+                UltimoRefugio.Diagnostics.StuckLog.Trace("jugador: inventario");
                 GameLoader.Load(data, _inventory, _needs, _community, _refuge, _nests);
+                UltimoRefugio.Diagnostics.StuckLog.Trace("jugador: perro");
                 _dog.Load(data);
                 _snapshot.Keep(data);
-                if (afterDeath)
-                {
-                    _needs.Food = System.Math.Max(_needs.Food, Revived);
-                    _needs.Water = System.Math.Max(_needs.Water, Revived);
-                }
+                if (afterDeath) Revive(revive);
                 // Sin personaje elegido (partida nueva) se abre el creador al terminar la carga.
                 _chooseLook = !_look.Load(data.TryGetValue("look", out var saved) ? saved : null);
+                UltimoRefugio.Diagnostics.StuckLog.Trace("jugador: vestir");
                 if (!_chooseLook) _wardrobe.Wear(_look);
+                UltimoRefugio.Diagnostics.StuckLog.Trace("jugador: mochila puesta");
                 player = Game.Player.Character;
                 _packGear.Restore(data.TryGetValue("pack", out var worn) ? worn : null, player);
                 if (resume)
                 {
                     // En negro antes de mover al jugador, para que no se vea el salto.
                     Screen.FadeOut(300);
+                    UltimoRefugio.Diagnostics.StuckLog.Trace("jugador: fundido");
                     Script.Wait(350);
+                    UltimoRefugio.Diagnostics.StuckLog.Trace("jugador: colocar");
                     string elsewhere = Memory.SceneRules.CreatedElsewhere(ride, data.ContainsKey("vehicle"));
                     _snapshot.Restore(player, data, at => RaiseScene(at, elsewhere));
                     if (afterDeath) Game.Player.Character.Health = Game.Player.Character.MaxHealth;
                 }
+                UltimoRefugio.Diagnostics.StuckLog.Trace("jugador: manchas y ropero");
                 UltimoRefugio.Bag.Clothing.GarmentStains.Load(SaveFile.List(data, "ropa_sangre"));
                 _closet.Load(SaveFile.List(data, "ropa"), SaveFile.List(data, "puesto"), Game.Player.Character);
+                UltimoRefugio.Diagnostics.StuckLog.Trace("jugador: enganchar coche");
                 _cars.Attach(_snapshot.RideId);
+                UltimoRefugio.Diagnostics.StuckLog.Trace("jugador: fin");
             });
 
             load.Add(LoadPhase.Infectados, () =>
@@ -171,6 +178,17 @@ namespace UltimoRefugio
             });
 
             load.Run();
+        }
+
+        /// <summary>Si ahora mismo se está muriendo de hambre o de sed.</summary>
+        public bool Starving => _needs.Food <= 0f || _needs.Water <= 0f;
+
+        private void Revive(Resources.ReviveNeeds revive)
+        {
+            if (revive == Resources.ReviveNeeds.Saved) return;
+            float floor = revive == Resources.ReviveNeeds.Full ? 100f : Revived;
+            _needs.Food = System.Math.Max(_needs.Food, floor);
+            _needs.Water = System.Math.Max(_needs.Water, floor);
         }
 
         private const string VehicleUpgradesKey = UltimoRefugio.Vehicles.VehicleUpgrades.Key;

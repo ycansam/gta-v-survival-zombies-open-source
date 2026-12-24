@@ -14,6 +14,7 @@
     <PackageReference Include="ScriptHookVDotNet3" Version="3.6.0" />
     <Reference Include="System.Web.Extensions" />
     <Compile Include="..\..\src\save\archive\*.cs;..\..\src\save\ids\*.cs;..\..\src\save\load\*.cs" LinkBase="save" />
+    <Compile Include="..\..\src\resources\starvation\*.cs" LinkBase="resources" />
     <Compile Include="..\..\src\save\corpses\CorpseRecord.cs;..\..\src\save\world\ActorRecord.cs" LinkBase="records" />
     <Compile Include="..\..\src\memory\CarRecord.cs;..\..\src\memory\CarState.cs;..\..\src\memory\PropRecord.cs" LinkBase="memory" />
     <Compile Include="..\..\src\infected\population\SleeperRecord.cs;..\..\src\infected\population\CensusText.cs;..\..\src\infected\population\RegrowRules.cs" LinkBase="infected" />

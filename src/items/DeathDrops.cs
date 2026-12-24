@@ -115,7 +115,7 @@ namespace UltimoRefugio.Items
         private List<LootEntry> CommonLoot(CorpseRole role)
         {
             var list = new List<LootEntry>();
-            if (Spawn.Next(0, 100) < role.Carry * Config.LootTuning.Get("cadaveres") && _roller.Roll(role.Place, role.Factor, 0.1f) is ItemStack stack)
+            if (Spawn.Next(0, 100) < role.Carry * Config.LootTuning.Get("cadaveres") && _roller.Roll(role.Place, role.Factor, 0.1f) is ItemStack stack && CorpseRole.Carries(stack.Def))
                 list.Add(LootEntry.Of(stack));
             if (Spawn.Next(0, 100) < role.Personal)
                 list.Add(LootEntry.Of(new ItemStack(ItemCatalog.Get(CorpseRole.PersonalItems[Spawn.Next(0, CorpseRole.PersonalItems.Length)]))));

@@ -34,6 +34,8 @@ namespace UltimoRefugio
         private const int GraceMs = 10000;
         private bool _died;
         private UltimoRefugio.Campaign.ResumeMark _mission;
+        private UltimoRefugio.Resources.ReviveNeeds _reviveNeeds;
+        private readonly UltimoRefugio.Resources.StarvationDeaths _starvation;
         private int _graceUntil;
 
         private readonly Scenario.MissionLock _missions;
@@ -53,6 +55,9 @@ namespace UltimoRefugio
             bool menu = UltimoRefugio.Diagnostics.Switches.On("menu_principal")
                 && (first || UltimoRefugio.Diagnostics.Switches.Opt("menu_al_recargar"));
             _startup = new StartupFlow(new SaveSlots(BaseDirectory), menu);
+            _starvation = new UltimoRefugio.Resources.StarvationDeaths(
+                Path.Combine(BaseDirectory, "UltimoRefugio", "muertes_hambre.txt"), NeedsSettings.StarvationDeaths,
+                TimeSpan.FromMinutes(NeedsSettings.StarvationWindowMinutes));
             UltimoRefugio.Ui.UiModal.Register(() =>
             {
                 var flags = _survival != null ? _survival.Flags() : default(Actions.StateFlags);
@@ -152,7 +157,10 @@ namespace UltimoRefugio
                 _entering = false;
                 _survival = new Survival(new SaveFile(SavePath),
                     Path.Combine(BaseDirectory, "UltimoRefugio"));
-                _survival.Start(player, _resume, _died ? _deathAt : (GTA.Math.Vector3?)null, _mission);
+                _survival.Kept = () => _startup.Slots.Keep();
+                _survival.Start(player, _resume, _died ? _deathAt : (GTA.Math.Vector3?)null, _mission, _reviveNeeds);
+                if (_died) Tell(_reviveNeeds);
+                _reviveNeeds = UltimoRefugio.Resources.ReviveNeeds.Floor;
                 _mission = null;
                 // Unos segundos para reaccionar tras volver.
                 if (_died) _graceUntil = Game.GameTime + GraceMs;
@@ -199,12 +207,12 @@ namespace UltimoRefugio
             _survival.Storage.Update(player);
             _survival.Journal.Update();
             bool busy = _menu.IsOpen || _survival.ModalOpen;
-            busy |= Game.GameTime < _graceUntil;
+            busy |= Game.GameTime < _graceUntil || _survival.Stressing;
             if (player.IsInvincible != busy) player.IsInvincible = busy;
             if (_survival.Talking) return;
             if (!_menu.IsOpen && !_survival.ModalOpen && !UltimoRefugio.Ui.UiModal.Active) UltimoRefugio.Character.FreeHands.Apply(player);
-            if (choice == MenuChoice.Save) _survival.SaveGame(player, true);
-            else if (choice == MenuChoice.Load) Reload();
+            if (choice == MenuChoice.Save) _survival.SaveGame(player, true, true);
+            else if (choice == MenuChoice.Load) ChooseSave();
             else if (choice == MenuChoice.NewGame) NewGame();
             else if (choice == MenuChoice.Bag) _survival.Bag.Toggle();
             else if (choice == MenuChoice.Journal) _survival.Journal.Toggle();
@@ -214,6 +222,8 @@ namespace UltimoRefugio
             else if (choice == MenuChoice.DogToRefuge) _survival.SendDogToRefuge(player);
             else if (choice == MenuChoice.LeaveInterior) _survival.LeaveInterior(player);
             else if (choice == MenuChoice.SkipObjective) _survival.SkipObjective();
+            else if (choice == MenuChoice.Limits) _survival.ToggleLimitsPanel();
+            else if (choice == MenuChoice.Stress) _survival.ToggleStress(player);
             if (_survival == null || UltimoRefugio.Ui.UiModal.Active) return;
             UltimoRefugio.Ui.ControlsStrip.Draw(player);
             bool pad = UltimoRefugio.Ui.InputGlyphs.Pad;
@@ -308,7 +318,7 @@ namespace UltimoRefugio
                     break;
                 // Cargar: se descarta lo jugado y se arranca de nuevo desde el archivo.
                 case ActionId.Load: Reload(); break;
-                case ActionId.Save: _survival.SaveGame(player, true); break;
+                case ActionId.Save: _survival.SaveGame(player, true, true); break;
                 case ActionId.Interact: if (CanInteract) _survival.Interact(player); break;
                 case ActionId.PlaceRefuge: if (UltimoRefugio.Ui.InteractionArbiter.Allows("refugio")) _survival.PlaceRefuge(player); break;
                 case ActionId.UpgradeRefuge: if (UltimoRefugio.Ui.InteractionArbiter.Allows("refugio")) _survival.UpgradeRefuge(player); break;
@@ -333,6 +343,7 @@ namespace UltimoRefugio
             bool dead = player.IsDead;
             _deathAt = player.Position;
             _mission = _survival?.MissionMark;
+            if (_survival?.Starving == true) _reviveNeeds = _starvation.Register(DateTime.UtcNow);
             Reload(true);
             if (dead)
             {
@@ -365,6 +376,21 @@ namespace UltimoRefugio
             _survival.Discard(true, died);
             _survival = null;
             _resume = true;
+        }
+
+        // Cargar desde el menú: se descarta lo jugado y se elige entre las partidas guardadas.
+        private void ChooseSave()
+        {
+            Reload();
+            if (_survival == null) _startup.Reopen();
+        }
+
+        private void Tell(UltimoRefugio.Resources.ReviveNeeds revive)
+        {
+            if (revive == UltimoRefugio.Resources.ReviveNeeds.Saved)
+                UltimoRefugio.Ui.Notices.Warn($"Muerte por hambre o sed {_starvation.Count} de {NeedsSettings.StarvationDeaths}: vuelves como guardaste.");
+            else if (revive == UltimoRefugio.Resources.ReviveNeeds.Full)
+                UltimoRefugio.Ui.Notices.Info("Demasiadas muertes seguidas: recuperas el hambre y la sed.");
         }
 
         // La partida activa es la del menú principal (guardados/slotN.save).

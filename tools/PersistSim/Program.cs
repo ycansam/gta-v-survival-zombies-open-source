@@ -16,6 +16,8 @@ namespace PersistSim
             }
             ArchiveChecks.Run(Check);
             WorldChecks.Run(Check);
+            StarvationChecks.Run(Check);
+            LootResetChecks.Run(Check);
             foreach (var path in args) RealSaveChecks.Run(path, Check);
             foreach (var failure in failures) Console.WriteLine("FALLO " + failure);
             Console.WriteLine($"{total} comprobaciones, {failures.Count} fallos");

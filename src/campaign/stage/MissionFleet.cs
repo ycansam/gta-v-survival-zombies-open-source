@@ -23,7 +23,7 @@ namespace UltimoRefugio.Campaign.Stage
             var record = _cars.Record(id);
             bool destroyed = live != null && live.IsDead;
             var choice = MissionRides.Choose(kept, live != null, destroyed, record != null);
-            if (choice == RideChoice.Use) { Take(entry, live); return true; }
+            if (choice == RideChoice.Use) { Take(entry, live, IsOwn(id)); return true; }
             if (choice == RideChoice.Wait)
             {
                 entry.Position = record.Position;
@@ -41,14 +41,30 @@ namespace UltimoRefugio.Campaign.Stage
 
         public void Created(CastEntry entry) => _cars.Bind(MissionRides.Id(entry.Id), (Vehicle)entry.Entity);
 
-        private static void Take(CastEntry entry, Vehicle vehicle)
+        // El coche que el jugador ha hecho suyo conserva su desgaste: la campaña no lo arregla.
+        private static void Take(CastEntry entry, Vehicle vehicle, bool own)
         {
             vehicle.IsPersistent = true;
             MissionVehicle.Protect(vehicle);
-            MissionVehicle.Heal(vehicle);
+            if (!own) MissionVehicle.Heal(vehicle);
             entry.Entity = vehicle;
             entry.DriveDirty = true;
         }
+
+        /// <summary>Antes de un viaje conducido por la campaña: lo deja en condiciones de llegar.</summary>
+        public void Service(CastEntry entry, Vehicles.Fuel fuel)
+        {
+            var vehicle = (Vehicle)entry.Entity;
+            if (IsOwn(MissionRides.Id(entry.Id)))
+            {
+                MissionVehicle.KeepUsable(vehicle, fuel);
+                return;
+            }
+            fuel.Set(vehicle, 100f);
+            MissionVehicle.Heal(vehicle);
+        }
+
+        private bool IsOwn(string id) => _cars.Pinned?.Invoke() == id;
 
         /// <summary>El guion deja de usarlo: el que el jugador ha movido sigue donde está; los demás se retiran.</summary>
         public void Drop(CastEntry entry)

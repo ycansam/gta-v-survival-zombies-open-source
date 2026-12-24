@@ -11,10 +11,12 @@ namespace UltimoRefugio.Saves
         /// <summary>Nombre propio de una partida importada; vacío para las normales.</summary>
         public string Label { get; set; }
         public DateTime Modified { get; set; }
+        /// <summary>Guardado fijo: no se vuelve a escribir.</summary>
+        public bool Kept { get; set; }
         public int Level { get; set; }
         public int Hour { get; set; }
         public Vector3? Position { get; set; }
 
-        public string Title => string.IsNullOrEmpty(Label) ? "Partida " + Number : "Partida " + Number + " (" + Label + ")";
+        public string Title => (Kept ? "Guardado " : "Partida ") + Number + (string.IsNullOrEmpty(Label) ? "" : " (" + Label + ")");
     }
 }

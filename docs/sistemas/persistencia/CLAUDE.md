@@ -20,3 +20,10 @@
   - `suelo.txt`: postura de los coches ya apoyados; hasta entonces no se ven.
 - Lo que haces (coches usados o movidos, bajas, encargos) va en `UltimoRefugio.save`.
 - `partida/objetos.json` (`ObjectCatalog.cs`): por modelo del decorado, medidas (`largo`, `ancho`, `alto`) y `movil` (`si`/`no`/`?`), medidos al verlos. `empujes` (algo lo movió) y `golpes` (un camión se atascó contra él) corrigen `movil`. Lo usan los sensores del camión (`Classifier`) y el coste de las rutas (`Blockades`): fijo = más rodeo y más alcance; empujable = casi nada.
+
+## Partidas guardadas y muerte
+- Guardar desde el menú, con la tecla o al dormir escribe la partida en curso y deja además una copia fija (`slotN.fija`, «Guardado N») con su mundo. El autoguardado solo escribe la partida en curso.
+- Cargar un «Guardado N» sigue jugando en una copia: el fijo no se vuelve a escribir. Se borran a mano desde el menú (`src/save/SaveSlots.cs`).
+- «Cargar partida» del menú de juego abre el menú principal; la tecla de cargar recarga la partida en curso.
+- Muerte por hambre o sed: vuelve con las barras guardadas hasta 3 veces en 30 min reales; la siguiente las llena. Cuenta en `muertes_hambre.txt` (`src/resources/starvation/`, ajustes en `NeedsSettings`). Otras muertes: mínimo 60.
+- El coche personal conserva su desgaste aunque sea de la campaña: esta no lo cura, y antes de un viaje solo le asegura motor y gasolina mínimos.

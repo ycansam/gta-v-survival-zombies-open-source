@@ -10,5 +10,7 @@ namespace UltimoRefugio.Config
         public const int RarePerContainer = 1, RarePerInterior = 2;
         public const int InfestedCount = 8;
         public const float InfestedRadius = 60f, InfestedQuality = 0.25f;
+        /// <summary>Peso de bebida y gasolina sobre lo que dice cada tabla (se suman a `grupo_drink` y `grupo_fuel` de botin.ini).</summary>
+        public const float DrinkBoost = 2.5f, FuelBoost = 1.5f;
     }
 }

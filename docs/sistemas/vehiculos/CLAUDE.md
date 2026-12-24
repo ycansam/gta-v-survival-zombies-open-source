@@ -4,7 +4,7 @@ Todo a pie junto a un vehículo sin conductor (el más cercano, a menos de 6 m).
 
 ## Zonas (`workshop/VehicleZones.cs`)
 - Se miden con las dimensiones del modelo y los huesos `engine`, `boot`, `door_dside_f`, `door_pside_f`, `door_dside_r`, `door_pside_r` (leídos una vez por vehículo, en coordenadas locales).
-- Motor: el extremo del hueso `engine` (a 1,8 m del punto delante del capó; motos a 1,5 m). Maletero: el extremo contrario (en motos, alforjas). Puerta delantera del conductor: asientos; la del acompañante: guantera; puertas traseras: asientos de atrás. Si motor y maletero coinciden, manda el motor si está por debajo de 900.
+- Motor: el extremo del hueso `engine` (a 1,8 m del punto delante del capó; motos a 1,5 m). Maletero: el extremo contrario (en motos, alforjas). Puerta delantera del conductor: asientos; la del acompañante: guantera; puertas traseras: asientos de atrás. Cada puerta vale en todo su largo, desde la bisagra hacia atrás y hasta 1,5 m del costado (`workshop/DoorReach.cs`). Si motor y maletero coinciden, manda el motor si está por debajo de 900.
 - Avisos con `WorldPrompt` sobre `boot` y la puerta; en la zona del motor lo da el panel.
 
 ## Reparar el motor (`workshop/`)
@@ -17,6 +17,7 @@ Todo a pie junto a un vehículo sin conductor (el más cercano, a menos de 6 m).
 
 ## Maleteros e interiores (`storage/`)
 - Huecos y kilos por clase en `VehicleClassSpace` (asientos 4/10 kg, guantera 3/3 kg, motor 3/25 kg; motos solo alforjas).
+- Combustible: el surtidor reposta mientras no esté lleno y, con el coche lleno o sin coche, llena un bidón (`vehicles/RefuelChoice.cs`); el bidón solo se ofrece por debajo del 10 % (`NeedsSettings.CanBelow`), y el maletero y las puertas mandan sobre él.
 - `VehicleLoot`: 30 % vacío, 25 % rebuscado. Piezas del motor: coche averiado ajeno, con caja de herramientas y sin piezas para repararlo.
 - `StashBook` (sin motor de juego) lleva los contenedores; un coche que se mueve conserva su contenido.
 - Contenido determinista: semilla de la partida + clave del coche (`StorageKey`: id de `ParkedCars`, o `m{modelo}_{x}_{y}`). Solo se guardan los contenedores cambiados (tope 300; el del coche personal nunca se descarta).

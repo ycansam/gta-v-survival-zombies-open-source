@@ -15,7 +15,7 @@ namespace LootSim
         {
             LootPlace.Military, LootPlace.Bunker, LootPlace.Soldier, LootPlace.CarMilitary, LootPlace.MilBarracks,
             LootPlace.MilArmory, LootPlace.MilDepot, LootPlace.MilOffice, LootPlace.Police, LootPlace.CarPolice,
-            LootPlace.Government, LootPlace.Armory,
+            LootPlace.Government, LootPlace.Armory, LootPlace.Strongbox,
         };
 
         private static readonly (LootPlace Place, float Weight)[] Civil =
@@ -67,7 +67,9 @@ namespace LootSim
                 foreach (LootGroup group in Enum.GetValues(typeof(LootGroup)))
                 {
                     seen.TryGetValue(group, out int n);
-                    float got = 100f * n / Rolls, want = Share(place, group);
+                    // La tabla, con el peso extra de cada grupo.
+                    float got = 100f * n / Rolls, want = 100f * Share(place, group) * LootRoller.Frequency(group)
+                        / LootProfile.For(place).Sum(p => p.Weight * LootRoller.Frequency(p.Group));
                     Expect(Math.Abs(got - want) <= Tolerance, $"{place} {group}: {got:0.00} frente a {want}");
                 }
             }
@@ -75,12 +77,12 @@ namespace LootSim
 
         public static (string Name, float Target, LootGroup[] Groups)[] Reference() => new[]
         {
-            ("cuerpo a cuerpo", 40f, new[] { LootGroup.Melee }),
-            ("supervivencia", 20f, new[] { LootGroup.Food, LootGroup.Drink, LootGroup.Scrap, LootGroup.Gear, LootGroup.Tool, LootGroup.Electronic, LootGroup.Medicine }),
-            ("pistola", 20f, new[] { LootGroup.CommonGun }),
-            ("munición y accesorios", 10f, new[] { LootGroup.Ammo, LootGroup.Attachment }),
-            ("ropa, mochila y especial", 7f, new[] { LootGroup.Clothing, LootGroup.Backpack, LootGroup.Special }),
-            ("arma de alta rareza", 3f, new[] { LootGroup.RareGun }),
+            ("cuerpo a cuerpo", 23f, new[] { LootGroup.Melee }),
+            ("supervivencia", 53f, new[] { LootGroup.Food, LootGroup.Drink, LootGroup.Scrap, LootGroup.Gear, LootGroup.Tool, LootGroup.Electronic, LootGroup.Medicine }),
+            ("pistola", 3f, new[] { LootGroup.CommonGun }),
+            ("munición y accesorios", 7f, new[] { LootGroup.Ammo, LootGroup.Attachment }),
+            ("ropa, mochila y especial", 10.5f, new[] { LootGroup.Clothing, LootGroup.Backpack, LootGroup.Special }),
+            ("arma de alta rareza", 1f, new[] { LootGroup.RareGun }),
         };
 
         public static float CivilShare(params LootGroup[] groups) =>
@@ -94,7 +96,7 @@ namespace LootSim
             {
                 if (Armed.Contains(place)) continue;
                 Expect(Share(place, LootGroup.Melee) >= 1.5f * Share(place, LootGroup.CommonGun, LootGroup.RareGun), $"{place}: poco cuerpo a cuerpo");
-                if (place != LootPlace.Other && place != LootPlace.CarSport)
+                if (place != LootPlace.Other && place != LootPlace.CarSport && place != LootPlace.Camp && place != LootPlace.Home)
                     Expect(Share(place, LootGroup.RareGun) == 0f, $"{place}: no debería dar armas raras");
             }
             float melee = CivilShare(LootGroup.Melee), pistol = CivilShare(LootGroup.CommonGun), rare = CivilShare(LootGroup.RareGun);

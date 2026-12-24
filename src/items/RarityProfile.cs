@@ -45,6 +45,7 @@ namespace UltimoRefugio.Items
             [LootPlace.Bedroom] = new[] { 1.3f, 1.2f, 0.8f, 0.5f, 0.3f },
             [LootPlace.Factory] = new[] { 1f, 1.3f, 1.2f, 0.8f, 0.3f },
             [LootPlace.CarVan] = new[] { 1.1f, 1.2f, 1.1f, 0.7f, 0.3f },
+            [LootPlace.Strongbox] = new[] { 1f, 1.2f, 2f, 2f, 1f },
         };
 
         public static float Factor(LootPlace place, Rarity rarity)

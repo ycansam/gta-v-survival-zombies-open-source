@@ -33,5 +33,8 @@
 - [sistemas/interfaz/estados/CLAUDE.md](sistemas/interfaz/estados/CLAUDE.md) — estados, avisos, barra de tareas y escalas.
 - [sistemas/interfaz/pantallas/CLAUDE.md](sistemas/interfaz/pantallas/CLAUDE.md) — mochila, rejillas, registro y paneles.
 - [plan/interfaz/CLAUDE.md](plan/interfaz/CLAUDE.md) — auditoría de interfaz y acciones y estado de cada hallazgo.
+- [plan/botin/CLAUDE.md](plan/botin/CLAUDE.md) — auditoría del botín: fuentes, hallazgos y orden de arreglo.
 - [sistemas/vehiculos/CLAUDE.md](sistemas/vehiculos/CLAUDE.md) — reparar motores, maleteros e interiores y coche personal.
+- [sistemas/limites/CLAUDE.md](sistemas/limites/CLAUDE.md) — límites del motor: pools ampliados, plugin ASI y diagnóstico.
 - [sistemas/mapas-externos/CLAUDE.md](sistemas/mapas-externos/CLAUDE.md) — mapas XML de Menyoo colocados solos por proximidad.
+- [plan/trailer/CLAUDE.md](plan/trailer/CLAUDE.md) — escaleta del tráiler, rodaje, montaje y licencias.

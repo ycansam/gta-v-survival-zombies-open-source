@@ -15,8 +15,14 @@ namespace UltimoRefugio.Config
         public const int DamageIntervalMs = 6000;
         public const int Damage = 8;
 
+        // Muertes por hambre o sed que recargan con las barras guardadas; la siguiente dentro de ese tiempo las llena.
+        public const int StarvationDeaths = 3;
+        public const int StarvationWindowMinutes = 30;
+
         public const float FullTankSeconds = 600f;
         public const float CanAmount = 40f;
+        /// <summary>El bidón solo se ofrece por debajo de este nivel: antes estorbaba al abrir maleteros y puertas.</summary>
+        public const float CanBelow = 10f;
         public const float StationAmount = 60f;
         public const float StationRadius = 14f;
         public const float RefuelReach = 3.5f;

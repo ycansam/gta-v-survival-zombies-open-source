@@ -98,7 +98,7 @@ namespace UltimoRefugio.Containers
             int rolls = Config.LootTuning.Rolls(1 + random.Next(profile.MaxRolls));
             int rare = 0;
             for (int i = 0; i < rolls; i++)
-                if (roller.Roll(place, profile.Factor, q) is ItemStack stack
+                if (roller.Roll(profile.Place ?? place, profile.Factor, q) is ItemStack stack
                     && (!RareLedger.IsRare(stack) || rare++ < Config.BalanceSettings.RarePerContainer)) box.TryAdd(stack);
             return box;
         }

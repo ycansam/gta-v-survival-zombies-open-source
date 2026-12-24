@@ -1,4 +1,5 @@
 using GTA;
+using Caps = UltimoRefugio.Config.CapsSettings;
 
 namespace UltimoRefugio.Spawning
 {
@@ -10,13 +11,16 @@ namespace UltimoRefugio.Spawning
     {
         // Vehículos: el juego deja de crear hacia 128-131; el decorado se queda antes para dejar sitio a lo que importa.
         // Margen para lo que crea el juego, y hueco para guarniciones, tiendas y vecinos.
-        private const int Spare = 21, Reserved = 45, HordeCeiling = 300, MaxVehicles = 120, SceneryVehicles = 105, RefreshMs = 250;
+        private const int Spare = 21, Reserved = 45, RefreshMs = 250;
+        private static int HordeCeiling => Caps.Get("horda_tope");
+        private static int MaxVehicles => Caps.Get("vehiculos_max");
+        private static int SceneryVehicles => Caps.Get("vehiculos_escenario");
 
         // Lo que admite de verdad este juego: más si se ha ampliado con tools/nightpatch.
         // Aunque el juego admita más (450), pasar de unos 340 personajes lo congela.
         // En los cierres del juego con volcado, la cuenta de personajes estaba siempre entre 239 y 256 y nunca pasó de 256:
         // hay una reserva del juego que se llena antes que la que informa PedCapacity. Tope duro con margen para lo que crea el juego.
-        private const int HardPeds = 205;
+        private static int HardPeds => Caps.Get("peds_duro");
         private static int MaxPeds => System.Math.Min(System.Math.Min(World.PedCapacity - Spare, 340), HardPeds);
         private static int MaxHorde => System.Math.Min(HordeCeiling, MaxPeds - Reserved);
 
@@ -32,10 +36,14 @@ namespace UltimoRefugio.Spawning
         /// <summary>Máximo de personajes vivos visto en esta partida, para el registro de cierres.</summary>
         public static int PeakPeds { get; private set; }
 
-        public static bool PedRoom { get { Read(); return _peds < MaxPeds; } }
+        public static bool PedRoom { get { Read(); return _peds < MaxPeds && Caps.EntitiesFit(_peds, _vehicles, PropBudget.Count); } }
 
         /// <summary>La horda se queda corta antes: guarniciones, tiendas y vecinos necesitan sitio.</summary>
         public static bool HordeRoom { get { Read(); return _peds < MaxHorde; } }
+
+        public static int Peds { get { Read(); return _peds; } }
+
+        public static int Vehicles { get { Read(); return _vehicles; } }
 
         public static bool VehicleRoom { get { Read(); return _vehicles < MaxVehicles; } }
 
@@ -50,8 +58,9 @@ namespace UltimoRefugio.Spawning
         {
             if (Game.GameTime - _readAt < RefreshMs && _readAt <= Game.GameTime) return;
             _readAt = Game.GameTime;
-            _peds = World.GetAllPeds().Length;
-            _vehicles = World.GetAllVehicles().Length;
+            // Contar sin enumerar: cada entidad enumerada gasta un handle de script.
+            _peds = World.PedCount;
+            _vehicles = World.VehicleCount;
             if (_peds > PeakPeds) PeakPeds = _peds;
         }
     }

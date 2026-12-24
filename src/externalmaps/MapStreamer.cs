@@ -17,7 +17,8 @@ namespace UltimoRefugio.ExternalMaps
     internal sealed class MapStreamer
     {
         private const float Show = 150f, Forget = 210f, Cell = 100f, MovedAway = 1.5f, Regrounded = 1f;
-        private const int Cap = 450, PerTick = 6, EveryMs = 350, MaxTries = 5;
+        private const int PerTick = 6, EveryMs = 350, MaxTries = 5;
+        private static int Cap => UltimoRefugio.Config.CapsSettings.Get("mapas_externos");
         private const string IdPrefix = "mapa:";
 
         private readonly Queue<string> _pending;

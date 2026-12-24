@@ -7,7 +7,7 @@
     <RootNamespace>LootSim</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="..\..\src\items\ItemDef.cs;..\..\src\items\ItemCatalog.cs;..\..\src\items\WeaponCatalog.cs;..\..\src\items\ItemStack.cs;..\..\src\items\ItemSerializer.cs;..\..\src\items\SlotInventory.cs;..\..\src\items\Rarity.cs;..\..\src\items\LootGroup.cs;..\..\src\items\LootProfile.cs;..\..\src\items\LootPools.cs;..\..\src\items\RarityProfile.cs;..\..\src\items\LootRoller.cs;..\..\src\items\RoomPlaces.cs;..\..\src\items\ItemCondition.cs;..\..\src\items\zones\ZoneProfile.cs;..\..\src\items\zones\RareLedger.cs;..\..\src\items\zones\CellMemory.cs" LinkBase="items" />
+    <Compile Include="..\..\src\items\ItemDef.cs;..\..\src\items\ItemCatalog.cs;..\..\src\items\WeaponCatalog.cs;..\..\src\items\ItemStack.cs;..\..\src\items\ItemSerializer.cs;..\..\src\items\SlotInventory.cs;..\..\src\items\Rarity.cs;..\..\src\items\LootGroup.cs;..\..\src\items\LootProfile.cs;..\..\src\items\LootPools.cs;..\..\src\items\RarityProfile.cs;..\..\src\items\LootRoller.cs;..\..\src\items\ItemAffinity.cs;..\..\src\items\CompartmentRules.cs;..\..\src\items\CrateRules.cs;..\..\src\items\RoomPlaces.cs;..\..\src\items\ItemCondition.cs;..\..\src\items\zones\ZoneProfile.cs;..\..\src\items\zones\RareLedger.cs;..\..\src\items\zones\CellMemory.cs" LinkBase="items" />
     <Compile Include="..\..\src\config\BalanceSettings.cs" LinkBase="config" />
     <Compile Include="..\..\src\config\LootTuning.cs" LinkBase="config" />
     <Compile Include="..\..\src\events\supply\SupplyCatalog.cs" LinkBase="events" />
@@ -17,6 +17,7 @@
     <Compile Include="..\..\src\stories\StoryTexts.cs;..\..\src\stories\StoryLedger.cs" LinkBase="stories" />
     <Compile Include="..\..\src\items\corpses\CorpseRole.cs" LinkBase="items" />
     <Compile Include="..\..\src\resources\Consumption.cs" LinkBase="resources" />
+    <Compile Include="..\..\src\items\CategoryNames.cs" LinkBase="items" />
     <Compile Include="..\..\src\config\SearchSettings.cs" LinkBase="config" />
     <Compile Include="..\..\src\containers\ContainerKind.cs;..\..\src\containers\ContainerClassifier.cs;..\..\src\containers\ContainerProfile.cs;..\..\src\containers\ContainerPicker.cs;..\..\src\containers\ContainerStore.cs;..\..\src\containers\ClothingSets.cs" LinkBase="containers" />
     <Compile Include="..\..\src\weapons\WeaponSlots.cs" LinkBase="weapons" />

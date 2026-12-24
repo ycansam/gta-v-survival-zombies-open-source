@@ -14,7 +14,7 @@
 | 9 | [Interfaz y acciones](../plan/interfaz/CLAUDE.md) | Compila, pasa `ActionSim` e instalado el 2026-12-23; sin probar en juego |
 
 ## Bloqueos
-- Límite de personajes del juego sin ampliar (gameconfig): sin comprobar si se alcanzan los cupos.
+- Más zombis simultáneos: límite oculto bajo 256 personajes. Pools ampliados: [limites](../sistemas/limites/CLAUDE.md).
 
 ## Pendiente de probar en juego (2026-12-14)
 | Qué | Mirar |

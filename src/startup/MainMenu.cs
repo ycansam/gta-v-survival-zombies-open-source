@@ -37,7 +37,8 @@ namespace UltimoRefugio.Startup
 
         private void Refresh()
         {
-            _list = _slots.List().OrderByDescending(s => s.Modified).ToList();
+            // A igual fecha manda la que se sigue jugando, no su copia fija.
+            _list = _slots.List().OrderByDescending(s => s.Modified).ThenBy(s => s.Kept).ToList();
             bool any = _list.Count > 0;
             _main = new List<MenuItem>
             {

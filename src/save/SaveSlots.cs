@@ -9,10 +9,11 @@ namespace UltimoRefugio.Saves
     /// <summary>
     /// Partidas propias en <c>scripts/UltimoRefugio/guardados/</c>: <c>slotN.save</c>, la partida activa (<c>activo.txt</c>)
     /// y qué partida es dueña del mundo vivo de <c>partida/</c> (<c>mundo.txt</c>); el de las demás espera en <c>slotN.partida/</c>.
+    /// Un guardado fijo (<c>slotN.fija</c>) no se vuelve a escribir: al cargarlo se sigue jugando en una copia.
     /// </summary>
     internal sealed class SaveSlots
     {
-        public const int MaxSlots = 24;
+        public const int MaxSlots = 999;
         private readonly string _scripts, _folder, _world;
 
         public SaveSlots(string scriptsFolder)
@@ -29,6 +30,7 @@ namespace UltimoRefugio.Saves
         private string FileOf(int n) => Path.Combine(_folder, "slot" + n + ".save");
         private string WorldOf(int n) => Path.Combine(_folder, "slot" + n + ".partida");
         private string LabelOf(int n) => Path.Combine(_folder, "slot" + n + ".nombre");
+        private string KeptOf(int n) => Path.Combine(_folder, "slot" + n + ".fija");
         private string ActiveFile => Path.Combine(_folder, "activo.txt");
         private string OwnerFile => Path.Combine(_folder, "mundo.txt");
 
@@ -65,6 +67,7 @@ namespace UltimoRefugio.Saves
                 Path = FileOf(n),
                 Label = File.Exists(LabelOf(n)) ? File.ReadAllText(LabelOf(n)).Trim() : "",
                 Modified = File.GetLastWriteTime(FileOf(n)),
+                Kept = File.Exists(KeptOf(n)),
                 Level = SaveFile.Number(data, "level", 1),
                 Hour = SaveFile.Number(data, "hour", 12),
                 Position = SaveFile.Point(data, "position"),
@@ -82,6 +85,7 @@ namespace UltimoRefugio.Saves
         /// <summary>Hace activa la partida y deja en <c>partida/</c> su mundo (el anterior se aparta, no se borra).</summary>
         public void Activate(int n)
         {
+            n = Playable(n);
             int owner = ReadNumber(OwnerFile) ?? 0;
             if (owner != n)
             {
@@ -96,20 +100,47 @@ namespace UltimoRefugio.Saves
             File.WriteAllText(ActiveFile, n.ToString(CultureInfo.InvariantCulture));
         }
 
+        /// <summary>Copia fija de la partida en curso; 0 si no se pudo.</summary>
+        public int Keep()
+        {
+            try
+            {
+                int copy = Duplicate(ActiveNumber);
+                if (copy > 0) File.WriteAllText(KeptOf(copy), "");
+                return copy;
+            }
+            catch (Exception error) when (error is IOException || error is UnauthorizedAccessException)
+            {
+                Diagnostics.StuckLog.Trace("guardados: sin copia fija: " + error.Message);
+                return 0;
+            }
+        }
+
+        // Un guardado fijo se juega sobre una copia, que pasa a ser la más reciente.
+        private int Playable(int n)
+        {
+            if (!File.Exists(KeptOf(n))) return n;
+            int copy = Duplicate(n);
+            if (copy == 0) return n;
+            File.SetLastWriteTime(FileOf(copy), DateTime.Now);
+            return copy;
+        }
+
         public int Duplicate(int n)
         {
             int copy = Create();
-            if (!File.Exists(FileOf(n)) || copy == n) return 0;
+            if (!File.Exists(FileOf(n)) || copy == n || File.Exists(FileOf(copy))) return 0;
             File.Copy(FileOf(n), FileOf(copy), true);
             if (File.Exists(LabelOf(n))) File.Copy(LabelOf(n), LabelOf(copy), true);
-            string source = (ReadNumber(OwnerFile) ?? 0) == n ? _world : WorldOf(n);
+            int owner = ReadNumber(OwnerFile) ?? 0;
+            string source = owner == n || owner == 0 && ActiveNumber == n ? _world : WorldOf(n);
             if (Directory.Exists(source)) CopyTree(source, WorldOf(copy));
             return copy;
         }
 
         public void Delete(int n)
         {
-            foreach (var path in new[] { FileOf(n), LabelOf(n) }.Concat(SaveStore.Companions.Select(s => FileOf(n) + s)))
+            foreach (var path in new[] { FileOf(n), LabelOf(n), KeptOf(n) }.Concat(SaveStore.Companions.Select(s => FileOf(n) + s)))
                 if (File.Exists(path)) File.Delete(path);
             if (Directory.Exists(WorldOf(n))) Directory.Delete(WorldOf(n), true);
             if ((ReadNumber(OwnerFile) ?? 0) == n)

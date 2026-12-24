@@ -197,7 +197,7 @@ namespace UltimoRefugio.Campaign.Stage
                 else if (entry.DriveTo.HasValue)
                 {
                     // El depósito del mod viene a medias: sin esto el viaje se queda parado.
-                    if (reorder) { _fuel.Set((Vehicle)entry.Entity, 100f); MissionVehicle.Heal((Vehicle)entry.Entity); }
+                    if (reorder) _fleet.Service(entry, _fuel);
                     Steer(entry);
                 }
                 if (entry.Entity.Position.DistanceTo(player.Position) > DropAt && entry.Act != Act.Follow && entry.Ride == null

@@ -123,7 +123,8 @@ namespace UltimoRefugio.Bag
                 double angle = i * 2.1;
                 var spot = _spot + new Vector3((float)Math.Cos(angle), (float)Math.Sin(angle), 0f) * (0.8f + 0.2f * i);
                 Spawn.Ground(spot, out var ground);
-                _world.Drop(items[i].Stack, ground == Vector3.Zero ? _spot : ground);
+                // Temporal: lo que se deja caduca a los 10 minutos de juego.
+                _world.Drop(items[i].Stack, ground == Vector3.Zero ? _spot : ground, true);
             }
             _onClose?.Invoke(rest.Where(e => e.Weapon.HasValue).ToList());
             if (items.Count > 0) UltimoRefugio.Ui.Notices.Info("Dejas lo demás en el suelo.");

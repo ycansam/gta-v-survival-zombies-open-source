@@ -1,5 +1,4 @@
 using System;
-using UltimoRefugio.Containers;
 using UltimoRefugio.Items;
 
 namespace UltimoRefugio.Vehicles
@@ -28,10 +27,14 @@ namespace UltimoRefugio.Vehicles
             switch (zone)
             {
                 case VehicleZone.Trunk: return roller.Roll(place == LootPlace.CarCivil ? LootPlace.CarTrunk : place, Quality);
-                case VehicleZone.Glovebox: return roller.Roll(place, ContainerProfile.Of(ContainerKind.Drawers).Factor, Quality);
-                case VehicleZone.RearSeats: return roller.Roll(place, ContainerProfile.Of(ContainerKind.Luggage).Factor, Quality);
-                case VehicleZone.Engine: return roller.RollGroup(place, LootGroup.Mechanical, Quality);
-                default: return roller.Roll(place, Quality);
+                case VehicleZone.Glovebox: return roller.Roll(place, CompartmentRules.Glovebox, Quality);
+                case VehicleZone.RearSeats: return roller.Roll(place, CompartmentRules.RearSeats, Quality);
+                case VehicleZone.Engine:
+                    var part = roller.RollGroup(place, LootGroup.Mechanical, Quality);
+                    return part != null && CompartmentRules.UnderHood(part.Def) ? part : null;
+                default:
+                    var seat = roller.Roll(place, CompartmentRules.FrontSeats, Quality);
+                    return seat != null && CompartmentRules.OnSeat(seat.Def) ? seat : null;
             }
         }
     }

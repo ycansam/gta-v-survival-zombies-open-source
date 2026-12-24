@@ -32,7 +32,7 @@ namespace UltimoRefugio.Diagnostics
             _next = Game.GameTime + EveryMs;
             var at = Game.Player.Character.Position;
             string line = $"{DateTime.Now:HH:mm:ss} pos={at.X:0},{at.Y:0} zona={Zones.Name(at)} fps={_sum / Math.Max(1, _count):0} min={_min:0}"
-                + $" props_mundo={World.GetAllProps().Length} peds={World.GetAllPeds().Length} veh={World.GetAllVehicles().Length} {_extra()}";
+                + $" props_mundo={World.PropCount} peds={World.PedCount} veh={World.VehicleCount} {_extra()} {EngineLimits.LimitsStatus.Summary()}";
             _sum = 0;
             _count = 0;
             _min = float.MaxValue;

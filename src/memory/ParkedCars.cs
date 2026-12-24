@@ -103,6 +103,16 @@ namespace UltimoRefugio.Memory
                 && CarStateReader.Read(vehicle).Worsened(before)) Remember(id, vehicle);
         }
 
+        // Lo que le haya pasado desde la última vez que se estuvo al lado.
+        private void KeepOnUnload(string id, Vehicle vehicle)
+        {
+            if (!vehicle.Exists() || !_records.TryGetValue(id, out var record)) { KeepIfDamaged(id, vehicle); return; }
+            var at = record.Position;
+            Remember(id, vehicle);
+            // Sin suelo cargado puede haber caído: entonces se conserva el sitio anterior.
+            if (record.Position.Z < at.Z - 5f) record.Position = at;
+        }
+
         public void Update(Ped player)
         {
             Track(player);
@@ -225,7 +235,8 @@ namespace UltimoRefugio.Memory
             record.Position = vehicle.Position;
             record.Heading = vehicle.Heading;
             if (vehicle == Game.Player.Character.CurrentVehicle) record.Fuel = (int)(_fuel.Current(Game.Player.Character) ?? 0f);
-            else if (record.Fuel < 0) record.Fuel = (int)(_fuel.Known(vehicle) ?? 20f);
+            // También sin ir dentro: se puede repostar a pie o en un taller.
+            else record.Fuel = (int)(_fuel.Known(vehicle) ?? (record.Fuel < 0 ? 20f : record.Fuel));
             record.Life = (int)_damage.Life(vehicle);
             record.Reinforced = Vehicles.VehicleDamage.Reinforced.Contains(vehicle.Handle);
             record.Paint = Vehicles.VehicleMods.PaintOf(vehicle);
@@ -290,7 +301,7 @@ namespace UltimoRefugio.Memory
             {
                 if (pair.Value.Exists() && (pair.Value.Position.DistanceTo2D(player.Position) < Forget
                     || pair.Value.Position.DistanceTo2D(focus) < Forget)) continue;
-                KeepIfDamaged(pair.Key, pair.Value);
+                KeepOnUnload(pair.Key, pair.Value);
                 if (pair.Value.Exists()) pair.Value.Delete();
                 _live.Remove(pair.Key);
                 _rest.Remove(pair.Key);
@@ -401,7 +412,9 @@ namespace UltimoRefugio.Memory
                 _fuel.Set(vehicle, record.Fuel);
                 Pose(vehicle, record);
                 _damage.Restore(vehicle, record.Life);
+                // El juego reutiliza los handles: hay que quitarlo si no lo lleva.
                 if (record.Reinforced) Vehicles.VehicleDamage.Reinforced.Add(vehicle.Handle);
+                else Vehicles.VehicleDamage.Reinforced.Remove(vehicle.Handle);
                 Vehicles.VehicleMods.Repaint(vehicle, record.Paint);
                 if (record.State is CarState state) CarStateReader.Apply(vehicle, state);
                 return;

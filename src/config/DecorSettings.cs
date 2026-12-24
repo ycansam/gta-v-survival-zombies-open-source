@@ -8,9 +8,12 @@ namespace UltimoRefugio.Config
         public const float ShadowReach = 3.5f;
         // MaxProps es el tope GLOBAL del decorado (praderas incluidas); MeadowCap y TreeCap son sublímites dentro de él.
         // 1200 + el resto del mundo (~350-500) queda bajo DecorCeiling (1700) y este bajo PropBudget (1900); el juego cae con ~2300.
-        public const int MaxProps = 1000, MaxPerCell = 110, MaxPerBuilding = 14, CreatesPerFrame = 5, DeletesPerFrame = 30, MeadowPerCell = 170, MeadowCap = 1250, TreeCap = 170;
+        public const int MaxPerCell = 110, MaxPerBuilding = 14, CreatesPerFrame = 5, DeletesPerFrame = 30, MeadowPerCell = 170;
+        public static int MaxProps => CapsSettings.DecorProps(GTA.World.PropCapacity);
+        public static int MeadowCap => CapsSettings.Get("decorado_pradera");
+        public static int TreeCap => CapsSettings.Get("decorado_arboles");
         /// <summary>El decorado deja de crear al llegar aquí (objetos del mundo): deja 200 de margen al resto de sistemas bajo PropBudget.</summary>
-        public const int DecorCeiling = UltimoRefugio.Spawning.PropBudget.Limit - 200;
+        public static int DecorCeiling => UltimoRefugio.Spawning.PropBudget.Limit - 200;
         /// <summary>Tiempo máximo del decorado por fotograma (crear incluido).</summary>
         public const double BudgetMs = 0.9;
 
