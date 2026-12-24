@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using GTA;
 using GTA.Math;
 using UltimoRefugio.Infected;
@@ -17,6 +18,21 @@ namespace UltimoRefugio.Interiors
         private readonly Dictionary<InteriorSite, int> _filled = new Dictionary<InteriorSite, int>();
 
         public InteriorPopulation(Horde horde) => _horde = horde;
+
+        /// <summary>Sitios ya poblados y segundos para repoblarse: al cargar no vuelven sus muertos.</summary>
+        public string SaveLine => "interiores_pob=" + string.Join(",", _filled.Where(p => p.Value > Game.GameTime)
+            .Select(p => p.Key.Name + ":" + (p.Value - Game.GameTime) / 1000));
+
+        public void Restore(IEnumerable<string> entries)
+        {
+            _filled.Clear();
+            foreach (var parts in entries.Select(e => e.Split(':')))
+            {
+                var site = InteriorSites.All.FirstOrDefault(s => s.Name == parts[0]);
+                if (site != null && parts.Length == 2 && int.TryParse(parts[1], out int seconds))
+                    _filled[site] = Game.GameTime + seconds * 1000;
+            }
+        }
 
         public void Fill(InteriorSite site)
         {

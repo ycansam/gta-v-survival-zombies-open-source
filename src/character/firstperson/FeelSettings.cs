@@ -15,13 +15,13 @@ namespace UltimoRefugio.Character.FirstPerson
             "# Ritmo de las piernas (1 a 1.15) y velocidad de esprint (1 a 1.49).\r\n" +
             "velocidad=1.08\r\nvelocidad_esprint=1.12\r\n" +
             "# Inclinación del joystick (0 a 1) desde la que se corre en vez de caminar.\r\n" +
-            "correr_desde=0.95\r\n" +
+            "correr_desde=0.99\r\n" +
             "# Forma de andar (solo personaje masculino); andar=0 deja la del juego.\r\n" +
             "andar=move_m@brave\r\n";
 
         public float LightHit = 0.35f, HeavyHit = 0.8f, Hurt = 0.5f, Daze = 0.5f, Sprint = 0.2f;
         public float MoveRate = 1.08f, SprintRate = 1.12f;
-        public float RunFrom = 0.95f;
+        public float RunFrom = 0.99f;
         public string Walk = "move_m@brave";
 
         private DateTime _stamp;

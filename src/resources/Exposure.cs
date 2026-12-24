@@ -28,8 +28,8 @@ namespace UltimoRefugio.Resources
             if (_wet >= Wetness.Soaked) Function.Call(Hash.SET_PED_WETNESS_HEIGHT, player, 2f);
             else if (before >= Wetness.Soaked) Function.Call(Hash.CLEAR_PED_WETNESS, player);
             // La lluvia lava la sangre; llevarla encima revuelve el estómago.
-            if (rain && exposed && _wet >= Wetness.Soaked && Bag.Clothing.GarmentWear.Wash()) UltimoRefugio.Ui.Notices.Info("La lluvia limpia tu ropa.");
-            else if (Bag.Clothing.GarmentWear.AnyBloody) _needs.Food = System.Math.Max(0f, _needs.Food - ClothingSettings.ExposureFood / 2f);
+            if (rain && exposed && _wet >= Wetness.Soaked && Bag.Clothing.GarmentStains.Wash()) UltimoRefugio.Ui.Notices.Info("La lluvia limpia tu ropa.");
+            else if (Bag.Clothing.GarmentStains.AnyBloody) _needs.Food = System.Math.Max(0f, _needs.Food - ClothingSettings.ExposureFood / 2f);
             if (!exposed) return;
             if (Wetness.Warmth(Covered(player), _wet) >= (snow ? ClothingSettings.SnowNeeds : ClothingSettings.RainNeeds)) return;
             _needs.Food = System.Math.Max(0f, _needs.Food - ClothingSettings.ExposureFood);

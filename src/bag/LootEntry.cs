@@ -10,8 +10,6 @@ namespace UltimoRefugio.Bag
         public ItemStack Stack;
         public WeaponHash? Weapon;
         public int Ammo;
-        /// <summary>Estado del arma suelta de un cadáver.</summary>
-        public int Condition = ItemCondition.Best;
 
         public static LootEntry Of(ItemStack stack) => new LootEntry { Stack = stack };
 
@@ -33,7 +31,10 @@ namespace UltimoRefugio.Bag
         public float Weight => Weapon.HasValue ? 0f : Stack.TotalWeight;
 
         public string Detail => Weapon.HasValue ? $"{Ammo} balas"
-            : Stack.Def.Id == "garment" ? $"Protección +{ProtectionOf(Stack)}%" : ItemCondition.Detail(Stack);
+            : Stack.Def.Id == "garment" ? $"Protección +{ProtectionOf(Stack)}%"
+            // La prenda concreta se elige al cogerla: la protección del objeto es orientativa.
+            : Stack.Def.Category == ItemCategory.Clothing ? $"Protección aprox. +{Clothing.ProtectionTable.OfItem(Stack.Def.Id)}%"
+            : ItemCondition.Detail(Stack);
 
         private static int ProtectionOf(ItemStack stack)
         {

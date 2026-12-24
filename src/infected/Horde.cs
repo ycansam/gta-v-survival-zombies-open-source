@@ -27,6 +27,7 @@ namespace UltimoRefugio.Infected
         // Compartido: el respiro tras caer vale para toda la horda.
         private readonly Knockdown _knockdown = new Knockdown();
         private readonly Infection _infection = new Infection();
+        private readonly HighGround _high = new HighGround();
 
         private readonly Tumbles _tumbles;
 
@@ -128,6 +129,9 @@ namespace UltimoRefugio.Infected
             bool night = Night.Is;
             int cap = night ? NightChasers : DayChasers;
             DropFromCar(player);
+            var at = player.Position;
+            _high.Follow(Game.GameTime, at.X, at.Y, at.Z, _noise.StrongPulseAt, !player.IsInVehicle());
+            if (_noise.Blasts.TryTake(out Vector3 blast, out int when)) Attract(blast, when, night);
             LogSent();
             _chasers = _members.Values.Count(m => m.Target == player);
             var woken = new List<InfectedPed>();
@@ -145,24 +149,69 @@ namespace UltimoRefugio.Infected
             foreach (var scout in woken) Rally(scout, player, cap);
         }
 
+        // La última explosión: mientras dura, también acude quien aparece o se acerca dentro de su alcance.
+        private Vector3 _blastAt;
+        private int _blastWhen = -PursuitSettings.LureMs;
+
+        private bool CatchBlast(InfectedPed member, bool night)
+        {
+            if (Game.GameTime >= _blastWhen + PursuitSettings.LureMs || member.Tether != null) return false;
+            float reach = PursuitSettings.LureRadius * (night ? NoiseSettings.NightCarry : 1f) * StormCover.Hearing;
+            if (member.Ped.Position.DistanceTo(_blastAt) > reach || !Acoustics.Carries(_blastAt, member.Ped.Position)) return false;
+            member.Lure(_blastAt, _blastWhen);
+            return true;
+        }
+
+        // Una explosión se oye lejos y los de alrededor dejan lo que hacían para ir.
+        private void Attract(Vector3 at, int when, bool night)
+        {
+            _noise.Emit(at, NoiseSettings.Explosion * StormCover.Hearing, true);
+            _blastAt = at;
+            _blastWhen = when;
+            float reach = PursuitSettings.LureRadius * (night ? NoiseSettings.NightCarry : 1f) * StormCover.Hearing;
+            int lured = 0;
+            foreach (var member in _members.Values.Where(m => !m.IsGone && m.Ped.Position.DistanceTo(at) <= reach
+                         && Acoustics.Carries(at, m.Ped.Position)).ToList())
+            {
+                member.Lure(at, when);
+                if (member.Lured) lured++;
+            }
+            Diagnostics.StuckLog.Trace($"explosión en ({at.X:0},{at.Y:0},{at.Z:0}): {lured} infectados van hacia ella");
+        }
+
+        // Ha renunciado a ir a por el jugador donde está.
+        private bool Refused(InfectedPed member, Ped player) => Game.GameTime >= member.ProvokedUntil && !member.Gripping
+            && (_high.Refuses(member.Ped.Position.Z, player.Position.Z) || member.Bored(player, _noise.StrongPulseAt));
+
         private void Think(InfectedPed member, Ped player, IReadOnlyList<Ped> survivors, bool night, int cap, List<InfectedPed> woken)
         {
             if (member.Tether != null && member.Tether.Recalls(member, player)) return;
             bool calm = member.Target == null, hurt = member.HurtBy(player);
             if (hurt) member.ProvokedUntil = Game.GameTime + ProvokedMs;
-            member.RenewSiege(_noise.OwnPulseAt);
+            // La explosión manda sobre todo: ni los pasos ni los tiros del jugador le quitan el interés.
+            if (member.Lured || CatchBlast(member, night)) { member.FollowLure(); return; }
+            if (hurt) member.Provoke();
+            member.RenewSiege(_noise.StrongPulseAt);
+            bool refused = !hurt && Refused(member, player);
+            if (refused && member.Target == player)
+            {
+                member.Abandon(player.Position);
+                _attention.Switch(player, null);
+                return;
+            }
             if (!hurt && Divert(member, player, night)) return;
             // Lejos y tranquilo: piensa cada 2 s.
             if (calm && !hurt && !member.Curious && member.Ped.Position.DistanceTo(player.Position) > ThinkRadius
                 && (((member.Ped.Handle >> 8) + _tick) & (FarEvery - 1)) != 0)
             {
                 // Solo se espacia la vista de los lejanos (ahorro); el oído está siempre atento.
-                bool loud = Listen(member, player);
+                bool loud = Listen(member, player, refused);
                 member.Update(null);
                 if (loud) Sent(member);
                 return;
             }
-            var prey = _senses.Prey(member, player, survivors, _attention, out bool quiet);
+            float playerReach = hurt ? float.MaxValue : refused ? 0f : member.Dull ? PursuitSettings.DullReach : float.MaxValue;
+            var prey = _senses.Prey(member, player, survivors, _attention, playerReach, out bool quiet);
             if (calm && hurt)
             {
                 // Un tiro directo siempre despierta; de lejos va hacia donde estabas.
@@ -183,15 +232,26 @@ namespace UltimoRefugio.Infected
                 member.Investigate(player.Position, false);
                 prey = null;
             }
-            if (prey == player && !hurt && member.Bored(player, _noise.OwnPulseAt)) prey = null;
             if (calm && prey == player) _chasers++;
-            bool called = calm && prey == null && Listen(member, player);
+            bool called = calm && prey == null && Listen(member, player, refused);
             var before = member.Target;
             member.Update(prey);
+            WatchHeight(member, player);
             if (called) Sent(member);
             _attention.Switch(before, member.Target);
             Call(member, player);
             if (calm && member.Target != null && !quiet) woken.Add(member);
+        }
+
+        // Si nadie puede subir hasta el jugador, la horda deja ese sitio; si alguien llega, sigue yendo.
+        private void WatchHeight(InfectedPed member, Ped player)
+        {
+            var at = player.Position;
+            var own = member.Ped.Position;
+            if (member.Target == player && !player.IsInVehicle() && own.DistanceTo2D(at) < PursuitSettings.ReachedFlat
+                && (member.Gripping || System.Math.Abs(at.Z - own.Z) <= PursuitSettings.Level || Game.GameTime - member.ClimbedAt < 1000))
+                _high.Reached(Game.GameTime);
+            if (member.TakeSurrender() && at.Z - own.Z > PursuitSettings.Rise) _high.Declare(Game.GameTime, at.X, at.Y, at.Z);
         }
 
         private const float OnTop = 4f;
@@ -227,11 +287,11 @@ namespace UltimoRefugio.Infected
 
         /// <summary>Oye los ruidos que le llegan y va a mirar de dónde vienen; no sabe dónde estás con exactitud.</summary>
         /// <returns>Verdadero si ha salido hacia un ruido fuerte del jugador.</returns>
-        private bool Listen(InfectedPed member, Ped player)
+        private bool Listen(InfectedPed member, Ped player, bool refused)
         {
-            if (member.Target != null || !_noise.Heard(member.Ped.Position, member.Trail.Blind, out var heard, out bool urgent, out bool strong, out bool pack)) return false;
+            if (member.Lured || member.Target != null || !_noise.Heard(member.Ped.Position, member.Trail.Blind, out var heard, out bool urgent, out bool strong, out bool pack)) return false;
             // Aburrido de tenerte arriba: lo que suena donde tú estás sin ruido nuevo ya no le interesa.
-            if (member.Bored(player, _noise.OwnPulseAt) && heard.DistanceTo2D(player.Position) < 12f) return false;
+            if (refused && heard.DistanceTo2D(player.Position) < 20f) return false;
             // Llamada de grupo: un infectado que golpea guía a los demás hasta donde está (el atacante más cercano, no un punto fijo).
             if (pack)
             {
@@ -272,7 +332,7 @@ namespace UltimoRefugio.Infected
         private void Call(InfectedPed member, Ped player)
         {
             var target = member.Target;
-            if (target == null || Game.GameTime < member.NextPackAt || !member.Ped.Exists() || !target.Exists()) return;
+            if (target == null || Game.GameTime < member.NextPackAt || !member.Ped.Exists() || !target.Exists() || Blindly(member)) return;
             if (member.Ped.Position.DistanceTo(player.Position) > NoiseSettings.PackSwarmRange) return;
             var car = target.CurrentVehicle;
             // Si el coche se aleja deprisa pierden el rastro como siempre: no hay llamada.
@@ -289,10 +349,14 @@ namespace UltimoRefugio.Infected
             _noise.Emit(member.Ped.Position, NoiseSettings.PackCall, true, false, true);
         }
 
+        // Quien no puede alcanzarla o ya no la ve no llama a nadie.
+        private static bool Blindly(InfectedPed member) => member.Unreachable
+            || member.Target != null && !member.Target.IsInVehicle() && member.Trail.Hidden;
+
         // Grita desde donde está: no avisa a todo el mapa.
         private void Scream(InfectedPed member)
         {
-            if (!member.Kind.Screams || member.Target == null || Game.GameTime < member.NextScreamAt) return;
+            if (!member.Kind.Screams || member.Target == null || Game.GameTime < member.NextScreamAt || Blindly(member)) return;
             member.NextScreamAt = Game.GameTime + NoiseSettings.ScreamCooldownMs;
             _noise.Emit(member.Ped.Position, NoiseSettings.Scream, true);
             member.JustAttacked = true;
@@ -301,17 +365,17 @@ namespace UltimoRefugio.Infected
         private void Rally(InfectedPed scout, Ped player, int cap)
         {
             if (scout.Target == null || scout.Ped.Position.DistanceTo(player.Position) > NoiseSettings.PackSwarmRange) return;
-            foreach (var other in _members.Values.Where(m => m.Target == null && !m.IsGone
+            foreach (var other in _members.Values.Where(m => m.Target == null && !m.IsGone && !m.Lured && !m.Dull
                          && m.Ped.Position.DistanceTo(scout.Ped.Position) < NoiseSettings.PackRallyRadius
                          && Acoustics.Carries(scout.Ped.Position, m.Ped.Position)).ToList())
             {
+                if (scout.Target == player && Refused(other, player)) continue;
                 // De 12 a 35 m no ven al descubridor: van a toda prisa hacia él (la llamada de grupo los guía el resto del camino).
                 if (other.Ped.Position.DistanceTo(scout.Ped.Position) >= WakeRadius)
                 {
                     other.Investigate(scout.Ped.Position, true, true);
                     continue;
                 }
-                if (scout.Target == player && other.Bored(player, _noise.OwnPulseAt)) continue;
                 if (scout.Target == player && _chasers >= cap)
                 {
                     other.Investigate(scout.Ped.Position, true);
@@ -338,6 +402,7 @@ namespace UltimoRefugio.Infected
         {
             foreach (var member in _members.Values) member.Delete();
             _members.Clear();
+            _high.Clear();
         }
 
         /// <summary>Guarda en el censo a los tranquilos más lejanos que no se ven, para dejar sitio.</summary>

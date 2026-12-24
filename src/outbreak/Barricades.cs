@@ -56,6 +56,9 @@ namespace UltimoRefugio.Scenario
 
         public bool IsMilitary(Vehicle vehicle) => _vehicles.Owns(vehicle);
 
+        /// <summary>Antes de guardar: la flota que ya recuerda el mundo no vuelve a salir en su plaza.</summary>
+        public void Reconcile(Ped player) => _vehicles.Reconcile(player);
+
         public int PendingVehicles(Vector3 around) => _vehicles.Pending(around);
 
         public void Update(Ped player, bool loading)

@@ -36,17 +36,23 @@ namespace UltimoRefugio.Scenario
         /// <summary>Cuántos faltan por crear cerca del punto dado.</summary>
         public int Pending(Vector3 around) => _pending.Count(p => p.Spot.DistanceTo2D(around) < 150f);
 
-        /// <summary>Crea los que ya tienen suelo cargado; el resto espera.</summary>
-        public void Update(Ped player, bool loading)
+        /// <summary>Los que el jugador se ha llevado o ya recuerda el mundo gastan su plaza.</summary>
+        public void Reconcile(Ped player)
         {
-            // Con la pantalla en negro se puede apurar más: nadie lo ve aparecer.
-            float keepAway = loading ? 8f : 30f;
             foreach (var list in _parked.Values)
                 foreach (var taken in list.Where(v => v.Exists() && (v == player.CurrentVehicle || Memory.MovedThings.Is(v))).ToList())
                 {
                     if (_origin.TryGetValue(taken.Handle, out var spot)) ScenicCars.Spend(spot);
                     list.Remove(taken);
                 }
+        }
+
+        /// <summary>Crea los que ya tienen suelo cargado; el resto espera.</summary>
+        public void Update(Ped player, bool loading)
+        {
+            // Con la pantalla en negro se puede apurar más: nadie lo ve aparecer.
+            float keepAway = loading ? 8f : 30f;
+            Reconcile(player);
             // Destruido: su plaza queda gastada y no sale otro nuevo al cargar.
             foreach (var list in _parked.Values)
                 foreach (var wreck in list.Where(v => v.Exists() && v.IsDead).ToList())
@@ -57,7 +63,7 @@ namespace UltimoRefugio.Scenario
                 }
             foreach (var wanted in _pending.ToList())
             {
-                if (ScenicCars.IsSpent(wanted.Spot)) { _pending.Remove(wanted); continue; }
+                if (ScenicCars.IsSpent(wanted.Spot) || Memory.MovedThings.Claimed(wanted.Spot)) { _pending.Remove(wanted); continue; }
                 if (wanted.Spot.DistanceTo2D(player.Position) < keepAway) continue;
                 float ground = World.GetGroundHeight(wanted.Spot + new Vector3(0f, 0f, 3f));
                 if (ground == 0f) continue;

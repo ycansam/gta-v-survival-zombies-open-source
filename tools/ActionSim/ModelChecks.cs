@@ -47,6 +47,9 @@ namespace ActionSim
             check(!Exchange.Atomic(bag, () => { bag.TryAdd(new ItemStack(can, 1)); return bag.TryAdd(new ItemStack(can, 500)); }) && Count() == 2,
                 "entrega a medias no duplica ni se queda");
             check(Exchange.Atomic(bag, () => bag.Remove("food_can", 1)) && Count() == 1, "trueque bueno se conserva");
+            var pistol = ItemCatalog.Get("wpn_pistol");
+            var old = new ItemStack(pistol) { Condition = 25 };
+            check(ItemCondition.Value(old) == pistol.Value && ItemCondition.Name(old) == null, "las armas no se desgastan");
         }
 
         private static void View(Action<bool, string> check)

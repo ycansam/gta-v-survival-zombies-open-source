@@ -6,13 +6,14 @@ using GTA.Math;
 using GTA.Native;
 using GTA.UI;
 using UltimoRefugio.Config;
+using UltimoRefugio.Events.Bandits.Census;
 using UltimoRefugio.Spawning;
 using UltimoRefugio.Survivors;
 
 namespace UltimoRefugio.Events.Bandits
 {
     /// <summary>
-    /// Crea grupos de bandidos de 2 a 8 según su rareza: tamaño, armas, resistencia y vehículos.
+    /// Da cuerpo a un grupo del censo: armas y resistencia según su rareza, y sus vehículos.
     /// Con vehículo, todos van sentados dentro (nunca un coche vacío ni bandidos sueltos al lado).
     /// </summary>
     internal sealed class BanditSpawner
@@ -21,50 +22,31 @@ namespace UltimoRefugio.Events.Bandits
 
         public BanditSpawner(Factions factions) => _factions = factions;
 
-        public static int RollRarity()
-        {
-            int total = BanditSettings.RarityWeight.Sum(), roll = Spawn.Next(0, total);
-            for (int i = 0; i < BanditSettings.RarityWeight.Length; i++)
-            {
-                roll -= BanditSettings.RarityWeight[i];
-                if (roll < 0) return i;
-            }
-            return 0;
-        }
-
-        /// <summary>Recorta un grupo según BanditSettings.Share; la fracción se sortea para que la media sea exacta.</summary>
-        public static int Thinned(int size)
-        {
-            float exact = size * BanditSettings.Share;
-            int whole = (int)exact;
-            if (Spawn.Next(0, 100) < (exact - whole) * 100f) whole++;
-            return Math.Max(1, whole);
-        }
-
-        /// <param name="room">Bandidos que caben aún bajo el tope de rendimiento.</param>
+        /// <param name="size">Cuántos se crean (puede ser menos de los del grupo si no caben).</param>
         /// <param name="vehicleRoom">Vehículos de bandidos que caben aún.</param>
-        public Encounter Create(Ped player, Vector3 road, float heading, int dangerBonus, int room, int vehicleRoom)
+        public Encounter Create(Ped player, Vector3 road, float heading, BanditGroupEntry entry, int size, int vehicleRoom)
         {
-            int rarity = RollRarity();
-            int size = Math.Min(BanditSettings.GroupMax, Spawn.Next(BanditSettings.SizeMin[rarity], BanditSettings.SizeMax[rarity] + 1) + dangerBonus);
-            if (Math.Min(size, room) < 2) return null;
-            size = Math.Min(Thinned(size), room);
-            int carCount = 0;
-            if (vehicleRoom > 0 && Spawn.Next(0, 100) < BanditSettings.VehicleChance[rarity])
-                carCount = Math.Min(Math.Min(BanditSettings.VehicleMax[rarity], vehicleRoom), Math.Max(1, (size + 3) / 4));
-            return carCount == 0 ? OnFoot(player, road, rarity, size) : Motorised(player, road, heading, rarity, size, carCount);
+            int cars = Math.Max(0, Math.Min(entry.Cars, vehicleRoom));
+            return cars == 0 ? OnFoot(road, entry, size) : Motorised(player, road, heading, entry, size, cars);
         }
 
-        private Encounter OnFoot(Ped player, Vector3 road, int rarity, int size)
+        private Encounter OnFoot(Vector3 road, BanditGroupEntry entry, int size)
         {
             var crew = new List<Ped>();
-            var leader = Place(road, rarity, true);
+            var leader = Place(road, entry.Rarity, entry.Leader);
             if (leader == null) return null;
             crew.Add(leader);
-            var group = Build(crew, null, rarity, false);
+            var group = Build(crew, null, entry);
+            // Emboscada: quietos y esperando; la patrulla la mueve su cerebro.
+            if (!entry.Patrol) leader.Task.GuardCurrentPosition();
             for (int i = 1; i < size; i++)
-                group.Enqueue(() => Place(road, rarity, false));
-            if (BanditSettings.Warnings) UltimoRefugio.Ui.Notices.Warn($"Cuidado: banda armada ({BanditSettings.RarityNames[rarity]}) cerca.");
+                group.Enqueue(() =>
+                {
+                    var ped = Place(road, entry.Rarity, false);
+                    if (!entry.Patrol) ped?.Task.GuardCurrentPosition();
+                    return ped;
+                });
+            if (BanditSettings.Warnings) UltimoRefugio.Ui.Notices.Warn($"Cuidado: banda armada ({BanditSettings.RarityNames[entry.Rarity]}) cerca.");
             return group;
         }
 
@@ -74,8 +56,9 @@ namespace UltimoRefugio.Events.Bandits
             return point == Vector3.Zero ? null : Bandit(point, rarity, leader);
         }
 
-        private Encounter Motorised(Ped player, Vector3 road, float heading, int rarity, int size, int carCount)
+        private Encounter Motorised(Ped player, Vector3 road, float heading, BanditGroupEntry entry, int size, int carCount)
         {
+            int rarity = entry.Rarity;
             var crew = new List<Ped>();
             var cars = new List<Vehicle>();
             var free = new List<KeyValuePair<Vehicle, VehicleSeat>>();
@@ -84,7 +67,7 @@ namespace UltimoRefugio.Events.Bandits
             {
                 var car = Car(Pick(BanditSettings.Vehicles[rarity]), road + back * (BanditSettings.ConvoyGap * c), heading);
                 if (car == null) continue;
-                var driver = Bandit(road, rarity, crew.Count == 0);
+                var driver = Bandit(road, rarity, crew.Count == 0 && entry.Leader);
                 if (driver == null) { car.Delete(); continue; }
                 driver.SetIntoVehicle(car, VehicleSeat.Driver);
                 Pools.AddVehicle();
@@ -93,7 +76,7 @@ namespace UltimoRefugio.Events.Bandits
                 for (int seat = 0; seat < car.PassengerCapacity; seat++) free.Add(new KeyValuePair<Vehicle, VehicleSeat>(car, (VehicleSeat)seat));
             }
             if (cars.Count == 0) return null;
-            var group = Build(crew, cars, rarity, Spawn.Next(0, 100) >= BanditSettings.ChaseChance[rarity]);
+            var group = Build(crew, cars, entry);
             // Solo se piden tantos bandidos como asientos hay: todos entran en un vehículo.
             int wanted = Math.Min(size, crew.Count + free.Count) - crew.Count;
             for (int i = 0; i < wanted; i++)
@@ -114,12 +97,12 @@ namespace UltimoRefugio.Events.Bandits
             return group;
         }
 
-        private Encounter Build(List<Ped> crew, List<Vehicle> cars, int rarity, bool patrol)
+        private static Encounter Build(List<Ped> crew, List<Vehicle> cars, BanditGroupEntry entry)
         {
-            var group = new Encounter(true, crew, cars?[0], BlipColor.Red, "Bandidos (" + BanditSettings.RarityNames[rarity] + ")")
+            var group = new Encounter(true, crew, cars?[0], BlipColor.Red, "Bandidos (" + BanditSettings.RarityNames[entry.Rarity] + ")")
             {
-                Rarity = rarity,
-                Patrol = patrol || (cars == null),
+                Rarity = entry.Rarity,
+                Patrol = entry.Patrol,
             };
             if (cars != null) foreach (var car in cars.Skip(1)) group.Vehicles.Add(car);
             return group;

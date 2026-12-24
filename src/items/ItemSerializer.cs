@@ -21,7 +21,8 @@ namespace UltimoRefugio.Items
             if (p.Length < 3 || !int.TryParse(p[1], out int count) || !int.TryParse(p[2], out int charge)) return null;
             var def = ItemCatalog.Get(p[0]);
             if (def == null || count <= 0) return null;
-            int condition = p.Length > 4 && int.TryParse(p[4], out int read)
+            // El estado solo cuenta en lo que lo lleva: un arma guardada desgastada vuelve como nueva.
+            int condition = ItemCondition.Tracks(def) && p.Length > 4 && int.TryParse(p[4], out int read)
                 ? System.Math.Max(1, System.Math.Min(read, ItemCondition.Best)) : ItemCondition.Best;
             return new ItemStack(def, System.Math.Min(count, def.MaxStack))
                 { Charge = charge, Attachments = p.Length > 3 ? p[3] : "", Condition = condition };

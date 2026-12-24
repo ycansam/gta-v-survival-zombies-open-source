@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using System.Globalization;
-using System.IO;
 using System.Linq;
 using GTA.Math;
 using UltimoRefugio.Resources;
@@ -9,18 +8,18 @@ using UltimoRefugio.Survivors;
 
 namespace UltimoRefugio.Saves
 {
-    /// <summary>Partida del mod como líneas clave=valor junto al DLL.</summary>
+    /// <summary>La partida del mod: secciones clave/valor que cada sistema escribe y lee; el disco lo lleva <see cref="SaveStore"/>.</summary>
     internal sealed class SaveFile
     {
         private static readonly CultureInfo Invariant = CultureInfo.InvariantCulture;
-        private readonly string _path;
+        private readonly SaveStore _store;
 
-        public SaveFile(string path) => _path = path;
+        public SaveFile(string path) => _store = new SaveStore(path, Diagnostics.StuckLog.Trace);
 
-        public Dictionary<string, string> Read() => !File.Exists(_path)
-            ? new Dictionary<string, string>()
-            : File.ReadAllLines(_path).Select(l => l.Split(new[] { '=' }, 2)).Where(p => p.Length == 2)
-                .GroupBy(p => p[0]).ToDictionary(g => g.Key, g => g.Last()[1]);
+        public Dictionary<string, string> Read() => _store.Read();
+
+        /// <summary>Una partida del formato antiguo pasa al nuevo al abrirla.</summary>
+        public void Migrate() => _store.Migrate();
 
         public void Write(Inventory inventory, Needs needs, Community community, Vector3? refuge, int level,
             IEnumerable<int> nests, IEnumerable<string> player)
@@ -37,10 +36,7 @@ namespace UltimoRefugio.Saves
             if (refuge is Vector3 r)
                 lines.Add(string.Format(Invariant, "refuge={0};{1};{2}", r.X, r.Y, r.Z));
             lines.AddRange(player);
-            // Se escribe aparte y se sustituye: un corte no deja la partida a medias.
-            File.WriteAllLines(_path + ".tmp", lines);
-            if (File.Exists(_path)) File.Replace(_path + ".tmp", _path, _path + ".bak");
-            else File.Move(_path + ".tmp", _path);
+            _store.Write(SaveCodec.FromLines(lines));
         }
 
         public static int Number(Dictionary<string, string> data, string key, int fallback) =>

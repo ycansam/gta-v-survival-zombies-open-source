@@ -31,8 +31,9 @@ namespace UltimoRefugio.Infected
         private int _pulseUntil;
 
         public Gunfights Shots { get; } = new Gunfights();
-        /// <summary>Último ruido suelto del jugador (tiro, explosión, claxon, nido ardiendo).</summary>
-        public int OwnPulseAt { get; private set; }
+        public BlastWatch Blasts { get; } = new BlastWatch();
+        /// <summary>Último ruido fuerte del jugador (tiro, claxon, nido ardiendo).</summary>
+        public int StrongPulseAt { get; private set; }
 
         /// <summary>Lo que hace sonar el jugador; llamada de cada fotograma.</summary>
         public void Listen(Ped player)
@@ -52,10 +53,7 @@ namespace UltimoRefugio.Infected
             _steady.Until = steady >= 2f ? Game.GameTime + 200 : 0;
             _steady.Own = true;
             _walk = steady;
-            var p = player.Position;
-            // No hay coordenadas de la explosión: solo cuenta si es cerca y se sitúa en el jugador.
-            if (Function.Call<bool>(Hash.IS_EXPLOSION_IN_SPHERE, -1, p.X, p.Y, p.Z, NoiseSettings.ExplosionWatch))
-                Emit(p, NoiseSettings.Explosion, true, true);
+            Blasts.Update(player);
             if (player.CurrentVehicle is Vehicle car && Function.Call<bool>(Hash.IS_HORN_ACTIVE, car))
                 Emit(car.Position, NoiseSettings.Horn, false, true);
         }
@@ -79,7 +77,7 @@ namespace UltimoRefugio.Infected
             if (own) radius *= StormCover.Hearing;
             if (own && !pack)
             {
-                OwnPulseAt = Game.GameTime;
+                if (radius >= NoiseSettings.Strong) StrongPulseAt = Game.GameTime;
                 // El círculo del minimapa mantiene un momento el ruido más fuerte.
                 if (Game.GameTime >= _pulseUntil || radius >= _pulse)
                 {

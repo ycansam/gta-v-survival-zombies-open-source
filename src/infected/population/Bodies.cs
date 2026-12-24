@@ -17,6 +17,8 @@ namespace UltimoRefugio.Infected
         public bool TryFind(Sleeper sleeper, Ped player, Vector3? refuge, bool loading, float closest)
         {
             var at = sleeper.At;
+            // Guardado con cuerpo: durante la carga vuelve donde estaba, se vea o no.
+            if (loading && sleeper.Body != null) return Spawn.Ground(at, out _);
             if (sleeper.Placed)
             {
                 if (!Spawn.Ground(at, out var ground) || System.Math.Abs(ground.Z - at.Z) > 4f) return false;
@@ -44,6 +46,17 @@ namespace UltimoRefugio.Infected
 
         public Ped Make(Sleeper sleeper)
         {
+            if (sleeper.Body is SleeperBody body)
+            {
+                var saved = new Model(body.Model);
+                if (saved.IsValid)
+                {
+                    // La posición guardada es la del centro del cuerpo; al crear se pide la de los pies.
+                    if (saved.IsLoaded) return World.CreatePed(saved, sleeper.At - new Vector3(0f, 0f, 1f));
+                    saved.Request();
+                    return null;
+                }
+            }
             if (Spawn.Next(0, 100) < InfectedSettings.ZombieModelPercent)
             {
                 var model = new Model(InfectedSettings.ZombieModel);

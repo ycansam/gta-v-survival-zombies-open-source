@@ -36,7 +36,7 @@ namespace UltimoRefugio.Config
         /// <summary>Celdas nuevas que se rellenan por pasada (tope de rendimiento).</summary>
         public const int AreaCellsPerPass = 6;
         /// <summary>Tope de objetos sueltos en el mundo; al pasarlo se olvida el más antiguo.</summary>
-        public const int MaxWorldItems = 400;
+        public const int MaxWorldItems = 2500;
 
         public static readonly List<LootZone> Zones = new List<LootZone>
         {

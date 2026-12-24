@@ -5,6 +5,7 @@ using GTA;
 using GTA.Math;
 using GTA.Native;
 using UltimoRefugio.Items;
+using UltimoRefugio.Saves;
 using UltimoRefugio.Spawning;
 
 namespace UltimoRefugio.Weapons
@@ -16,14 +17,16 @@ namespace UltimoRefugio.Weapons
     internal sealed class WorldWeapons
     {
         private const float ShowRadius = 90f, Reach = 1.8f;
-        private const int MaxDrops = 80;
+        private const int MaxDrops = 200;
 
         private sealed class Lying
         {
+            public string Id = PersistentId.New('w');
             public WeaponData Data;
             public Vector3 Position;
             public Prop Prop;
             public bool Settled;
+            public GroundLife Life = new GroundLife();
         }
 
         private readonly List<Lying> _drops = new List<Lying>();
@@ -31,22 +34,20 @@ namespace UltimoRefugio.Weapons
 
         public int Count => _drops.Count;
 
-        public string SaveLine => "drops=" + string.Join(",", _drops.Select(d =>
-            d.Data.Serialize() + ":" + string.Format(CultureInfo.InvariantCulture, "{0};{1};{2}", d.Position.X, d.Position.Y, d.Position.Z)));
+        public string SaveLine => "drops=" + string.Join(",", _drops.Select(d => PersistentId.Tag(
+            d.Data.Serialize() + ":" + GroundSpot.Write(d.Position.X, d.Position.Y, d.Position.Z, d.Life.Left), d.Id)));
 
         public void Restore(IEnumerable<string> entries)
         {
-            foreach (var entry in entries)
+            foreach (var saved in entries)
             {
+                string entry = saved;
+                string id = PersistentId.Untag(ref entry, 'w');
                 int cut = entry.LastIndexOf(':');
                 if (cut < 0) continue;
                 var data = WeaponData.Parse(entry.Substring(0, cut));
-                var at = entry.Substring(cut + 1).Split(';');
-                if (data == null || at.Length != 3
-                    || !float.TryParse(at[0], NumberStyles.Float, CultureInfo.InvariantCulture, out float x)
-                    || !float.TryParse(at[1], NumberStyles.Float, CultureInfo.InvariantCulture, out float y)
-                    || !float.TryParse(at[2], NumberStyles.Float, CultureInfo.InvariantCulture, out float z)) continue;
-                _drops.Add(new Lying { Data = data, Position = new Vector3(x, y, z) });
+                if (data == null || _drops.Any(d => d.Id == id) || !GroundSpot.Read(entry.Substring(cut + 1), out float x, out float y, out float z, out double left)) continue;
+                _drops.Add(new Lying { Id = id, Data = data, Position = new Vector3(x, y, z), Life = new GroundLife(left) });
             }
         }
 
@@ -56,23 +57,34 @@ namespace UltimoRefugio.Weapons
             var spot = player.Position + player.ForwardVector * 0.9f + player.RightVector * (_drops.Count % 3 - 1) * 0.35f;
             Spawn.Ground(spot, out var ground);
             if (ground == Vector3.Zero) ground = player.Position - new Vector3(0f, 0f, 0.9f);
-            if (_drops.Count >= MaxDrops) Forget(_drops[0]);
+            MakeRoom();
             _drops.Add(new Lying { Data = data, Position = ground + new Vector3(0f, 0f, 0.05f) });
         }
 
-        /// <summary>Deja un arma en un punto del mundo (cadáveres, cajas).</summary>
+        /// <summary>Deja un arma del mundo en un punto: no caduca.</summary>
         public void DropAt(WeaponData data, Vector3 at)
         {
-            if (_drops.Count >= MaxDrops) Forget(_drops[0]);
-            _drops.Add(new Lying { Data = data, Position = at });
+            MakeRoom();
+            _drops.Add(new Lying { Data = data, Position = at, Life = GroundLife.Forever() });
         }
 
-        public void Update(Ped player)
+        private void MakeRoom()
+        {
+            if (_drops.Count >= MaxDrops && GroundCap.Victim(_drops, d => true, d => d.Life.Temporary) is Lying old) Forget(old);
+        }
+
+        /// <param name="played">Segundos de juego real desde la llamada anterior.</param>
+        public void Update(Ped player, double played)
         {
             _near = null;
             float best = Reach;
-            foreach (var drop in _drops)
+            foreach (var drop in _drops.ToList())
             {
+                if (drop.Life.Elapse(played, drop.Prop != null && drop.Prop.Exists() && drop.Prop.IsOnScreen))
+                {
+                    Forget(drop);
+                    continue;
+                }
                 float distance = drop.Position.DistanceTo(player.Position);
                 if (distance < ShowRadius && (drop.Prop == null || !drop.Prop.Exists())) Create(drop);
                 else if (distance >= ShowRadius + 20f && drop.Prop != null) Hide(drop);
@@ -88,7 +100,6 @@ namespace UltimoRefugio.Weapons
                 if (_near == null) return null;
                 var rarity = RarityInfo.Name(WeaponNames.RarityOf(_near.Data.Id));
                 string accessories = _near.Data.Components.Count > 0 ? $", {_near.Data.Components.Count} accesorios" : "";
-                if (_near.Data.Condition < 75) accessories += _near.Data.Condition >= 45 ? ", desgastada" : ", oxidada";
                 return $"Pulsa ~INPUT_CONTEXT~ para coger {WeaponNames.Name(_near.Data.Id)} [{rarity}] ({_near.Data.Ammo} balas{accessories})";
             }
         }

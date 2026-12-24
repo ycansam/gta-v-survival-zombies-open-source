@@ -5,6 +5,7 @@ using GTA;
 using GTA.Math;
 using GTA.Native;
 using UltimoRefugio.Resources;
+using UltimoRefugio.Saves;
 
 namespace UltimoRefugio.Items
 {
@@ -20,12 +21,14 @@ namespace UltimoRefugio.Items
         private sealed class Lying
         {
             public ItemStack Stack;
+            public string Id = PersistentId.New('i');
             public Vector3 Position;
             public Prop Prop;
             public bool Settled;
             /// <summary>Etiqueta de un objeto de botín de interior: no se guarda, no cuenta para el tope y queda fijo.</summary>
             public string Tag;
             public bool Fixed;
+            public GroundLife Life = new GroundLife();
         }
 
         private readonly List<Lying> _items = new List<Lying>();
@@ -42,22 +45,32 @@ namespace UltimoRefugio.Items
             .Select(g => $"{RarityInfo.Name(g.Key)}:{g.Count()}"));
 
         public string SaveLine => "items=" + string.Join(",", _items.Where(i => i.Tag == null)
-            .Select(i => GroundRules.Write(i.Stack, i.Position.X, i.Position.Y, i.Position.Z)));
+            .Select(i => PersistentId.Tag(GroundRules.Write(i.Stack, i.Position.X, i.Position.Y, i.Position.Z, i.Life.Left), i.Id)));
 
         public void Restore(IEnumerable<string> entries)
         {
-            foreach (var entry in entries)
-                if (GroundRules.Read(entry, out var stack, out float x, out float y, out float z))
-                    _items.Add(new Lying { Stack = stack, Position = new Vector3(x, y, z) });
+            var known = new HashSet<string>(_items.Select(i => i.Id));
+            foreach (var saved in entries)
+            {
+                string entry = saved;
+                string id = PersistentId.Untag(ref entry, 'i');
+                if (GroundRules.Read(entry, out var stack, out float x, out float y, out float z, out double left) && known.Add(id))
+                    _items.Add(new Lying { Id = id, Stack = stack, Position = new Vector3(x, y, z), Life = new GroundLife(left) });
+            }
         }
 
-        /// <summary>Deja el objeto en el suelo; si hay demasiados, se olvida el más antiguo.</summary>
-        public void Drop(ItemStack stack, Vector3 position)
+        /// <summary>Deja el objeto en el suelo.</summary>
+        /// <param name="temporary">Lo suelta el jugador o un suceso: caduca. El botín del mundo se queda.</param>
+        public void Drop(ItemStack stack, Vector3 position, bool temporary = false)
         {
             if (stack == null || stack.Count <= 0) return;
-            var oldest = _items.FirstOrDefault(i => i.Tag == null);
-            if (oldest != null && _items.Count(i => i.Tag == null) >= MaxItems) Forget(oldest);
-            _items.Add(new Lying { Stack = stack, Position = position });
+            if (_items.Count(i => i.Tag == null) >= MaxItems && GroundCap.Victim(_items,
+                    i => i.Tag == null && ExpiryRules.Expires(i.Stack.Def), i => i.Life.Temporary) is Lying victim)
+            {
+                UltimoRefugio.Diagnostics.StuckLog.Trace($"suelo: tope de {MaxItems}, se olvida {victim.Stack.Def.Id}");
+                Forget(victim);
+            }
+            _items.Add(new Lying { Stack = stack, Position = position, Life = temporary ? new GroundLife() : GroundLife.Forever() });
         }
 
         /// <summary>Objeto de botín etiquetado (interiores): no se guarda ni cuenta para el tope; fijo, queda donde se pone.</summary>
@@ -73,12 +86,20 @@ namespace UltimoRefugio.Items
             foreach (var item in _items.Where(i => i.Tag != null && i.Tag.StartsWith(prefix)).ToList()) Forget(item);
         }
 
-        public void Update(Ped player)
+        /// <param name="played">Segundos de juego real desde la llamada anterior.</param>
+        public void Update(Ped player, double played)
         {
             _near = null;
             float best = Reach;
             foreach (var item in _items.ToList())
             {
+                // El botín de interior (etiquetado) lo pone y lo quita el propio interior.
+                if (item.Tag == null && ExpiryRules.Expires(item.Stack.Def)
+                    && item.Life.Elapse(played, item.Prop != null && item.Prop.Exists() && item.Prop.IsOnScreen))
+                {
+                    Forget(item);
+                    continue;
+                }
                 float distance = item.Position.DistanceTo(player.Position);
                 if (distance < ShowRadius && (item.Prop == null || !item.Prop.Exists())) Create(item);
                 else if (distance >= ShowRadius + 15f && item.Prop != null) Hide(item);

@@ -10,7 +10,12 @@ namespace UltimoRefugio.Vehicles
         public static string Of(Vehicle vehicle, ParkedCars parked)
         {
             string id = parked.IdOf(vehicle);
-            if (id != null) return id;
+            return id ?? Loose(vehicle);
+        }
+
+        /// <summary>La clave de un coche que nadie recuerda aún.</summary>
+        public static string Loose(Vehicle vehicle)
+        {
             var at = vehicle.Position;
             return $"m{vehicle.Model.Hash}_{(int)Math.Round(at.X / 4f)}_{(int)Math.Round(at.Y / 4f)}";
         }

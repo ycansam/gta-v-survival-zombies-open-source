@@ -17,6 +17,8 @@ namespace UltimoRefugio.Items
             return list;
         }
 
+        public IReadOnlyList<T> Peek(int handle) => _loot.TryGetValue(handle, out var list) ? list : new List<T>();
+
         public void Store(int handle, IEnumerable<T> rest)
         {
             var list = rest.ToList();

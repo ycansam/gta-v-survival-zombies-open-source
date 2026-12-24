@@ -36,6 +36,8 @@ namespace UltimoRefugio.Campaign.Stage
 
         public bool Has(string id) => _cast.Has(id);
 
+        public bool Owns(GTA.Vehicle vehicle) => _cast.Owns(vehicle);
+
         public bool MusicBusy => _sound.Playing;
 
         public bool Dark => _screen.Dark;
@@ -152,6 +154,10 @@ namespace UltimoRefugio.Campaign.Stage
 
         public void Drive(string vehicle, Spot to, float speed) => _cast.Drive(vehicle, to, speed);
 
+        public void Bring(string vehicle, Spot at) => _cast.Bring(vehicle, at);
+
+        public void ForgetVehicles() => _cast.ForgetVehicles();
+
         public void Remove(string id) => _cast.Remove(id);
 
         public void Zombies(string group, Spot at, int count, float radius) => _hostiles.Add(group, false, at, count, radius);
@@ -179,7 +185,9 @@ namespace UltimoRefugio.Campaign.Stage
             _hostiles.Clear();
             foreach (var group in mark.Hostiles)
                 _hostiles.Add(group.Id, group.Guards, group.At, group.Count, group.Radius);
-            foreach (var vehicle in mark.Vehicles) _cast.Park(vehicle.Id, vehicle.At);
+            foreach (var vehicle in mark.Vehicles)
+                if (vehicle.Id == mark.Riding) _cast.Bring(vehicle.Id, vehicle.At);
+                else _cast.Park(vehicle.Id, vehicle.At);
             _cast.Mount(mark.Riding);
         }
 

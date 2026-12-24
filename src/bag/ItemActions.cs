@@ -70,10 +70,12 @@ namespace UltimoRefugio.Bag
                     Function.Call(Hash.REMOVE_WEAPON_FROM_PED, player, gun);
                     break;
                 case BagKind.Stack:
-                    var thrown = _inventory.Slots.Take(item.Key, 1);
-                    _items.Drop(thrown, player.Position + player.ForwardVector * 0.9f - new GTA.Math.Vector3(0f, 0f, 0.9f));
+                    PutDown(_inventory.Slots.Take(item.Key, 1), player);
                     break;
-                case BagKind.Clothing: _closet.Discard(item.Key); break;
+                // La ropa queda en una bolsa en el suelo y se puede volver a coger.
+                case BagKind.Clothing:
+                    PutDown(UltimoRefugio.Bag.Clothing.FoundClothing.AsStack(_closet.Discard(item.Key)), player);
+                    break;
             }
         }
 
@@ -81,9 +83,12 @@ namespace UltimoRefugio.Bag
         public void DropAll(BagItem item, Ped player)
         {
             if (item.Kind != BagKind.Stack) { Drop(item, player); return; }
-            var thrown = _inventory.Slots.Take(item.Key, item.Count);
-            _items.Drop(thrown, player.Position + player.ForwardVector * 0.9f - new GTA.Math.Vector3(0f, 0f, 0.9f));
+            PutDown(_inventory.Slots.Take(item.Key, item.Count), player);
         }
+
+        // Delante de los pies; lo que suelta el jugador caduca.
+        private void PutDown(UltimoRefugio.Items.ItemStack thrown, Ped player) =>
+            _items.Drop(thrown, player.Position + player.ForwardVector * 0.9f - new GTA.Math.Vector3(0f, 0f, 0.9f), true);
 
         /// <summary>Se desarma sin tirar el arma.</summary>
         public void Holster(Ped player) =>
@@ -116,22 +121,6 @@ namespace UltimoRefugio.Bag
             return true;
         }
 
-        // Limpia o repara el arma de fuego que se empuña.
-        private static bool Service(Ped player, bool parts)
-        {
-            uint weapon = Function.Call<uint>(Hash.GET_SELECTED_PED_WEAPON, player);
-            var slot = UltimoRefugio.Weapons.WeaponNames.SlotOf(weapon);
-            if (slot == UltimoRefugio.Weapons.WeaponSlot.None || slot == UltimoRefugio.Weapons.WeaponSlot.Melee)
-            {
-                UltimoRefugio.Ui.Notices.Fail("Empuña un arma de fuego.");
-                return false;
-            }
-            if (UltimoRefugio.Weapons.WeaponWear.Get(weapon) >= 100) { UltimoRefugio.Ui.Notices.Info("Esa arma está perfecta."); return false; }
-            UltimoRefugio.Weapons.WeaponWear.Add(weapon, parts ? 100f : UltimoRefugio.Weapons.JamRule.KitRestore);
-            UltimoRefugio.Ui.Notices.Good(parts ? "Arma reparada." : "Arma limpia.");
-            return true;
-        }
-
         private void UseStack(int slot, Ped player)
         {
             var stack = _inventory.Slots[slot];
@@ -139,10 +128,6 @@ namespace UltimoRefugio.Bag
             bool used;
             switch (stack.Def.Category)
             {
-                case ItemCategory.Tool when stack.Def.Id == "gun_kit" || stack.Def.Id == "gun_parts":
-                    if (!Service(player, stack.Def.Id == "gun_parts")) return;
-                    used = true;
-                    break;
                 case ItemCategory.Special when UltimoRefugio.Stories.StoryTexts.Of(stack.Def.Id) != null:
                     UltimoRefugio.Ui.Notices.Info(UltimoRefugio.Stories.StoryTexts.Of(stack.Def.Id));
                     return;
@@ -170,8 +155,8 @@ namespace UltimoRefugio.Bag
                     _needs.Drink(stack, player);
                     used = true;
                     break;
-                case ItemCategory.Medicine when stack.Def.Id == "antiseptic" && UltimoRefugio.Bag.Clothing.GarmentWear.AnyBloody:
-                    UltimoRefugio.Bag.Clothing.GarmentWear.Wash();
+                case ItemCategory.Medicine when stack.Def.Id == "antiseptic" && UltimoRefugio.Bag.Clothing.GarmentStains.AnyBloody:
+                    UltimoRefugio.Bag.Clothing.GarmentStains.Wash();
                     player.ClearBloodDamage();
                     UltimoRefugio.Ui.Notices.Good("Limpias la sangre de la ropa.");
                     used = true;
@@ -193,7 +178,7 @@ namespace UltimoRefugio.Bag
                     _weapons.Equip(player, UltimoRefugio.Weapons.WeaponData.FromStack(_inventory.Slots.Take(slot, 1)));
                     return;
                 case ItemCategory.Backpack:
-                    if (!_gear.Equip(slot, player)) UltimoRefugio.Ui.Notices.Fail("Vacía antes la mochila puesta: no cabría lo que llevas.");
+                    if (!_gear.Equip(slot, player)) UltimoRefugio.Ui.Notices.Fail("No cabe todo lo que llevas en esa mochila: tira algo antes.");
                     return;
                 default:
                     UltimoRefugio.Ui.Notices.Fail("Ahora no hace falta.");

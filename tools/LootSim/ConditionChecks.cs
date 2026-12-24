@@ -5,7 +5,6 @@ using UltimoRefugio.Bag.Clothing;
 using UltimoRefugio.Config;
 using UltimoRefugio.Items;
 using UltimoRefugio.Resources;
-using UltimoRefugio.Weapons;
 
 namespace LootSim
 {
@@ -46,21 +45,20 @@ namespace LootSim
             }
             Check(Consumption.Of(100) == (1f, 0) && Consumption.Of(50) == (0.6f, 0) && Consumption.Of(25) == (0.35f, 12), "consumo");
 
+            // Armas y ropa no se desgastan: lo guardado con estado bajo carga como nuevo.
             var gun = ItemCatalog.Get("wpn_pistol");
-            Check(ItemSerializer.Read(ItemSerializer.Write(new ItemStack(gun) { Charge = 9, Condition = 25 })).Condition == 25, "arma ida y vuelta");
-            Check(JamRule.Chance(100) == 0 && JamRule.Chance(50) > 0 && JamRule.Chance(25) > JamRule.Chance(50), "atasco por estado");
-            WeaponWear.Set(1u, 50f);
-            WeaponWear.Add(1u, JamRule.KitRestore);
-            Check(WeaponWear.Get(1u) == 95 && WeaponWear.Get(2u) == 100, "limpieza de arma");
-            WeaponWear.Clear();
+            var worn = ItemSerializer.Read("wpn_pistol:1:9::25");
+            Check(worn.Condition == 100 && worn.Charge == 9, "arma guardada desgastada carga como nueva");
+            Check(ItemCondition.Name(worn) == null && ItemCondition.Value(worn) == gun.Value, "arma sin estado y a su valor");
+            var roller = new LootRoller(() => 0.99);
+            Check(roller.RollGroup(LootPlace.Police, LootGroup.CommonGun, 0f).Condition == 100, "arma encontrada nueva");
+            var garment = ItemSerializer.Read("garment:1:0:x:25");
+            Check(garment.Condition == 100 && ItemCondition.Name(garment) == null, "prenda guardada gastada carga como nueva");
 
-            GarmentWear.Found("a", 50);
-            GarmentWear.Found("a", 100);
-            Check(GarmentWear.Get("a") == 50 && GarmentWear.Protect(20, "a") == 14 && GarmentWear.Protect(20, "b") == 20, "ropa gastada");
-            string line = GarmentWear.SaveLine.Split('=')[1];
-            GarmentWear.Load(line.Split(','));
-            Check(GarmentWear.Get("a") == 50, "ropa tras cargar");
-            GarmentWear.Clear();
+            GarmentStains.Stain("a");
+            GarmentStains.Load(GarmentStains.SaveLine.Split('=')[1].Split(','));
+            Check(GarmentStains.Bloody("a"), "sangre tras cargar");
+            GarmentStains.Clear();
 
             foreach (SearchKind kind in Enum.GetValues(typeof(SearchKind)))
             {

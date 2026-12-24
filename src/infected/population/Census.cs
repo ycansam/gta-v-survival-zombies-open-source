@@ -11,6 +11,7 @@ namespace UltimoRefugio.Infected
     /// <summary>Un infectado sin cuerpo: solo dónde está y cómo es.</summary>
     internal sealed class Sleeper
     {
+        public string Id = UltimoRefugio.Saves.PersistentId.New('z');
         public Vector3 At;
         /// <summary>Falso hasta que se busca su suelo de verdad, al acercarse alguien.</summary>
         public bool Placed, Dormant;
@@ -19,6 +20,8 @@ namespace UltimoRefugio.Infected
         /// <summary>Posición en <see cref="Census.Kinds"/>; -1, por decidir.</summary>
         public int Kind = -1;
         public int NotBefore;
+        /// <summary>Tenía cuerpo al guardar: vuelve en su sitio y como estaba.</summary>
+        public SleeperBody? Body;
     }
 
     /// <summary>Un trozo de mapa: los que esperan en él y cuántos de los suyos andan con cuerpo.</summary>
@@ -135,9 +138,20 @@ namespace UltimoRefugio.Infected
 
         public static Sleeper Snapshot(InfectedPed member) => new Sleeper
         {
-            At = member.Ped.Position, Placed = true, Dormant = member.Dormant,
+            Id = member.Id, At = member.Ped.Position, Placed = true, Dormant = member.Dormant,
             Kind = System.Array.IndexOf(Kinds, member.Kind),
         };
+
+        /// <summary>Apunte de uno con cuerpo para el guardado: además, modelo, rumbo y vida.</summary>
+        public static Sleeper Photo(InfectedPed member)
+        {
+            var sleeper = Snapshot(member);
+            var ped = member.Ped;
+            var body = new SleeperBody { Model = ped.Model.Hash, Heading = ped.Heading, Health = ped.Health, MaxHealth = ped.MaxHealth };
+            member.Describe(ref body);
+            sleeper.Body = body;
+            return sleeper;
+        }
 
         public void Reset()
         {

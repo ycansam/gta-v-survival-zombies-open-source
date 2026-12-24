@@ -20,7 +20,7 @@ namespace UltimoRefugio.Infected
         private const float AheadRadius = 120f, SeedRadius = 300f, RegrowFrom = 80f;
         private const float FastMin = 140f, NotOnPlayer = 12f;
         private const int PerStep = 4, FastPerStep = 8, LoadingPerStep = 15, Tries = 16, LoadingTries = 60, Freed = 2;
-        private const int RetryMs = 3000, PlanMs = 500, BudgetMs = 3, LoadingBudgetMs = 12, RegrowMs = 20000, SaveMs = 120000;
+        private const int RetryMs = 3000, PlanMs = 500, BudgetMs = 3, LoadingBudgetMs = 12, RegrowMs = 20000;
 
         private readonly Census _census;
         private readonly Horde _horde;
@@ -28,7 +28,7 @@ namespace UltimoRefugio.Infected
         private readonly CensusFile _file;
         private readonly Ramp _ramp = new Ramp();
         private bool _topUp;
-        private int _seed, _nextSave, _nextPlan, _at;
+        private int _seed, _nextPlan, _at;
         private readonly List<((int X, int Y) Home, Sleeper Sleeper, float Distance)> _queue =
             new List<((int, int), Sleeper, float)>();
         private readonly System.Diagnostics.Stopwatch _spent = new System.Diagnostics.Stopwatch();
@@ -47,22 +47,15 @@ namespace UltimoRefugio.Infected
         /// <summary>Terminada la carga, el tope va subiendo desde aquí.</summary>
         public void Loaded() => _ramp.Reset();
 
-        public void Load(int seed)
+        public void Load(int seed, string saved)
         {
-            _topUp = true;
             _seed = seed;
-            _file.Load(_census, seed);
-            _nextSave = Game.GameTime + SaveMs;
+            _topUp = !_file.Load(_census, seed, saved);
         }
 
-        public void Save()
-        {
-            if (_seed == 0) return;
-            _file.Save(_census, _seed, _horde.Members.Where(m => !m.IsGone && !m.Kind.IsBreeder && !m.Nested).Select(Census.Snapshot));
-        }
-
-        /// <summary>Borra el censo en disco: la siguiente carga reparte de nuevo con la semilla.</summary>
-        public void Forget() => _file.Delete();
+        /// <summary>El censo del momento, para ir dentro de la partida guardada.</summary>
+        public string SaveLine => "censo=" + (_seed == 0 ? "" : _file.Write(_census, _seed,
+            _horde.Members.Where(m => !m.IsGone && !m.Kind.IsBreeder && !m.Nested && !m.External).Select(Census.Photo)));
 
         public void Update(Ped player, Vector3? refuge, bool loading)
         {
@@ -75,9 +68,6 @@ namespace UltimoRefugio.Infected
                 Plan(player.Position, focus);
             }
             Embody(player, refuge, loading);
-            if (Game.GameTime < _nextSave) return;
-            _nextSave = Game.GameTime + SaveMs;
-            Save();
         }
 
         private static IEnumerable<(int X, int Y)> Around(Vector3 center, float radius)
@@ -100,17 +90,14 @@ namespace UltimoRefugio.Infected
                     block.NextRegrow = Game.GameTime + RegrowMs;
                     Census.Clump(block, id, Census.Capacity(id), player.Z);
                 }
-                // Al entrar, las zonas ya conocidas se rellenan de golpe: no queda hueco.
-                else if (_topUp)
+                else
                 {
-                    int missing = Census.Capacity(id) - block.Waiting.Count - block.Alive;
-                    if (missing > 0) Census.Clump(block, id, missing, player.Z);
-                }
-                else if (Game.GameTime >= block.NextRegrow && block.Waiting.Count + block.Alive < Census.Capacity(id)
-                    && Census.Middle(id, player.Z).DistanceTo2D(player) > RegrowFrom)
-                {
-                    block.NextRegrow = Game.GameTime + RegrowMs;
-                    Census.Clump(block, id, 1, player.Z);
+                    // Al entrar sin foto exacta se rellena de golpe; si no, de uno en uno y sin que se vea.
+                    int add = RegrowRules.ToAdd(_topUp, Census.Capacity(id), block.Waiting.Count, block.Alive,
+                        Game.GameTime >= block.NextRegrow, Census.Middle(id, player.Z).DistanceTo2D(player) > RegrowFrom);
+                    if (add <= 0) continue;
+                    if (!_topUp) block.NextRegrow = Game.GameTime + RegrowMs;
+                    Census.Clump(block, id, add, player.Z);
                 }
             }
             _topUp = false;
@@ -147,7 +134,8 @@ namespace UltimoRefugio.Infected
                 && _horde.Count < target && _spent.ElapsedMilliseconds < (loading ? LoadingBudgetMs : BudgetMs))
             {
                 var (home, sleeper, distance) = _queue[_at++];
-                if (Rings.Full(rings, distance)) continue;
+                // Los guardados vuelven aunque su anillo esté lleno.
+                if (sleeper.Body == null && Rings.Full(rings, distance)) continue;
                 tried++;
                 if (!_bodies.TryFind(sleeper, player, refuge, loading, closest))
                 {
@@ -157,7 +145,9 @@ namespace UltimoRefugio.Infected
                 var ped = _bodies.Make(sleeper);
                 if (ped == null || !_census.TryGet(home, out var block)) continue;
                 block.Waiting.Remove(sleeper);
-                _horde.Add(ped, sleeper.Kind < 0 ? null : Census.Kinds[sleeper.Kind], sleeper.Dormant);
+                var member = _horde.Add(ped, sleeper.Kind < 0 ? null : Census.Kinds[sleeper.Kind], sleeper.Dormant);
+                member.Id = sleeper.Id;
+                if (sleeper.Body is SleeperBody body) member.Restore(body, player);
                 _census.Embodied(ped, home);
                 Pools.AddPed();
                 Rings.Add(rings, distance);

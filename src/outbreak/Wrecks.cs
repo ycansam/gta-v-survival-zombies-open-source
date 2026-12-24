@@ -18,7 +18,7 @@ namespace UltimoRefugio.Scenario
         public static Vehicle Create(Vector3 position, float heading, Random random, bool running)
         {
             var model = new Model(Models[random.Next(Models.Length)]);
-            if (!model.Request(500)) return null;
+            if (Memory.MovedThings.Claimed(position) || !model.Request(500)) return null;
             var vehicle = World.CreateVehicle(model, position, heading);
             model.MarkAsNoLongerNeeded();
             if (vehicle == null || !vehicle.Exists()) return null;

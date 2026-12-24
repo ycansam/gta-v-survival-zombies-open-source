@@ -14,5 +14,7 @@
     <Compile Include="..\..\src\ui\Canvas.cs;..\..\src\bag\BagItem.cs;..\..\src\bag\BagList.cs" LinkBase="ui" />
     <Compile Include="..\..\src\bag\ammo\AmmoTable.cs;..\..\src\bag\ammo\AmmoBook.cs;..\..\src\bag\ammo\AmmoCard.cs;..\..\src\weapons\WeaponSlots.cs" LinkBase="ammo" />
     <Compile Include="..\..\src\items\ItemDef.cs;..\..\src\items\ItemCatalog.cs;..\..\src\items\WeaponCatalog.cs;..\..\src\items\ItemStack.cs;..\..\src\items\SlotInventory.cs;..\..\src\items\Exchange.cs;..\..\src\items\ItemCondition.cs;..\..\src\items\Rarity.cs;..\..\src\items\LootGroup.cs;..\..\src\items\CategoryNames.cs;..\..\src\config\LootTuning.cs;..\..\src\config\BalanceSettings.cs" LinkBase="items" />
+    <Compile Include="..\..\src\config\BanditSettings.Census.cs;..\..\src\config\BanditSites.cs;..\..\src\events\bandits\census\*.cs" LinkBase="bandits" />
+    <Compile Include="..\..\src\config\PursuitSettings.cs;..\..\src\config\NoiseSettings.cs;..\..\src\infected\pursuit\*.cs" LinkBase="pursuit" />
   </ItemGroup>
 </Project>

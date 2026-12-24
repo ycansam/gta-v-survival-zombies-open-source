@@ -237,8 +237,9 @@ namespace UltimoRefugio.Memory
                     piece.Moved = true;
                     ObjectCatalog.Pushed(piece.modelo);
                 }
-                // Lo movido por el jugador se queda donde lo dejó: el sitio original ya no lo vuelve a crear.
-                if (piece.Moved && HandOff != null && HandOff(piece.Live))
+                if (piece.Live is Vehicle wreck && wreck.IsDead) MovedThings.Keep(wreck);
+                // Lo movido o destrozado se queda como está: el sitio original ya no lo vuelve a crear.
+                if (piece.Live is Vehicle known && MovedThings.Is(known) || piece.Moved && HandOff != null && HandOff(piece.Live))
                 {
                     (handed ?? (handed = new List<LayoutPiece>())).Add(piece);
                     continue;
@@ -272,6 +273,23 @@ namespace UltimoRefugio.Memory
             foreach (var piece in _groups.Values.SelectMany(g => g)) Remove(piece);
         }
 
+        /// <summary>Al guardar: el vehículo que ya recuerda ParkedCars deja de ser del almacén, o al cargar saldrían dos.</summary>
+        public void Reconcile()
+        {
+            foreach (var list in _groups.Values)
+                foreach (var piece in list.Where(p => p.Live is Vehicle car && car.Exists() && MovedThings.Is(car)).ToList())
+                    Take(list, piece);
+        }
+
+        /// <summary>Al cargar: lo colocado alrededor, antes de poner al jugador (también lo que quede bajo sus pies).</summary>
+        public void Raise(Vector3 around, float radius)
+        {
+            foreach (var piece in _groups.Values.SelectMany(g => g)
+                         .Where(p => p.Live == null && (p.vehiculo || !Scenario.ScenicCars.IsShell(p.modelo)) && p.At.DistanceTo(around) < radius)
+                         .OrderBy(p => p.At.DistanceTo(around)).ToList())
+                if (Create(piece, true) && piece.vehiculo) Pools.AddVehicle();
+        }
+
         // Un vehículo del decorado que el jugador se lleva deja de pertenecer a su sitio.
         private void Claim(Ped player)
         {
@@ -287,12 +305,13 @@ namespace UltimoRefugio.Memory
             }
         }
 
-        private bool Create(LayoutPiece piece)
+        private bool Create(LayoutPiece piece, bool exact = false)
         {
             var at = piece.At;
-            if (at.DistanceTo(Game.Player.Character.Position) < 8f || Spawn.InFace(at) || Avoid != null && Avoid(at)
+            if (piece.vehiculo && MovedThings.Claimed(at)) return false;
+            if (!exact && (at.DistanceTo(Game.Player.Character.Position) < 8f || Spawn.InFace(at) || Avoid != null && Avoid(at)
                 // Ni encima de un camión que esté pasando.
-                || Function.Call<bool>(Hash.IS_ANY_VEHICLE_NEAR_POINT, at.X, at.Y, at.Z, piece.vehiculo ? 1.5f : 3f)) return false;
+                || Function.Call<bool>(Hash.IS_ANY_VEHICLE_NEAR_POINT, at.X, at.Y, at.Z, piece.vehiculo ? 1.5f : 3f))) return false;
             var model = new Model(piece.modelo);
             if (!model.IsValid || !model.Request(500)) return false;
             UltimoRefugio.Diagnostics.Breadcrumb.Step((piece.vehiculo ? "crear vehiculo " : "crear pieza ") + piece.modelo + " en " + at);

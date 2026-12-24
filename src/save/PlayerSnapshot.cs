@@ -54,14 +54,6 @@ namespace UltimoRefugio.Saves
             Lines = lines;
         }
 
-        /// <summary>Actualiza solo las armas de la última foto (posición y salud se conservan).</summary>
-        public void CaptureWeapons(Ped player)
-        {
-            var lines = Lines.Where(l => !l.StartsWith("weapons=")).ToList();
-            lines.Add("weapons=" + string.Join(",", Weapons(player)));
-            Lines = lines;
-        }
-
         /// <summary>Armas como "hash:munición:accesorios".</summary>
         public static List<string> Weapons(Ped player) => UltimoRefugio.Weapons.WeaponNames.Known
             .Where(w => w != (uint)WeaponHash.Unarmed && Function.Call<bool>(Hash.HAS_PED_GOT_WEAPON, player, w, false))
@@ -75,7 +67,7 @@ namespace UltimoRefugio.Saves
             data["heading"] = at.Heading.ToString(Invariant);
             data["sitio_actual"] = "";
             if (data.TryGetValue("vehicle", out var ride)
-                && mark.Vehicles.Any(v => ride.StartsWith(Game.GenerateHash(v.Model) + ":"))) data.Remove("vehicle");
+                && Campaign.MissionRides.RideIndex(ride, mark.Vehicles, Game.GenerateHash) >= 0) data.Remove("vehicle");
         }
 
         /// <summary>Al cargar en un vehículo de la misión lo pone la campaña, donde se guardó: si no, saldrían dos.</summary>
@@ -86,7 +78,7 @@ namespace UltimoRefugio.Saves
             var position = SaveFile.Point(data, "position");
             // Sin devolver al jugador a su sitio, tampoco se le sube a ningún vehículo.
             if (!restoring || !position.HasValue || !data.TryGetValue("vehicle", out var ride)) return;
-            int index = mark.Vehicles.FindIndex(v => ride.StartsWith(Game.GenerateHash(v.Model) + ":"));
+            int index = Campaign.MissionRides.RideIndex(ride, mark.Vehicles, Game.GenerateHash);
             if (index < 0) return;
             float.TryParse(data.TryGetValue("heading", out var text) ? text : "", NumberStyles.Float, Invariant, out float heading);
             var vehicle = mark.Vehicles[index];
@@ -97,7 +89,17 @@ namespace UltimoRefugio.Saves
             data.Remove("vehicle");
         }
 
-        public void Restore(Ped player, Dictionary<string, string> data)
+        /// <summary>Id del vehículo en el que se iba al guardar; nulo si se iba a pie.</summary>
+        public static string RideOf(Dictionary<string, string> data)
+        {
+            if (!data.TryGetValue("vehicle", out var text)) return null;
+            var parts = text.Split(':');
+            if (parts.Length > 3 && parts[3].Length > 0) return parts[3];
+            return data.TryGetValue("incar", out var incar) && incar.Length > 0 ? incar : null;
+        }
+
+        /// <param name="raise">Levanta lo que había alrededor antes de dejar caer al jugador, que puede estar encima.</param>
+        public void Restore(Ped player, Dictionary<string, string> data, Action<Vector3> raise)
         {
             RideId = null;
             var position = SaveFile.Point(data, "position");
@@ -113,11 +115,18 @@ namespace UltimoRefugio.Saves
                 current.Delete();
             }
             foreach (var other in World.GetNearbyVehicles(at, 7f)) other.Delete();
-            player.Position = new Vector3(at.X, at.Y, at.Z - 1f);
+            var feet = new Vector3(at.X, at.Y, at.Z - 1f);
+            player.Position = feet;
+            player.IsPositionFrozen = true;
+            raise(at);
+            player.Position = feet;
+            player.IsPositionFrozen = false;
             player.Heading = heading;
             player.Health = Math.Max(Wardrobe.Floor + 50, SaveFile.Number(data, "health", player.Health));
             player.Armor = SaveFile.Number(data, "armor", player.Armor);
             Function.Call(Hash.SET_CLOCK_TIME, SaveFile.Number(data, "hour", 12), 0, 0);
+            // Las armas son exactamente las guardadas: lo cogido después vuelve a estar donde estaba.
+            if (data.ContainsKey("weapons")) player.Weapons.RemoveAll();
             GiveWeapons(player, SaveFile.List(data, "weapons"));
             RestoreVehicle(player, data, at, heading);
         }
@@ -132,8 +141,7 @@ namespace UltimoRefugio.Saves
         {
             var parts = data.TryGetValue("vehicle", out var text) ? text.Split(':') : new string[0];
             if (parts.Length < 2 || !int.TryParse(parts[0], out int hash) || !int.TryParse(parts[1], out int fuel)) return;
-            string id = parts.Length > 3 && parts[3].Length > 0 ? parts[3]
-                : data.TryGetValue("incar", out var incar) && incar.Length > 0 ? incar : null;
+            string id = RideOf(data);
             var record = SaveFile.List(data, "cars").Select(Memory.CarRecord.Parse).FirstOrDefault(r => r != null && r.Id == id);
             // Si el mundo lo recuerda lejos de aquí, está allí: crear otro lo duplicaría.
             if (record != null)

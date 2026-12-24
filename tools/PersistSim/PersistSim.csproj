@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Comprueba fuera del juego la persistencia: archivo, copia, migración, ids, muertos, vehículos y caducidad.
+       Con rutas de partidas como argumentos, las convierte sobre una copia temporal. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <PlatformTarget>x64</PlatformTarget>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>PersistSim</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+    <!-- Solo por Vector3: nada de aquí llama al juego. -->
+    <PackageReference Include="ScriptHookVDotNet3" Version="3.6.0" />
+    <Reference Include="System.Web.Extensions" />
+    <Compile Include="..\..\src\save\archive\*.cs;..\..\src\save\ids\*.cs;..\..\src\save\load\*.cs" LinkBase="save" />
+    <Compile Include="..\..\src\save\corpses\CorpseRecord.cs;..\..\src\save\world\ActorRecord.cs" LinkBase="records" />
+    <Compile Include="..\..\src\memory\CarRecord.cs;..\..\src\memory\CarState.cs;..\..\src\memory\PropRecord.cs" LinkBase="memory" />
+    <Compile Include="..\..\src\infected\population\SleeperRecord.cs;..\..\src\infected\population\CensusText.cs;..\..\src\infected\population\RegrowRules.cs" LinkBase="infected" />
+    <Compile Include="..\..\src\items\ItemDef.cs;..\..\src\items\ItemCatalog.cs;..\..\src\items\WeaponCatalog.cs;..\..\src\items\ItemStack.cs;..\..\src\items\ItemSerializer.cs;..\..\src\items\SlotInventory.cs;..\..\src\items\Rarity.cs;..\..\src\items\LootGroup.cs;..\..\src\items\ItemCondition.cs;..\..\src\items\GroundRules.cs;..\..\src\items\expiry\*.cs" LinkBase="items" />
+    <Compile Include="..\..\src\config\BalanceSettings.cs;..\..\src\config\LootTuning.cs" LinkBase="config" />
+    <Compile Include="..\..\src\stories\StoryTexts.cs;..\..\src\stories\StoryLedger.cs" LinkBase="stories" />
+  </ItemGroup>
+</Project>

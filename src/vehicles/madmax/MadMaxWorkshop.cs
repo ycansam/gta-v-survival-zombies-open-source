@@ -104,6 +104,9 @@ namespace UltimoRefugio.Vehicles
             else _stage = 0;
         }
 
+        /// <summary>Coches de muestra: los pone y los quita el taller.</summary>
+        public bool Owns(Vehicle vehicle) => _display.Contains(vehicle);
+
         private void ShowCar(int slot)
         {
             var list = _shop.Available;

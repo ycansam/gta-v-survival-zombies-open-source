@@ -36,6 +36,17 @@ namespace UltimoRefugio.Resources
         public GTA.Math.Vector3 PromptAt => _candidate == null || !_candidate.Exists() ? GTA.Math.Vector3.Zero
             : _candidate.Position + new GTA.Math.Vector3(0f, 0f, 0.5f);
 
+        public (bool Searched, bool Rewarded) State(int handle) => (_searched.Contains(handle), _rewarded.Contains(handle));
+
+        /// <summary>Cadáver recargado: lo ya registrado sigue registrado y no vuelve a premiar.</summary>
+        public void Restore(int handle, bool searched, bool rewarded)
+        {
+            if (searched) _searched.Add(handle);
+            else _searched.Remove(handle);
+            if (rewarded) _rewarded.Add(handle);
+            else _rewarded.Remove(handle);
+        }
+
         public void Update(Ped player)
         {
             _candidate = null;
@@ -44,7 +55,8 @@ namespace UltimoRefugio.Resources
                 .FirstOrDefault(p => p.IsHuman && p.IsDead && !_searched.Contains(p.Handle));
         }
 
-        public bool Search(Ped player, CorpseMenu menu, SearchSession search, System.Action after)
+        /// <param name="clothing">Prenda que aparece a veces en el cuerpo (nula si no); se sortea una vez por cadáver.</param>
+        public bool Search(Ped player, CorpseMenu menu, SearchSession search, System.Func<ItemStack> clothing)
         {
             if (Prompt == null) return false;
             var body = _candidate;
@@ -52,24 +64,23 @@ namespace UltimoRefugio.Resources
             {
                 Title = "Registrando cadáver", At = body.Position, Kind = SearchKind.Corpse,
                 Valid = () => body.Exists(),
-                Done = () => { Open(body, menu); after(); },
+                Done = () => Open(body, menu, clothing),
             });
             return true;
         }
 
-        private void Open(Ped body, CorpseMenu menu)
+        private void Open(Ped body, CorpseMenu menu, System.Func<ItemStack> clothing)
         {
             _searched.Add(body.Handle);
             _candidate = null;
             // Armas que lleva (Arsenal) y objetos guardados al morir (DeathDrops); nada cae al suelo.
-            var carried = Arsenal.Withdraw(body).Select(w =>
+            var carried = Arsenal.Withdraw(body).Select(w => LootEntry.Gun(w, Spawn.Next(8, 31))).ToList();
+            var entries = carried.Concat(_drops.Take(body)).ToList();
+            if (_rewarded.Add(body.Handle))
             {
-                var gun = LootEntry.Gun(w, Spawn.Next(8, 31));
-                gun.Condition = ItemCondition.Roll(Spawn.Next(0, 100) / 100.0, 0.3f);
-                return gun;
-            }).ToList();
-            var entries = carried.Concat(_drops.Take(body.Handle)).ToList();
-            if (_rewarded.Add(body.Handle) && _community.Has(Skill.Saqueador)) _inventory.Materials += 1;
+                if (_community.Has(Skill.Saqueador)) _inventory.Materials += 1;
+                if (clothing() is ItemStack garment) entries.Add(LootEntry.Of(garment));
+            }
             if (entries.Count == 0) { UltimoRefugio.Ui.Notices.Info("No queda nada útil."); return; }
             menu.Open(entries, rest =>
             {

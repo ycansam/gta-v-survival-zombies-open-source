@@ -68,6 +68,7 @@ namespace CampaignSim
             if (gap > 0f) Cast[vehicle] = at.Off((to.X - at.X) / gap * move, (to.Y - at.Y) / gap * move, (to.Z - at.Z) / gap * move);
             if (Vehicle == vehicle) Position = Cast[vehicle];
         }
+        public void Bring(string vehicle, Spot at) { Need(vehicle, "llevar"); if (Cast.ContainsKey(vehicle)) Cast[vehicle] = at; }
         public void Remove(string id) { Cast.Remove(id); Seated.Remove(id); }
         public void Zombies(string group, Spot at, int count, float radius) => Spawn(group, false, at, count, radius);
         public void Guards(string group, Spot at, int count, float radius) => Spawn(group, true, at, count, radius);

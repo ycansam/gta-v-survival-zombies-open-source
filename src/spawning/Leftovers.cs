@@ -32,17 +32,22 @@ namespace UltimoRefugio.Spawning
             entity.MarkAsNoLongerNeeded();
         }
 
-        public static void Keep(Ped ped)
+        /// <summary>Milisegundos en custodia, o nulo si no está.</summary>
+        public static int? AgeOf(int handle) =>
+            _items.FirstOrDefault(i => i.Ped.Handle == handle) is Item item ? Game.GameTime - item.Since : (int?)null;
+
+        public static void Keep(Ped ped, int ageMs = 0)
         {
             if (ped == null || !ped.Exists() || ped.Handle == Game.Player.Character.Handle
                 || _items.Any(i => i.Ped.Handle == ped.Handle)) return;
             ped.IsPersistent = true;
             if (ped.IsDead) Unmark(ped);
-            _items.Add(new Item { Ped = ped, Since = Game.GameTime, Dead = ped.IsDead });
+            _items.Add(new Item { Ped = ped, Since = Game.GameTime - ageMs, Dead = ped.IsDead });
         }
 
         public static void Update(Ped player)
         {
+            UltimoRefugio.Events.Bandits.BanditRemains.Update(player);
             int now = Game.GameTime;
             foreach (var item in _items.ToList())
             {
@@ -83,6 +88,7 @@ namespace UltimoRefugio.Spawning
 
         public static void Clear()
         {
+            UltimoRefugio.Events.Bandits.BanditRemains.Clear();
             foreach (var item in _items.Where(i => i.Ped.Exists())) item.Ped.Delete();
             _items.Clear();
             var player = Game.Player.Character;

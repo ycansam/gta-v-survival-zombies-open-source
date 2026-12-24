@@ -9,9 +9,8 @@ namespace UltimoRefugio.Bag.Clothing
     internal static class ClothingProtection
     {
         /// <summary>Protección de una prenda concreta.</summary>
-        public static int Of(Garment g) => GarmentWear.Protect(!Wardrobe.IsCustom ? g.Bonus
-            : GarmentIdentity.Protection(GarmentIdentity.IsFemale(g.Model), g.Prop, g.Slot, Wardrobe.IsCustom, g.Drawable, g.Texture),
-            GarmentWear.Key(g.Model, g.Prop, g.Slot, g.Drawable, g.Texture));
+        public static int Of(Garment g) => !Wardrobe.IsCustom ? g.Bonus
+            : GarmentIdentity.Protection(GarmentIdentity.IsFemale(g.Model), g.Prop, g.Slot, Wardrobe.IsCustom, g.Drawable, g.Texture);
 
         /// <summary>Protección de lo que lleva puesto en un hueco; 0 si va sin nada.</summary>
         public static int Worn(Ped ped, bool prop, int slot)
@@ -19,9 +18,8 @@ namespace UltimoRefugio.Bag.Clothing
             int drawable = Function.Call<int>(prop ? Hash.GET_PED_PROP_INDEX : Hash.GET_PED_DRAWABLE_VARIATION, ped, slot);
             if (drawable < 0 || (!prop && NakedLook.Is(ped, false, slot, drawable))) return 0;
             int texture = Function.Call<int>(prop ? Hash.GET_PED_PROP_TEXTURE_INDEX : Hash.GET_PED_TEXTURE_VARIATION, ped, slot);
-            int raw = !Wardrobe.IsCustom ? StoryArmor.Of(ped.Model.Hash, prop, slot, drawable, texture)
+            return !Wardrobe.IsCustom ? StoryArmor.Of(ped.Model.Hash, prop, slot, drawable, texture)
                 : GarmentIdentity.Protection(NakedLook.IsFemale(ped), prop, slot, Wardrobe.IsCustom, drawable, texture);
-            return GarmentWear.Protect(raw, GarmentWear.Key(ped.Model.Hash, prop, slot, drawable, texture));
         }
 
         /// <summary>Total del personaje (0-<see cref="GarmentTypes.Cap"/>).</summary>

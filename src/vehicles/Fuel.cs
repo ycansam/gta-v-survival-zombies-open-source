@@ -33,6 +33,9 @@ namespace UltimoRefugio.Vehicles
 
         public void Set(Vehicle vehicle, float level) => _tanks[vehicle.Handle] = level;
 
+        /// <summary>Lo que se sabe de un depósito sin conducirlo; nulo si nunca se le puso nivel.</summary>
+        public float? Known(Vehicle vehicle) => _tanks.TryGetValue(vehicle.Handle, out float level) ? level : (float?)null;
+
         public void UpdateEveryFrame(Ped player)
         {
             _stations.Update(player);
@@ -68,11 +71,25 @@ namespace UltimoRefugio.Vehicles
             return _inventory.Fuel > 0 ? "Pulsa ~INPUT_CONTEXT~ para usar una garrafa" : null;
         }
 
-        public bool Refuel(Ped player)
+        public bool Refuel(Ped player, Search.SearchSession session)
         {
             if (Prompt(player) == null) return false;
             var vehicle = Nearby(player);
             if (vehicle == null) return FillCan(player);
+            if (player.IsInVehicle()) return Pour(vehicle);
+            // Desde fuera se llena manteniendo el botón: si se suelta, no se gasta nada.
+            session.Begin(player, new Search.SearchRequest
+            {
+                Title = "Repostando", At = vehicle.Position, HoldMs = NeedsSettings.RefuelHoldMs,
+                Held = () => Ui.InteractInput.Held,
+                Valid = () => vehicle.Exists() && player.Position.DistanceTo(vehicle.Position) <= NeedsSettings.RefuelReach + 2f,
+                Done = () => Pour(vehicle),
+            });
+            return true;
+        }
+
+        private bool Pour(Vehicle vehicle)
+        {
             var station = _stations.Near(vehicle.Position, NeedsSettings.StationRadius);
             float amount;
             if (station != null)

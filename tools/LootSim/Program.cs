@@ -17,6 +17,10 @@ namespace LootSim
             DuplicationChecks.Run(Checks.Failures);
             Sites.Run(Checks.Failures);
             WorldChecks.Run(Checks.Failures);
+            ExpiryChecks.Run(Checks.Failures);
+            BackpackChecks.Run(Checks.Failures);
+            AmmoFeedChecks.Run(Checks.Failures);
+            SnapshotChecks.Run(Checks.Failures);
             if (Checks.Failures.Count == 0)
             {
                 Checks.Sampling();

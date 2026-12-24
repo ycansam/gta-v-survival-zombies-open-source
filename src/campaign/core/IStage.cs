@@ -26,6 +26,8 @@ namespace UltimoRefugio.Campaign
         void Vehicle(string id, string model, Spot at);
         void Seat(string actor, string vehicle, int seat);
         void Drive(string vehicle, Spot to, float speed);
+        /// <summary>Lleva un vehículo a otro sitio (viaje saltado).</summary>
+        void Bring(string vehicle, Spot at);
         void Remove(string id);
         void Zombies(string group, Spot at, int count, float radius);
         void Guards(string group, Spot at, int count, float radius);

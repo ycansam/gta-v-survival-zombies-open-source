@@ -107,6 +107,8 @@ namespace UltimoRefugio
             broken?.Discard();
         }
 
+        private readonly UltimoRefugio.Ui.KillFlash _killFlash = new UltimoRefugio.Ui.KillFlash();
+
         private void Run()
         {
             var player = Game.Player.Character;
@@ -172,6 +174,7 @@ namespace UltimoRefugio
             UltimoRefugio.Ui.UiModal.Frame();
             UltimoRefugio.Ui.UiModal.Block();
             UltimoRefugio.Ui.KeyShield.Frame(player);
+            _killFlash.Update(Game.Player.Character);
             UltimoRefugio.Ui.Pointer.Frame(_survival != null && !_survival.UiBlocked);
             _survival.Update(Game.Player.Character);
             player = Game.Player.Character;

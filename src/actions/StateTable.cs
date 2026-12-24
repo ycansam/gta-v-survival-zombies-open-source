@@ -33,8 +33,7 @@ namespace UltimoRefugio.Actions
                 case GameState.Searching:
                 case GameState.Repairing:
                 case GameState.Armoring:
-                case GameState.Resting:
-                case GameState.Unjamming: return 40;
+                case GameState.Resting: return 40;
                 default: return 0;
             }
         }
@@ -42,7 +41,7 @@ namespace UltimoRefugio.Actions
         /// <summary>Tarea con duración: no es un panel, pero excluye a otras tareas.</summary>
         public static bool IsLongAction(GameState state) =>
             state == GameState.Searching || state == GameState.Repairing || state == GameState.Armoring
-            || state == GameState.Resting || state == GameState.Unjamming;
+            || state == GameState.Resting;
 
         /// <summary>La entrada es de la interfaz: el juego y el mundo no reciben nada.</summary>
         public static bool IsModal(GameState state) => state != GameState.Free && !IsLongAction(state);

@@ -203,6 +203,7 @@ namespace UltimoRefugio.Vehicles
             if (stack == null) { SelectedName.Draw(LeftX, StripY - 4f, 1100f, 76f, "Hueco vacío"); return; }
             SelectedName.Draw(LeftX, StripY - 4f, 1100f, 76f, LootEntry.Of(stack).Name, RarityInfo.Color(stack.Def.Rarity),
                 RarityInfo.Name(stack.Def.Rarity), (ItemCondition.Name(stack) is string state ? state + "  ·  " : "")
+                    + (stack.Def.Category == ItemCategory.Clothing ? LootEntry.Of(stack).Detail + "  ·  " : "")
                     + $"x{stack.Count}  ·  Peso {stack.TotalWeight:0.##} kg  ·  Valor {ItemCondition.Value(stack) * stack.Count}");
         }
 

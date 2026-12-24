@@ -13,5 +13,8 @@ namespace UltimoRefugio.Search
         /// <summary>Falso si lo que se registra ha desaparecido o se ha movido.</summary>
         public Func<bool> Valid;
         public Action Done;
+        /// <summary>Acción mantenida: dura <see cref="HoldMs"/> y se abandona en cuanto <see cref="Held"/> da falso.</summary>
+        public int HoldMs;
+        public Func<bool> Held;
     }
 }

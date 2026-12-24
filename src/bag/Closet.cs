@@ -29,16 +29,6 @@ namespace UltimoRefugio.Bag
             foreach (var garment in worn.Select(Garment.Parse).Where(g => g != null && g.Fits(player) && (g.Prop || g.Slot != 5))) Put(player, garment);
         }
 
-        /// <summary>A veces aparece una prenda; devuelve su nombre.</summary>
-        public string Find(Ped player, int percent)
-        {
-            if (Full || Spawn.Next(0, 100) >= percent) return null;
-            var garment = Garment.Random(player);
-            if (garment == null) return null;
-            Add(garment);
-            return garment.Label;
-        }
-
         /// <summary>Se pone la prenda y lo que llevaba vuelve a la mochila.</summary>
         public bool Wear(int index, Ped player)
         {
@@ -51,14 +41,14 @@ namespace UltimoRefugio.Bag
             return true;
         }
 
+        // Lo tirado desde la mochila: al recogerlo vuelve como estaba.
+        private readonly HashSet<string> _thrown = new HashSet<string>();
+
         public void Add(Garment garment)
         {
-            // La ropa que se encuentra viene en cualquier estado; la que ya se conocía conserva el suyo.
-            int[] states = { 100, 100, 75, 50, 25 };
-            string key = GarmentWear.Key(garment.Model, garment.Prop, garment.Slot, garment.Drawable, garment.Texture);
-            bool known = GarmentWear.Get(key) < 100;
-            GarmentWear.Found(key, states[Spawn.Next(0, states.Length)]);
-            if (!known && Spawn.Next(0, 100) < 12) GarmentWear.Stain(key);
+            // Alguna prenda encontrada viene manchada de sangre.
+            if (!_thrown.Remove(garment.Serialize()) && Spawn.Next(0, 100) < 12)
+                GarmentStains.Stain(GarmentStains.Key(garment.Model, garment.Prop, garment.Slot, garment.Drawable, garment.Texture));
             _stored.Add(garment);
         }
 
@@ -68,7 +58,14 @@ namespace UltimoRefugio.Bag
         /// </summary>
         public void Unwear(Ped player, Garment bare) => Put(player, bare);
 
-        public void Discard(int index) => _stored.RemoveAt(index);
+        /// <summary>Saca la prenda de la mochila para tirarla.</summary>
+        public Garment Discard(int index)
+        {
+            var garment = _stored[index];
+            _stored.RemoveAt(index);
+            _thrown.Add(garment.Serialize());
+            return garment;
+        }
 
         /// <summary>Al rehacer el personaje manda el aspecto nuevo.</summary>
         public void ForgetWorn() => _worn.Clear();

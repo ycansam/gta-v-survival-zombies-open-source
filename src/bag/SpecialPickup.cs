@@ -37,7 +37,7 @@ namespace UltimoRefugio.Bag
 
         private bool TakeClothing(ItemStack stack)
         {
-            if (_closet.Full) { UltimoRefugio.Ui.Notices.Fail("No te cabe más ropa: tira alguna prenda."); return false; }
+            if (_closet.Full) { UltimoRefugio.Ui.Notices.Fail("El ropero está lleno: tira alguna prenda."); return false; }
             var garment = stack.Def.Id == "garment" ? Garment.Parse((stack.Attachments ?? "").Replace('_', ':')) : null;
             if (garment == null) garment = GarmentPicker.Pick(stack.Def.Id, Game.Player.Character);
             if (garment == null)

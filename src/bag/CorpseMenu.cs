@@ -81,7 +81,6 @@ namespace UltimoRefugio.Bag
             if (entry.Weapon.HasValue)
             {
                 player.Weapons.Give(entry.Weapon.Value, entry.Ammo, false, true);
-                UltimoRefugio.Weapons.WeaponWear.Set((uint)entry.Weapon.Value, entry.Condition);
             }
             else if (!_special(entry.Stack) && !_inventory.Slots.TryAdd(entry.Stack))
             {

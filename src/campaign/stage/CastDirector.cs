@@ -17,13 +17,15 @@ namespace UltimoRefugio.Campaign.Stage
         private readonly Dictionary<string, CastEntry> _cast = new Dictionary<string, CastEntry>();
         private readonly CastSpawner _spawner;
         private readonly Fuel _fuel;
+        private readonly MissionFleet _fleet;
         private readonly Convoys.RoadGraph _roads;
         private int _nextReorder;
         // Vehículo al que subir al jugador en cuanto exista.
         private string _mount;
 
-        public CastDirector(CastSpawner spawner, Fuel fuel, Convoys.RoadGraph roads)
+        public CastDirector(CastSpawner spawner, Fuel fuel, Convoys.RoadGraph roads, MissionFleet fleet)
         {
+            _fleet = fleet;
             _roads = roads;
             _spawner = spawner;
             _fuel = fuel;
@@ -62,8 +64,15 @@ namespace UltimoRefugio.Campaign.Stage
                 if (old.Where.DistanceTo(Vec(at)) < 60f || Game.Player.Character.CurrentVehicle == old.Entity && old.Exists) return;
                 Remove(id);
             }
-            _cast[id] = new CastEntry { Id = id, Model = model, Position = Vec(at), Heading = at.Heading };
+            _cast[id] = new CastEntry { Id = id, Model = model, Position = Vec(at), Home = Vec(at), Heading = at.Heading };
         }
+
+        public void Bring(string id, Spot at)
+        {
+            if (Find(id) is CastEntry entry) _fleet.Bring(entry, Vec(at), at.Heading);
+        }
+
+        public void ForgetVehicles() => _fleet.Forget();
 
         public void Prop(string id, string model, Spot at)
         {
@@ -91,6 +100,9 @@ namespace UltimoRefugio.Campaign.Stage
             entry.Speed = speed;
         }
 
+        /// <summary>Vehículo del reparto que crea la campaña (los que se conservan van por los coches recordados).</summary>
+        public bool Owns(Vehicle vehicle) => _cast.Values.Any(e => !e.IsActor && e.Entity == vehicle && MissionRides.Of(e.Id) == null);
+
         public bool DrivenByCast(string vehicle) => _cast.Values.Any(e => e.Ride == vehicle && e.Seat == -1);
 
         public void Remove(string id)
@@ -101,7 +113,8 @@ namespace UltimoRefugio.Campaign.Stage
                 Diagnostics.Removals.Log("reparto-campaña", gone);
                 CastIdentity.Remove(gone);
             }
-            if (entry.Exists && entry.Entity != Game.Player.Character.CurrentVehicle) entry.Entity.Delete();
+            if (!entry.IsActor && entry.Seat != int.MinValue) _fleet.Drop(entry);
+            else if (entry.Exists && entry.Entity != Game.Player.Character.CurrentVehicle) entry.Entity.Delete();
             else if (entry.Exists) entry.Entity.MarkAsNoLongerNeeded();
             _cast.Remove(id);
         }
@@ -155,14 +168,28 @@ namespace UltimoRefugio.Campaign.Stage
             // Los vehículos primero: los pasajeros los necesitan.
             foreach (var entry in _cast.Values.OrderBy(e => e.IsActor ? 1 : 0).ToList())
             {
+                bool vehicle = !entry.IsActor && entry.Seat != int.MinValue;
+                if (vehicle)
+                {
+                    if (!entry.Exists || entry.Entity.IsDead && MissionRides.Of(entry.Id) != null)
+                    {
+                        bool found = _fleet.Find(entry);
+                        _fleet.Show(entry, player);
+                        if (!found && Game.GameTime >= entry.NextTry && entry.Where.DistanceTo(player.Position) < VehicleSpawnAt)
+                        {
+                            _spawner.Create(entry);
+                            if (entry.Exists) _fleet.Created(entry);
+                        }
+                        if (!entry.Exists) continue;
+                    }
+                    else _fleet.Show(entry, player);
+                }
                 if (!entry.Exists)
                 {
                     // Quien te sigue aparece a tu espalda, esté donde estuviera.
                     if (entry.Act == Act.Follow && entry.Position.DistanceTo(player.Position) > SpawnAt)
                         entry.Position = player.Position - player.ForwardVector * 4f;
-                    // Los vehículos, más cerca: lejos puede no haber suelo cargado.
-                    float reach = !entry.IsActor && entry.Seat != int.MinValue ? VehicleSpawnAt : SpawnAt;
-                    if (Game.GameTime >= entry.NextTry && entry.Where.DistanceTo(player.Position) < reach) _spawner.Create(entry);
+                    if (Game.GameTime >= entry.NextTry && entry.Where.DistanceTo(player.Position) < SpawnAt) _spawner.Create(entry);
                     continue;
                 }
                 if (entry.Id == _mount) Board(entry, player);

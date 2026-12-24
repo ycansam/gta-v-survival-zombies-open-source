@@ -14,7 +14,7 @@ namespace UltimoRefugio.Config
         /// <summary>Llamada de grupo: quien golpea a una presa avisa a los demás (no es ruido del jugador).</summary>
         public const float PackCall = 45f, PackRallyRadius = 35f, PackSwarmRange = 120f, PackAttackRange = 6f, PackMaxSpeed = 6.9f;
         public const int PackEveryMs = 700, PackMaxPerSecond = 6, PackMaxNoises = 6, PackSilenceMs = 6000;
-        public const float NightCarry = 1.3f, Merge = 12f, ExplosionWatch = 40f;
+        public const float NightCarry = 1.3f, Merge = 12f;
         public const int LingerMs = 3000, ScreamCooldownMs = 20000, MaxNoises = 12, PulseShownMs = 1000;
     }
 }

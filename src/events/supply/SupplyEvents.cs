@@ -16,7 +16,7 @@ namespace UltimoRefugio.Events.Supply
     internal sealed class SupplyEvents
     {
         private const string Crate = "prop_box_ammo03a";
-        private const float Reach = 2f, MinDistance = 150f, MaxDistance = 320f;
+        private const float Reach = 2f, MinDistance = 150f, MaxDistance = 320f, RebuildRadius = 150f;
 
         private readonly StoryLedger _stories;
         private Prop _crate;
@@ -24,6 +24,7 @@ namespace UltimoRefugio.Events.Supply
         private Blip _blip;
         private SlotInventory _box;
         private SupplyKind _kind;
+        private SupplyCrateRecord _saved;
         private int _nextAt, _expiresAt;
 
         public SupplyEvents(StoryLedger stories) => _stories = stories;
@@ -31,15 +32,30 @@ namespace UltimoRefugio.Events.Supply
         /// <summary>Lo que falta para el siguiente: así cargar la partida no trae un suceso gratis.</summary>
         public string SaveLine => "suceso=" + Math.Max(0, (_nextAt - Game.GameTime) / 1000);
 
-        public void Load(IEnumerable<string> entries)
+        /// <summary>La caja que haya sin vaciar, con lo que le queda dentro.</summary>
+        public string CrateLine
+        {
+            get
+            {
+                var record = _crate != null && _crate.Exists() && _box != null ? Photo() : _saved;
+                if (record == null) return "sucesocaja=";
+                record.SecondsLeft = Math.Max(0, (_expiresAt - Game.GameTime) / 1000);
+                return "sucesocaja=" + record.Write();
+            }
+        }
+
+        public void Load(IEnumerable<string> entries, IEnumerable<string> crate)
         {
             Clear();
+            _saved = crate.Select(e => SupplyCrateRecord.Read(e, SupplyCatalog.All.Length)).FirstOrDefault(r => r != null);
+            if (_saved != null) _expiresAt = Game.GameTime + _saved.SecondsLeft * 1000;
             int left = entries.Select(e => int.TryParse(e, out int s) ? s : -1).FirstOrDefault(s => s >= 0);
             _nextAt = left > 0 ? Game.GameTime + left * 1000 : 0;
         }
 
         public void Update(Ped player)
         {
+            if (_saved != null) { Rebuild(player.Position); return; }
             float every = LootTuning.Get("sucesos");
             if (every <= 0f) return;
             int wait = (int)(SupplyCatalog.EverySeconds * 1000 * every);
@@ -83,6 +99,7 @@ namespace UltimoRefugio.Events.Supply
             _crate = null;
             _wreck = null;
             _box = null;
+            _saved = null;
         }
 
         private bool Near(Ped player) => _crate != null && _crate.Exists() && !player.IsInVehicle()
@@ -96,21 +113,50 @@ namespace UltimoRefugio.Events.Supply
             if (!Spawn.Road(near, out var road, out float heading) || SafeZones.Contains(road)) return false;
             _kind = SupplyCatalog.All[Spawn.Next(0, SupplyCatalog.All.Length)];
             if (!Spawn.Ground(road + new Vector3(3f, 0f, 0f), out var spot) || spot == Vector3.Zero) spot = road;
-            _crate = Spawn.Prop(Crate, spot, heading);
-            if (_crate == null) return false;
-            if (_kind.Vehicle != null && Enum.TryParse(_kind.Vehicle, out VehicleHash model))
-            {
-                _wreck = World.CreateVehicle(new Model(model), road + new Vector3(-2f, 0f, 0.5f), heading + 25f);
-                if (_wreck != null) { _wreck.EngineHealth = 0f; _wreck.IsDriveable = false; _wreck.PlaceOnGround(); }
-            }
+            if (!Place(spot, road + new Vector3(-2f, 0f, 0.5f), heading)) return false;
             _box = Fill(_kind);
-            _blip = _crate.AddBlip();
-            _blip.Color = BlipColor.Yellow;
-            _blip.Name = _kind.Name;
             _expiresAt = Game.GameTime + SupplyCatalog.LifeSeconds * 1000;
             UltimoRefugio.Ui.Notices.Info("La radio habla de algo: " + _kind.Name.ToLowerInvariant() + ".");
             return true;
         }
+
+        private bool Place(Vector3 spot, Vector3 wreckAt, float heading)
+        {
+            _crate = Spawn.Prop(Crate, spot, heading);
+            if (_crate == null) return false;
+            if (_kind.Vehicle != null && Enum.TryParse(_kind.Vehicle, out VehicleHash model))
+            {
+                _wreck = World.CreateVehicle(new Model(model), wreckAt, heading + 25f);
+                if (_wreck != null) { _wreck.EngineHealth = 0f; _wreck.IsDriveable = false; _wreck.PlaceOnGround(); }
+            }
+            _blip = _crate.AddBlip();
+            _blip.Color = BlipColor.Yellow;
+            _blip.Name = _kind.Name;
+            return true;
+        }
+
+        // La caja guardada se levanta al acercarse; si caduca antes, se olvida.
+        private void Rebuild(Vector3 player)
+        {
+            var at = new Vector3(_saved.X, _saved.Y, _saved.Z);
+            float distance = at.DistanceTo(player);
+            if (distance > RebuildRadius)
+            {
+                if (Game.GameTime >= _expiresAt) _saved = null;
+                return;
+            }
+            _kind = SupplyCatalog.All[_saved.Kind];
+            // Junto a la carcasa, como al aparecer.
+            if (!Place(at, at + new Vector3(-5f, 0f, 0.5f), _saved.Heading)) return;
+            _box = _saved.Box;
+            _saved = null;
+        }
+
+        private SupplyCrateRecord Photo() => new SupplyCrateRecord
+        {
+            Kind = SupplyCatalog.All.ToList().IndexOf(_kind), X = _crate.Position.X, Y = _crate.Position.Y, Z = _crate.Position.Z,
+            Heading = _crate.Heading, Box = _box,
+        };
 
         private SlotInventory Fill(SupplyKind kind)
         {

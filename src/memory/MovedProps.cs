@@ -17,7 +17,7 @@ namespace UltimoRefugio.Memory
         private readonly Dictionary<string, PropRecord> _records = new Dictionary<string, PropRecord>();
         private readonly Dictionary<string, Prop> _live = new Dictionary<string, Prop>();
         private readonly Dictionary<string, int> _touched = new Dictionary<string, int>();
-        private int _next, _added;
+        private int _next;
 
         public string SaveLine => "props=" + string.Join(",", _records.Values.Select(r => r.Serialize()));
 
@@ -57,7 +57,7 @@ namespace UltimoRefugio.Memory
         {
             if (prop == null || !prop.Exists() || Is(prop)) return false;
             string id = fixedId;
-            if (id == null) do id = $"o{Game.GameTime}-{_added++}"; while (_records.ContainsKey(id));
+            if (id == null) id = UltimoRefugio.Saves.PersistentId.New('o');
             else if (_records.ContainsKey(id)) return false;
             _records[id] = new PropRecord { Id = id, Model = prop.Model.Hash, Position = prop.Position, Rotation = prop.Rotation };
             _touched[id] = Game.GameTime;
@@ -94,6 +94,14 @@ namespace UltimoRefugio.Memory
                 if (record.Position.DistanceTo(player.Position) < 2f) continue;
                 if (Create(record, player)) made++;
             }
+        }
+
+        public void Raise(Vector3 around, float radius)
+        {
+            var player = Game.Player.Character;
+            foreach (var record in _records.Values.Where(r => !_live.ContainsKey(r.Id) && r.Position.DistanceTo(around) < radius)
+                         .OrderBy(r => r.Position.DistanceTo(around)).ToList())
+                if (PropBudget.HasRoom) Create(record, player);
         }
 
         private bool Create(PropRecord record, Ped player)

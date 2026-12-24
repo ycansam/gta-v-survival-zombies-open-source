@@ -14,7 +14,7 @@ namespace UltimoRefugio.Character.FirstPerson
         /// <summary>Ritmos máximos del juego: 1 caminar, 3 sin límite.</summary>
         private const float WalkRatio = 1f, FreeRatio = 3f;
         /// <summary>Por debajo, el stick en reposo (holgura) no cuenta y no frena a quien juega con teclado.</summary>
-        private const float DeadZone = 0.25f;
+        private const float DeadZone = 0.1f;
         private int _yieldUntil;
         private bool _capped;
         private readonly StickTrace _trace = new StickTrace();

@@ -28,7 +28,6 @@ namespace UltimoRefugio.Actions
             Take(f.Armoring, GameState.Armoring);
             Take(f.Searching, GameState.Searching);
             Take(f.Resting, GameState.Resting);
-            Take(f.Unjamming, GameState.Unjamming);
             return best;
         }
     }

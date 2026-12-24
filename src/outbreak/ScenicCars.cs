@@ -177,6 +177,7 @@ namespace UltimoRefugio.Scenario
         public static void OfferCar(Vector3 at, float heading, int kind, int preferredModel, object tag)
         {
             long key = KeyOf(at);
+            if (kind == BikeKind && !KeepsBike(key)) return;
             if (Entries.ContainsKey(key) || Spent.Contains(key)) return;
             if (Entries.Count >= MaxEntries) Prune();
             if (Entries.Count >= MaxEntries) return;
@@ -186,6 +187,9 @@ namespace UltimoRefugio.Scenario
                 Seed = (int)(key ^ (key >> 32)) * 31 + kind,
             };
         }
+
+        // Solo la mitad de los sitios de moto llevan moto; el mismo sitio decide siempre igual, también al recargar.
+        private static bool KeepsBike(long key) => unchecked((ulong)key * 0x9E3779B97F4A7C15UL) >> 63 == 0;
 
         public static void Update(Ped player)
         {
@@ -200,6 +204,8 @@ namespace UltimoRefugio.Scenario
                 if (entry.Live != null)
                 {
                     if (!entry.Live.Exists()) { entry.Live = null; Entries.Remove(entry.Key); continue; }
+                    // Destrozado de lejos: se recuerda como quedó.
+                    if (entry.Live.IsDead) MovedThings.Keep(entry.Live);
                     // Lo que el jugador conduce o empuja pasa a ParkedCars y deja de ser de escenario.
                     if (entry.Live == ride || MovedThings.Is(entry.Live)) { Release(entry); continue; }
                     if (distance > Unload) { entry.Live.Delete(); entry.Live = null; }
@@ -289,6 +295,7 @@ namespace UltimoRefugio.Scenario
             }
             if (known && Math.Abs(ground.Z - entry.At.Z) > 3f) { Entries.Remove(entry.Key); return true; }
             if (Config.CampZones.Blocked(ground)) return false;
+            if (MovedThings.Claimed(ground)) { Entries.Remove(entry.Key); return true; }
             if (ground.DistanceTo(player.Position) < 8f || Avoid != null && Avoid(ground) || Spawn.InFace(ground)
                 || Function.Call<bool>(Hash.IS_ANY_VEHICLE_NEAR_POINT, ground.X, ground.Y, ground.Z, 2.5f))
             {

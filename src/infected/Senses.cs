@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using GTA;
 using GTA.Math;
 using GTA.Native;
+using UltimoRefugio.Config;
 using UltimoRefugio.Scenario;
 
 namespace UltimoRefugio.Infected
@@ -21,19 +22,21 @@ namespace UltimoRefugio.Infected
         }
 
         /// <param name="quiet">Solo le ha notado de cerca: no da la voz a los demás.</param>
-        public Ped Prey(InfectedPed hunter, Ped player, IReadOnlyList<Ped> survivors, Attention attention, out bool quiet)
+        public Ped Prey(InfectedPed hunter, Ped player, IReadOnlyList<Ped> survivors, Attention attention, float playerReach, out bool quiet)
         {
             quiet = false;
             bool night = Night.Is;
-            float sight = (night ? NightSight : DaySight) * (hunter.Curious ? CuriousSight : 1f) * StormCover.Sight;
+            float sight = (night ? NightSight : DaySight) * (hunter.Searching ? PursuitSettings.SearchSight : hunter.Curious ? CuriousSight : 1f) * StormCover.Sight;
             Ped best = null;
             float bestCost = float.MaxValue, bestDistance = 0f;
             bool found = false;
             var trail = hunter.Trail;
             foreach (var candidate in Candidates(player, survivors))
             {
-                if (!candidate.Exists() || candidate.IsDead || Config.SafeZones.Contains(candidate.Position)) continue;
+                if (!candidate.Exists() || candidate.IsDead || SafeZones.Contains(candidate.Position)) continue;
                 float distance = hunter.Ped.Position.DistanceTo(candidate.Position);
+                // Renunciado o aturdido: al jugador no lo atiende más allá de ese alcance.
+                if (candidate.Handle == player.Handle && distance > playerReach) continue;
                 // Alertado: ya sabe que hay alguien dentro del vehículo (lo golpeó o lo tenía encima).
                 bool aware = candidate.Handle == player.Handle && distance <= AlertedSet.PreyRange && AlertedSet.Is(hunter.Ped.Handle) && candidate.IsInVehicle();
                 // Con el motor apagado y cristales sanos no ven dentro del vehículo.
@@ -70,7 +73,8 @@ namespace UltimoRefugio.Infected
             quiet = false;
             // Hace un momento que lo vio: sigue su rastro un rato; sin verlo, solo hasta donde lo vio.
             var last = hunter.Target;
-            return last != null && last.Exists() && !last.IsDead && !Config.SafeZones.Contains(last.Position) && last.Handle == trail.For && !VehicleConcealment.Unseen(last, hunter.Ped.Handle) && (trail.Fresh || Perch.Above(hunter.Ped, last))
+            if (last != null && last.Handle == player.Handle && hunter.Ped.Position.DistanceTo(last.Position) > playerReach) return null;
+            return last != null && last.Exists() && !last.IsDead && !SafeZones.Contains(last.Position) && last.Handle == trail.For && !VehicleConcealment.Unseen(last, hunter.Ped.Handle) && (trail.Fresh || Perch.Above(hunter.Ped, last) && Game.GameTime - trail.SeenAt < PursuitSettings.AboveMemoryMs)
                 && hunter.Ped.Position.DistanceTo(last.Position) < Leash.Reach(last, night) ? last : null;
         }
 

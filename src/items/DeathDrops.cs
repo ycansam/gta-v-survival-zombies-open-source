@@ -33,9 +33,39 @@ namespace UltimoRefugio.Items
         private int _next;
 
         /// <summary>Saca lo que lleva el cadáver (vacío si nada); lo no cogido se devuelve con <see cref="Store"/>.</summary>
-        public List<LootEntry> Take(int handle) => _loot.Take(handle);
+        public List<LootEntry> Take(Ped body)
+        {
+            // Se rellena antes de sacar: si no, una pasada posterior pisaría lo devuelto al cuerpo.
+            Fill(body);
+            return _loot.Take(body.Handle);
+        }
 
         public void Store(int handle, IEnumerable<LootEntry> rest) => _loot.Store(handle, rest);
+
+        /// <summary>Lo que lleva el cadáver sin sacárselo, para guardarlo.</summary>
+        public IReadOnlyList<LootEntry> Peek(Ped body)
+        {
+            Fill(body);
+            return _loot.Peek(body.Handle);
+        }
+
+        /// <summary>Cadáver recargado: lleva lo guardado y no se sortea nada más.</summary>
+        public void Restore(Ped body, IEnumerable<LootEntry> entries)
+        {
+            _done.Add(body.Handle);
+            _loot.Forget(body.Handle);
+            _loot.Store(body.Handle, entries);
+        }
+
+        /// <summary>Al descartar la partida: un cuerpo ya repartido que siguiera ahí daría botín otra vez.</summary>
+        public void ClearBodies()
+        {
+            var player = Game.Player.Character;
+            foreach (int handle in _done)
+                if (Entity.FromHandle(handle) is Ped body && body.Exists() && body.IsDead && body.Handle != player.Handle) body.Delete();
+            _done.Clear();
+            _loot.Clear();
+        }
 
         public void Update(Ped player)
         {
@@ -46,11 +76,16 @@ namespace UltimoRefugio.Items
             if (_done.Count > 400) Prune();
             foreach (var body in World.GetNearbyPeds(player, Radius))
             {
-                if (body == player || !body.IsHuman || !body.IsDead || !_done.Add(body.Handle)) continue;
-                Function.Call(Hash.SET_PED_MONEY, body, 0);
-                var carried = Outposts.IsSoldier(body) ? SoldierLoot() : CommonLoot(RoleOf(body));
-                _loot.Store(body.Handle, carried);
+                if (body != player && body.IsHuman && body.IsDead) Fill(body);
             }
+        }
+
+        // Cada cadáver se rellena una sola vez.
+        private void Fill(Ped body)
+        {
+            if (!_done.Add(body.Handle)) return;
+            Function.Call(Hash.SET_PED_MONEY, body, 0);
+            _loot.Store(body.Handle, Outposts.IsSoldier(body) ? SoldierLoot() : CommonLoot(RoleOf(body)));
         }
 
         // Olvida los cadáveres que ya no existen; si siguen siendo demasiados, todo.

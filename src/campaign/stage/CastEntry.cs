@@ -27,6 +27,8 @@ namespace UltimoRefugio.Campaign.Stage
         public int NextTry;
 
         public Vector3 Position;
+        /// <summary>Donde lo puso el guion: ahí vuelve un vehículo destruido.</summary>
+        public Vector3 Home;
         public float Heading;
 
         public bool IsActor => Role.HasValue;

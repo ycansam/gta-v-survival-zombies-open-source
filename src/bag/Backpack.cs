@@ -10,13 +10,9 @@ namespace UltimoRefugio.Bag
     /// <summary>Huecos limitados sobre lo que ya se tiene: armas, existencias y ropa.</summary>
     internal sealed class Backpack
     {
-        private static string StateOf(Garment g)
-        {
-            string key = Clothing.GarmentWear.Key(g.Model, g.Prop, g.Slot, g.Drawable, g.Texture);
-            int c = Clothing.GarmentWear.Get(key);
-            string blood = Clothing.GarmentWear.Bloody(key) ? ", ensangrentada" : "";
-            return (c >= 75 ? "en buen estado" : c >= 45 ? "gastada" : "rota") + blood;
-        }
+        private static string BloodOf(Garment g) =>
+            Clothing.GarmentStains.Bloody(Clothing.GarmentStains.Key(g.Model, g.Prop, g.Slot, g.Drawable, g.Texture))
+                ? " · ensangrentada" : "";
 
         private readonly Inventory _inventory;
         private readonly Closet _closet;
@@ -69,7 +65,7 @@ namespace UltimoRefugio.Bag
                         UnitWeight = slots[i].Def.Weight, State = StateTag(slots[i]), Detail = slots[i].Def.IsWeapon ? DescribeWeapon(slots[i]) : slots[i].Def.Category == UltimoRefugio.Items.ItemCategory.Backpack ? BackpackTypes.Describe(slots[i].Def.Id) : UltimoRefugio.Items.ItemCondition.Detail(slots[i]) });
             for (int i = 0; i < _closet.Stored.Count; i++)
                 items.Add(new BagItem { Kind = BagKind.Clothing, Key = i, Label = _closet.Stored[i].Label,
-                    Category = UltimoRefugio.Items.ItemCategory.Clothing, Count = 1, Icon = "cat_Clothing", Detail = $"Protección +{Clothing.ClothingProtection.Of(_closet.Stored[i])}% · {StateOf(_closet.Stored[i])} · se pone encima del aspecto" });
+                    Category = UltimoRefugio.Items.ItemCategory.Clothing, Count = 1, Icon = "cat_Clothing", Detail = $"Protección +{Clothing.ClothingProtection.Of(_closet.Stored[i])}%{BloodOf(_closet.Stored[i])} · se pone encima del aspecto" });
             return items;
         }
 

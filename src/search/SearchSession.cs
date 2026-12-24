@@ -30,7 +30,7 @@ namespace UltimoRefugio.Search
         public void Begin(Ped player, SearchRequest request)
         {
             if (Working) return;
-            int ms = SearchSettings.Ms(request.Kind);
+            int ms = request.HoldMs > 0 ? request.HoldMs : SearchSettings.Ms(request.Kind);
             _request = request;
             _startedAt = Game.GameTime;
             _endAt = _startedAt + ms;
@@ -57,6 +57,7 @@ namespace UltimoRefugio.Search
             if (!Working) return;
             if (player.IsDead || player.IsInVehicle() || player.IsRagdoll) { Cancel(player); return; }
             if (player.Health < _health) { Cancel(player, "Te han herido: dejas de buscar."); return; }
+            if (_request.Held != null && !_request.Held()) { Cancel(player); return; }
             if (!_request.Valid()) { Cancel(player, "Ya no puedes registrar eso."); return; }
             if (Function.Call<bool>(Hash.IS_CONTROL_JUST_PRESSED, 0, CancelControl) || Moving()) { Cancel(player); return; }
             // Sin espera no hay animación ni barra: se entrega en el fotograma siguiente a la pulsación.

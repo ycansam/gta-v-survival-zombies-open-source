@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Globalization;
 using System.IO;
 using System.Linq;
 using GTA;
@@ -7,73 +6,47 @@ using GTA.Math;
 
 namespace UltimoRefugio.Infected
 {
-    /// <summary>El censo en disco, con la semilla de la partida: otra partida lo descarta.</summary>
+    /// <summary>Pasa el censo a <see cref="CensusText"/> y viceversa; las partidas antiguas lo tienen en un archivo suelto.</summary>
     internal sealed class CensusFile
     {
-        private static readonly CultureInfo Invariant = CultureInfo.InvariantCulture;
-        private const int LoadedDelayMs = 20000;
-        // Al cambiar la densidad se sube para repoblar de cero.
-        private const string Version = " v=10";
+        private const int LoadedDelayMs = 20000, SnapshotDelayMs = 60000;
         private readonly string _path;
 
         public CensusFile(string path) => _path = path;
 
-        public void Load(Census census, int seed)
+        /// <param name="saved">El censo que viaja dentro de la partida; en las antiguas va vacío y se lee el archivo suelto.</param>
+        /// <returns>Verdadero si es la foto exacta de un guardado.</returns>
+        public bool Load(Census census, int seed, string saved)
         {
             census.Reset();
-            if (!File.Exists(_path)) return;
-            var lines = File.ReadAllLines(_path);
-            if (lines.Length == 0 || lines[0] != "seed=" + seed + Version) return;
-            foreach (var parts in lines.Skip(1).Select(l => l.Split('|')))
+            var lines = !string.IsNullOrEmpty(saved) ? saved.Split('\n')
+                : File.Exists(_path) ? File.ReadAllLines(_path) : new string[0];
+            if (!CensusText.Read(lines, seed, out bool exact, out var cells)) return false;
+            foreach (var (cell, sleepers) in cells)
             {
-                var cell = parts[0].Split(';');
-                if (parts.Length != 2 || cell.Length != 2 || !int.TryParse(cell[0], out int x) || !int.TryParse(cell[1], out int y)) continue;
-                var block = census.Open((x, y));
-                block.NextRegrow = Game.GameTime + LoadedDelayMs;
-                foreach (var entry in parts[1].Split(' '))
+                var block = census.Open(cell);
+                block.NextRegrow = Game.GameTime + (exact ? SnapshotDelayMs : LoadedDelayMs);
+                block.Waiting.AddRange(sleepers.Select(r => new Sleeper
                 {
-                    var f = entry.Split(';');
-                    if (f.Length != 6
-                        || !float.TryParse(f[0], NumberStyles.Float, Invariant, out float px)
-                        || !float.TryParse(f[1], NumberStyles.Float, Invariant, out float py)
-                        || !float.TryParse(f[2], NumberStyles.Float, Invariant, out float pz)
-                        || !int.TryParse(f[3], out int kind)) continue;
-                    block.Waiting.Add(new Sleeper
-                    {
-                        At = new Vector3(px, py, pz), Kind = kind < Census.Kinds.Length ? kind : -1,
-                        Placed = f[4] == "1", Dormant = f[5] == "1",
-                    });
-                }
+                    Id = r.Id, At = new Vector3(r.X, r.Y, r.Z), Kind = r.Kind < Census.Kinds.Length ? r.Kind : -1,
+                    Placed = r.Placed, Dormant = r.Dormant, Body = r.Body,
+                }));
             }
-        }
-
-        public void Delete()
-        {
-            try { File.Delete(_path); }
-            catch (IOException) { }
-            catch (System.UnauthorizedAccessException) { }
+            return exact;
         }
 
         /// <param name="embodied">Los que ahora tienen cuerpo, que también se guardan.</param>
-        public void Save(Census census, int seed, IEnumerable<Sleeper> embodied)
+        public string Write(Census census, int seed, IEnumerable<Sleeper> embodied)
         {
             var walking = embodied.ToLookup(s => Census.Of(s.At));
             var cells = census.Blocks.Select(b => b.Key).Union(walking.Select(g => g.Key));
-            var lines = new List<string> { "seed=" + seed + Version };
-            foreach (var id in cells)
-            {
-                var waiting = census.TryGet(id, out var block) ? block.Waiting : Enumerable.Empty<Sleeper>();
-                lines.Add(id.X + ";" + id.Y + "|" + string.Join(" ", waiting.Concat(walking[id]).Select(Text)));
-            }
-            try
-            {
-                Directory.CreateDirectory(Path.GetDirectoryName(_path));
-                File.WriteAllLines(_path, lines.ToArray());
-            }
-            catch (IOException) { }
+            return string.Join("\n", CensusText.Write(seed, cells.Select(id => (id,
+                (census.TryGet(id, out var block) ? block.Waiting : Enumerable.Empty<Sleeper>()).Concat(walking[id]).Select(Record)))));
         }
 
-        private static string Text(Sleeper s) => string.Format(Invariant, "{0:0.0};{1:0.0};{2:0.0};{3};{4};{5}",
-            s.At.X, s.At.Y, s.At.Z, s.Kind, s.Placed ? 1 : 0, s.Dormant ? 1 : 0);
+        private static SleeperRecord Record(Sleeper s) => new SleeperRecord
+        {
+            Id = s.Id, X = s.At.X, Y = s.At.Y, Z = s.At.Z, Kind = s.Kind, Placed = s.Placed, Dormant = s.Dormant, Body = s.Body,
+        };
     }
 }

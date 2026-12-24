@@ -20,5 +20,6 @@ namespace UltimoRefugio.Config
         public const float StationAmount = 60f;
         public const float StationRadius = 14f;
         public const float RefuelReach = 3.5f;
+        public const int RefuelHoldMs = 3000;
     }
 }

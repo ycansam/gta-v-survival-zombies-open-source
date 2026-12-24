@@ -13,14 +13,17 @@
     <Compile Include="..\..\src\events\supply\SupplyCatalog.cs" LinkBase="events" />
     <Compile Include="..\..\src\vehicles\storage\StackTransfer.cs;..\..\src\vehicles\storage\StashBook.cs" LinkBase="vehicles" />
     <Compile Include="..\..\src\items\GroundRules.cs;..\..\src\items\corpses\CorpseStash.cs;..\..\src\resources\Wetness.cs" LinkBase="extra" />
+    <Compile Include="..\..\src\items\expiry\*.cs" LinkBase="expiry" />
     <Compile Include="..\..\src\stories\StoryTexts.cs;..\..\src\stories\StoryLedger.cs" LinkBase="stories" />
     <Compile Include="..\..\src\items\corpses\CorpseRole.cs" LinkBase="items" />
     <Compile Include="..\..\src\resources\Consumption.cs" LinkBase="resources" />
     <Compile Include="..\..\src\config\SearchSettings.cs" LinkBase="config" />
     <Compile Include="..\..\src\containers\ContainerKind.cs;..\..\src\containers\ContainerClassifier.cs;..\..\src\containers\ContainerProfile.cs;..\..\src\containers\ContainerPicker.cs;..\..\src\containers\ContainerStore.cs;..\..\src\containers\ClothingSets.cs" LinkBase="containers" />
-    <Compile Include="..\..\src\weapons\WeaponSlots.cs;..\..\src\weapons\wear\WeaponWear.cs;..\..\src\weapons\wear\JamRule.cs" LinkBase="weapons" />
+    <Compile Include="..\..\src\weapons\WeaponSlots.cs" LinkBase="weapons" />
     <Compile Include="..\..\src\enterables\SiteInteriors.cs" LinkBase="enterables" />
-    <Compile Include="..\..\src\bag\clothing\GarmentWear.cs" LinkBase="bag" />
+    <Compile Include="..\..\src\bag\clothing\GarmentStains.cs;..\..\src\bag\BackpackSwap.cs;..\..\src\bag\ammo\AmmoTable.cs;..\..\src\bag\ammo\AmmoFeed.cs" LinkBase="bag" />
     <Compile Include="..\..\src\save\world\ActorRecord.cs" LinkBase="save" />
+    <Compile Include="..\..\src\memory\SceneRules.cs;..\..\src\memory\CarLook.cs" LinkBase="memory" />
+    <Compile Include="..\..\src\save\ids\PersistentId.cs;..\..\src\save\corpses\CorpseRecord.cs;..\..\src\infected\population\SleeperRecord.cs;..\..\src\events\supply\SupplyCrateRecord.cs" LinkBase="snapshot" />
   </ItemGroup>
 </Project>

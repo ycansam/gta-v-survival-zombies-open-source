@@ -60,6 +60,13 @@ namespace UltimoRefugio.Vehicles
         /// <summary>Marca como cambiado el contenedor para que se guarde.</summary>
         public void MarkModified(Vehicle vehicle, VehicleZone zone) => _book.MarkModified(KeyOf(KeyFor(vehicle), zone));
 
+        /// <summary>Un coche que acaba de recibir id: lo que se guardó por modelo y sitio pasa a su clave nueva.</summary>
+        public void Follow(Vehicle vehicle)
+        {
+            string key = StorageKey.Of(vehicle, _parked), loose = StorageKey.Loose(vehicle);
+            if (key != loose) Rename(loose, key);
+        }
+
         public IEnumerable<string> SaveLines
         {
             get

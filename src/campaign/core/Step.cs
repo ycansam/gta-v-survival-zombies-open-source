@@ -276,7 +276,14 @@ namespace UltimoRefugio.Campaign
         public float Speed = 20f, Timeout = 240f;
         private float _until, _arrival;
 
-        public override void Skip(IStage stage) => stage.Teleport(To);
+        public override void Skip(IStage stage) => Arrive(stage);
+
+        // El vehículo llega contigo, a tu lado: si se quedara atrás, nadie crea otro en destino.
+        private void Arrive(IStage stage)
+        {
+            stage.Teleport(To);
+            stage.Bring(Vehicle, To.Off(3.5f, 0f));
+        }
 
         public override void Enter(IStage stage)
         {
@@ -302,7 +309,7 @@ namespace UltimoRefugio.Campaign
                 if (stage.Now < _until && !stage.SkipRequested()) return false;
             }
             stage.Black(true, 0);
-            stage.Teleport(To);
+            Arrive(stage);
             stage.Black(false, 1500);
             return true;
         }

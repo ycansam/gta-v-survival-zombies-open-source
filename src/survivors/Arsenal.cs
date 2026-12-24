@@ -48,6 +48,17 @@ namespace UltimoRefugio.Survivors
             return all;
         }
 
+        public static IEnumerable<WeaponHash> Peek(Ped body) =>
+            Carried.TryGetValue(body.Handle, out var weapons) ? weapons : Enumerable.Empty<WeaponHash>();
+
+        /// <summary>Cuerpo recargado: sustituye lo que hubiera apuntado con ese número.</summary>
+        public static void Restore(Ped body, IEnumerable<WeaponHash> weapons)
+        {
+            Carried.Remove(body.Handle);
+            var list = weapons.ToList();
+            if (list.Count > 0) Carried[body.Handle] = list;
+        }
+
         /// <summary>Devuelve al cuerpo las armas que el jugador no ha cogido.</summary>
         public static void Return(Ped body, IEnumerable<WeaponHash> weapons)
         {

@@ -118,7 +118,7 @@ namespace UltimoRefugio.Campaign.Stage
             Diagnostics.StuckLog.Trace($"campaña: grupo {group.Id} creado {group.Total - group.Pending}/{group.Total}");
             ped.IsPersistent = true;
             if (group.Guards) Arm(ped);
-            else _horde.Add(ped, null, false);
+            else _horde.Add(ped, null, false).External = true;
         }
 
         private void Arm(Ped guard)

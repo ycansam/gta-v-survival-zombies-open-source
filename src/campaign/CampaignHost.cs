@@ -28,9 +28,10 @@ namespace UltimoRefugio.Campaign
         /// <summary>El paso leído de la partida que aún no se ha reanudado.</summary>
         public ResumeMark Loaded => _runner.Saved;
 
-        /// <summary>Línea <c>campana_paso=</c>; vacío sin paso en curso.</summary>
-        public IEnumerable<string> StepLines =>
-            _runner.Saved is ResumeMark saved ? new[] { ResumeMarkText.Line(saved) } : new string[0];
+        /// <summary>Línea <c>campana_paso=</c> (si hay paso en curso) y la de vehículos ya limpiados.</summary>
+        public IEnumerable<string> StepLines => _runner.Saved is ResumeMark saved
+            ? new[] { ResumeMarkText.Line(saved), MissionRides.CleanedKey + "=1" }
+            : new[] { MissionRides.CleanedKey + "=1" };
 
         /// <summary>Una cinemática ocupa la pantalla y los controles.</summary>
         public bool InScene => _runner.InScene;
@@ -64,13 +65,19 @@ namespace UltimoRefugio.Campaign
         public void Load(Dictionary<string, string> data, bool newGame)
         {
             var progress = CampaignProgress.Parse(data.TryGetValue(CampaignProgress.Key, out var text) ? text : null);
+            // Antes de que se lean los coches: las partidas con copias del vehículo de misión se quedan con uno.
+            if (!newGame) MissionRides.Adopt(data, Game.GenerateHash);
             // Se marca ya: el mod escribe la partida nueva antes de que acabe la carga.
             if (newGame) progress.State = CampaignState.Waiting;
             _runner.Load(progress, newGame || !data.TryGetValue(ResumeMarkText.Key, out var step) ? null : ResumeMarkText.Parse(step));
         }
 
         /// <summary>Empezar (o repetir) la campaña en la partida actual.</summary>
-        public void Start() => _runner.Begin();
+        public void Start()
+        {
+            _stage.ForgetVehicles();
+            _runner.Begin();
+        }
 
         public void Skip() => _runner.Skip();
 
@@ -89,6 +96,8 @@ namespace UltimoRefugio.Campaign
         }
 
         public void Draw(Ped player) => _stage.Draw(player);
+
+        public bool Owns(Vehicle vehicle) => _stage.Owns(vehicle);
 
         public void Clear() => _stage.Release();
     }

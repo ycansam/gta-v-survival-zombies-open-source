@@ -17,10 +17,11 @@ namespace UltimoRefugio.Memory
 
         private static Func<Vehicle, bool> _isMoved;
         private static Func<Vehicle, bool> _adopt;
+        private static Func<Vector3, bool> _claimed;
 
         private readonly ParkedCars _cars;
         private readonly MovedProps _props;
-        private Dictionary<int, Vector3> _rest = new Dictionary<int, Vector3>();
+        private Dictionary<int, (Vector3 At, CarState State)> _rest = new Dictionary<int, (Vector3, CarState)>();
         private int _next;
 
         public MovedThings(ParkedCars cars, MovedProps props)
@@ -29,6 +30,7 @@ namespace UltimoRefugio.Memory
             _props = props;
             _isMoved = cars.IsMoved;
             _adopt = cars.Adopt;
+            _claimed = cars.Claims;
         }
 
         /// <summary>Zonas donde un vehículo no cuenta como movido por el jugador (bajo un camión de transporte y su escolta).</summary>
@@ -36,6 +38,9 @@ namespace UltimoRefugio.Memory
 
         /// <summary>Filtro común de los barridos: un vehículo movido por el jugador no se borra.</summary>
         public static bool Is(Vehicle vehicle) => vehicle != null && _isMoved != null && _isMoved(vehicle);
+
+        /// <summary>Si ahí ya hay (o hubo) un vehículo recordado: los generadores no ponen otro.</summary>
+        public static bool Claimed(Vector3 at) => _claimed != null && _claimed(at);
 
         /// <summary>Un vehículo que el jugador recibe (comprado): se recuerda aunque no lo haya movido aún.</summary>
         public static void Keep(Vehicle vehicle) => _adopt?.Invoke(vehicle);
@@ -54,6 +59,9 @@ namespace UltimoRefugio.Memory
         public string PropsLine => _props.SaveLine;
 
         public void LoadProps(IEnumerable<string> lines) => _props.Load(lines);
+
+        /// <summary>Al cargar: los objetos movidos de alrededor, antes de colocar al jugador.</summary>
+        public void RaiseProps(Vector3 around) => _props.Raise(around, SceneRules.RaiseRadius);
 
         public void Clear() => _props.Clear();
 
@@ -78,21 +86,21 @@ namespace UltimoRefugio.Memory
             _props.Update(player);
             if (Game.GameTime < _next) return;
             _next = Game.GameTime + SweepMs;
-            // Vehículos sin conductor que alguien ha empujado: se apuntan donde quedan.
-            var seen = new Dictionary<int, Vector3>();
+            // Vehículos sin conductor que alguien ha empujado o destrozado: se apuntan como quedan.
+            var seen = new Dictionary<int, (Vector3, CarState)>();
             foreach (var car in World.GetNearbyVehicles(player.Position, Watch))
             {
                 if (!car.Exists() || car == player.CurrentVehicle || car.IsPositionFrozen) continue;
                 if (!(car.Model.IsCar || car.Model.IsBike || car.Model.IsQuadBike) || _cars.IdOf(car) != null) continue;
                 var driver = car.Driver;
                 if (driver != null && driver.Exists()) continue;
-                if (Ignore != null && Ignore(car.Position)) continue;
-                if (_rest.TryGetValue(car.Handle, out var at))
+                if (Ignore != null && Ignore(car.Position) || UltimoRefugio.Events.Bandits.BanditRemains.Owns(car)) continue;
+                if (_rest.TryGetValue(car.Handle, out var first))
                 {
-                    seen[car.Handle] = at;
-                    if (car.Position.DistanceTo2D(at) > Moved) _cars.Adopt(car);
+                    seen[car.Handle] = first;
+                    if (car.Position.DistanceTo2D(first.At) > Moved || CarStateReader.Read(car).Worsened(first.State)) _cars.Adopt(car);
                 }
-                else seen[car.Handle] = car.Position;
+                else seen[car.Handle] = (car.Position, CarStateReader.Read(car));
             }
             _rest = seen;
         }

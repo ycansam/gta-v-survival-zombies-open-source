@@ -34,7 +34,10 @@ namespace UltimoRefugio.Bag
             var stack = _inventory.Slots[slot];
             if (stack == null || !BackpackTypes.Is(stack.Def.Id)) return false;
             var previous = Worn;
-            if (previous != null && !Remove(player)) return false;
+            var next = BackpackTypes.All[stack.Def.Id];
+            if (!BackpackSwap.Fits(_inventory.Slots, slot, previous,
+                    Inventory.BaseSlots + next.Slots, Inventory.BaseWeight + next.Weight)) return false;
+            // La nueva sale de su hueco antes de cambiar la rejilla: al encoger, ese hueco deja de existir.
             _inventory.Slots.Take(slot, 1);
             Worn = stack.Def;
             Resize();

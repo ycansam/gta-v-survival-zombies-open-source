@@ -4,6 +4,7 @@ using GTA;
 using GTA.Native;
 using UltimoRefugio.Config;
 using UltimoRefugio.Events.Bandits;
+using UltimoRefugio.Events.Bandits.Census;
 using UltimoRefugio.Spawning;
 
 namespace UltimoRefugio.Events
@@ -11,7 +12,7 @@ namespace UltimoRefugio.Events
     /// <summary>Un grupo que anda suelto por el mundo, con su vehículo si lo tiene.</summary>
     internal sealed class Encounter
     {
-        private const float Forget = 380f, ChaseEnds = 30f;
+        private const float ChaseEnds = 30f;
         private readonly Blip _blip;
         public bool OnFoot { get; set; }
         public string Name { get; }
@@ -42,21 +43,40 @@ namespace UltimoRefugio.Events
         /// <summary>Si el grupo patrulla (y no va directo a por el jugador) mientras no detecta a nadie.</summary>
         public bool Patrol { get; set; }
         public int Rarity { get; set; }
+        /// <summary>Su apunte en el censo de bandidos; nulo en los demás grupos.</summary>
+        public BanditGroupEntry Entry { get; set; }
+        /// <summary>A esta distancia del jugador el grupo deja de tener cuerpo.</summary>
+        public float ForgetRadius { get; set; } = 380f;
+        /// <summary>Del grupo, los que no se han podido crear; siguen vivos para el censo.</summary>
+        public int Unborn { get; set; }
+        public int Pending => _pending.Count;
+        public int Missing => Pending + Unborn;
         public IEnumerable<Ped> Alive => Crew.Where(p => p.Exists() && !p.IsDead);
 
-        public bool IsOver(Ped player) =>
-            !Alive.Any() || Alive.All(p => p.Position.DistanceTo(player.Position) > Forget);
+        public bool IsOver(Ped player) => Alive.Any()
+            ? Alive.All(p => p.Position.DistanceTo(player.Position) > ForgetRadius)
+            : _pending.Count == 0;
 
         /// <summary>Los bandidos en coche se bajan a disparar cuando te alcanzan.</summary>
         public void Update(Ped player)
         {
             Fill();
+            if (Hostile) Bury();
             // Sin vehículo el punto va sobre el primero del grupo: no se queda en su cadáver.
             if (Vehicle == null && _blip.Exists() && Crew[0].Exists() && Crew[0].IsDead) _blip.Delete();
             if (!Hostile || OnFoot || Vehicles.Count == 0 || Fleeing) return;
             if (!Alive.Any(p => p.Position.DistanceTo(player.Position) < ChaseEnds)) return;
             OnFoot = true;
             foreach (var ped in Alive) ped.Task.FightAgainst(player);
+        }
+
+        // Cada bandido caído (y los coches, cuando no queda nadie) pasa a la retirada de restos, sin esperar al resto del grupo.
+        private void Bury()
+        {
+            foreach (var car in Vehicles) BanditRemains.Claim(car);
+            foreach (var ped in Crew.Where(p => p.Exists() && p.IsDead)) BanditRemains.Add(ped);
+            if (Alive.Any() || _pending.Count > 0) return;
+            foreach (var car in Vehicles) BanditRemains.Add(car);
         }
 
         /// <summary>Bandidos que faltan por aparecer: uno cada pocos cientos de ms, y nunca por encima del tope de personajes.</summary>
@@ -71,16 +91,30 @@ namespace UltimoRefugio.Events
         {
             if (_pending.Count == 0 || Game.GameTime < _nextFill) return;
             _nextFill = Game.GameTime + BanditSettings.SpawnStepMs;
-            if (!Pools.PedRoom) { _pending.Clear(); return; }
+            if (!Pools.PedRoom) { Unborn += _pending.Count; _pending.Clear(); return; }
             AddNext();
         }
 
         private void AddNext()
         {
             var ped = _pending.Dequeue()();
-            if (ped == null) return;
+            if (ped == null) { Unborn++; return; }
             Crew.Add(ped);
             Pools.AddPed();
+        }
+
+        /// <summary>Vuelve al censo: se borran los vivos y los coches que se llevan; cadáveres y demás coches quedan como restos.</summary>
+        public void Stow(ICollection<Vehicle> kept)
+        {
+            if (_blip.Exists()) _blip.Delete();
+            _pending.Clear();
+            var current = Game.Player.Character.CurrentVehicle;
+            foreach (var ped in Crew.Where(p => p.Exists()))
+                if (ped.IsDead) BanditRemains.Add(ped);
+                else ped.Delete();
+            foreach (var car in Vehicles.Where(v => v.Exists() && (current == null || v.Handle != current.Handle)))
+                if (kept.Contains(car)) car.Delete();
+                else BanditRemains.Add(car);
         }
 
         public void Turn(RelationshipGroup group, Ped player)
@@ -103,6 +137,7 @@ namespace UltimoRefugio.Events
             foreach (var entity in entities.Where(e => e.Exists()))
             {
                 if (delete && (current == null || entity.Handle != current.Handle)) entity.Delete();
+                else if (!delete && Hostile && (entity is Vehicle || ((Ped)entity).IsDead)) BanditRemains.Add(entity);
                 else if (!delete && entity is Ped ped) Leftovers.Keep(ped);
                 else Leftovers.Disown(entity);
             }

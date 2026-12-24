@@ -26,13 +26,13 @@ namespace UltimoRefugio.Infected
             return height > 0f && height < GrabHeight && hunter.Position.DistanceTo2D(target.Position) < Grab;
         }
 
-        public bool Stuck(Ped ped, Ped target)
+        public bool Stuck(Ped ped, Ped target, bool noRoute)
         {
             float height = target.Position.Z - ped.Position.Z, flat = ped.Position.DistanceTo2D(target.Position);
             if (_on) return _on = height > Settle && flat < Forget;
             _walked = false;
-            // O está casi en vertical, o lleva un rato sin poder avanzar hacia él.
-            return _on = height > Rise && (height > flat * 0.6f || ped.Speed < 0.3f && flat < Forget);
+            // Primero intentan la ruta; solo se apiñan cuando llevan un rato sin poder acercarse.
+            return _on = noRoute && height > Rise;
         }
 
         /// <returns>Verdadero si toca lanzar un zarpazo al aire.</returns>

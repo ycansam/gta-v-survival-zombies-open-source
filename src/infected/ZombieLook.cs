@@ -37,6 +37,13 @@ namespace UltimoRefugio.Infected
             _walkApplied = true;
         }
 
+        /// <summary>Recupera el andar arrastrado tras haberlo soltado para correr.</summary>
+        public void Drag(Ped ped)
+        {
+            _walkApplied = false;
+            Apply(ped);
+        }
+
         public static void Play(Ped ped, string dict, string name, int duration, int flags)
         {
             Function.Call(Hash.REQUEST_ANIM_DICT, dict);

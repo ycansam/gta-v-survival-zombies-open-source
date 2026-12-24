@@ -96,8 +96,8 @@ namespace UltimoRefugio.Resources
         /// <summary>Dónde está la caja a mano, para el aviso flotante.</summary>
         public Vector3 PromptAt(Ped player) { int id = Reachable(player); return id < 0 ? player.Position : _crates[id].Prop.Position + new Vector3(0f, 0f, 0.8f); }
 
-        /// <summary>Empieza a registrar la caja a mano; <paramref name="after"/> corre cuando se termina.</summary>
-        public void Loot(Ped player, LootMenu menu, SearchSession search, System.Action after)
+        /// <summary>Empieza a registrar la caja a mano; <paramref name="clothing"/> da la prenda que a veces hay dentro.</summary>
+        public void Loot(Ped player, LootMenu menu, SearchSession search, System.Func<Items.ItemStack> clothing)
         {
             int id = Reachable(player);
             if (id < 0) return;
@@ -106,14 +106,15 @@ namespace UltimoRefugio.Resources
             {
                 Title = $"Registrando caja: {_zones[id / 100].Kind}", At = at, Kind = SearchKind.Crate,
                 Valid = () => _crates.TryGetValue(id, out var c) && c.Prop.Exists(),
-                Done = () => { Open(player, menu, id); after(); },
+                Done = () => Open(player, menu, id, clothing),
             });
         }
 
-        private void Open(Ped player, LootMenu menu, int id)
+        private void Open(Ped player, LootMenu menu, int id, System.Func<Items.ItemStack> clothing)
         {
             var crate = _crates[id].Prop.Position;
             var stacks = LootTable.Give(_zones[id / 100].Kind, player, out string note);
+            if (clothing() is Items.ItemStack garment) stacks.Add(garment);
             // Un saqueador encuentra además materiales.
             if (_community.Has(Skill.Saqueador)) _inventory.Materials += 1;
             _emptyUntil[id] = Game.GameTime + LootSettings.RefillMs;

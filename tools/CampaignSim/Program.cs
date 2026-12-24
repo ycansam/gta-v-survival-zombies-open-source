@@ -66,6 +66,7 @@ namespace CampaignSim
             // 6. Guion: calles, armas y enemigos junto a un punto de reanudación.
             Audits.Script(missions, Errors);
             Audits.Interiors(Errors);
+            Rides.Check(Errors);
 
             // --frases <archivo>: lista para grabar las voces (voces/<id>.wav).
             if (args.Length == 2 && args[0] == "--frases")

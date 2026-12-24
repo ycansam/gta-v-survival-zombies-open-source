@@ -2,14 +2,14 @@ using System;
 
 namespace UltimoRefugio.Items
 {
-    /// <summary>Estado de conservación (1-100). Valores fijos para que los montones iguales se junten.</summary>
+    /// <summary>Estado de conservación (1-100) de comida y bebida. Valores fijos para que los montones iguales se junten.</summary>
     internal static class ItemCondition
     {
         public const int Best = 100, Stale = 50, Spoiled = 25;
 
         /// <summary>Solo lo que tiene efecto real.</summary>
         public static bool Tracks(ItemDef def) =>
-            def.Category == ItemCategory.Food || def.Category == ItemCategory.Drink || def.IsWeapon;
+            def.Category == ItemCategory.Food || def.Category == ItemCategory.Drink;
 
         public static int Roll(double roll, float quality)
         {
@@ -20,7 +20,6 @@ namespace UltimoRefugio.Items
 
         /// <summary>Nulo si ese objeto no lleva estado.</summary>
         public static string Name(ItemStack stack) => !Tracks(stack.Def) ? null
-            : stack.Def.IsWeapon ? (stack.Condition >= 75 ? "Buen estado" : stack.Condition >= 45 ? "Desgastada" : "Oxidada")
             : stack.Condition >= 75 ? "Buen estado" : stack.Condition >= 40 ? "Pasado" : "Caducado";
 
         public static int Value(ItemStack stack) => !Tracks(stack.Def) ? stack.Def.Value

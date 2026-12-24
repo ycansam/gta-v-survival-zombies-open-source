@@ -46,13 +46,19 @@ namespace UltimoRefugio.Saves
         {
             var list = new List<SlotInfo>();
             for (int n = 1; n <= MaxSlots; n++)
-                if (File.Exists(FileOf(n))) list.Add(Describe(n));
+                if (SaveStore.Exists(FileOf(n))) list.Add(Describe(n));
             return list;
         }
 
         private SlotInfo Describe(int n)
         {
-            var data = new SaveFile(FileOf(n)).Read();
+            Dictionary<string, string> data;
+            try { data = new SaveFile(FileOf(n)).Read(); }
+            catch (InvalidDataException error)
+            {
+                Diagnostics.StuckLog.Trace("guardados: " + error.Message);
+                data = new Dictionary<string, string>();
+            }
             return new SlotInfo
             {
                 Number = n,
@@ -69,7 +75,7 @@ namespace UltimoRefugio.Saves
         public int Create()
         {
             for (int n = 1; n <= MaxSlots; n++)
-                if (!File.Exists(FileOf(n)) && !Directory.Exists(WorldOf(n))) return n;
+                if (!SaveStore.Exists(FileOf(n)) && !Directory.Exists(WorldOf(n))) return n;
             return MaxSlots;
         }
 
@@ -103,7 +109,7 @@ namespace UltimoRefugio.Saves
 
         public void Delete(int n)
         {
-            foreach (var path in new[] { FileOf(n), FileOf(n) + ".bak", FileOf(n) + ".tmp", LabelOf(n) })
+            foreach (var path in new[] { FileOf(n), LabelOf(n) }.Concat(SaveStore.Companions.Select(s => FileOf(n) + s)))
                 if (File.Exists(path)) File.Delete(path);
             if (Directory.Exists(WorldOf(n))) Directory.Delete(WorldOf(n), true);
             if ((ReadNumber(OwnerFile) ?? 0) == n)

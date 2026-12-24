@@ -177,7 +177,7 @@ namespace UltimoRefugio.Scenario
         {
             var player = Game.Player.Character;
             // Por encima del cupo, o donde ya dejaste uno, no va otro.
-            if (spot.DistanceTo2D(player.Position) < 8f
+            if (spot.DistanceTo2D(player.Position) < 8f || Memory.MovedThings.Claimed(spot)
                 || _corridors.Blocks(new Model(kind).Hash, spot, new Vector3(0f, 0f, heading))
                 || !Pools.SceneryVehicleRoom
                 || Function.Call<bool>(Hash.IS_ANY_VEHICLE_NEAR_POINT, spot.X, spot.Y, spot.Z, 2.5f)) return;

@@ -26,6 +26,11 @@ namespace UltimoRefugio.Infected
         private readonly Curiosity _curiosity = new Curiosity();
         private bool _wasCurious;
         private readonly Perch _perch = new Perch();
+        private readonly ClimbWatch _climb = new ClimbWatch();
+        private readonly Stamina _stamina;
+        private bool _tired, _surrendered, _lureRoaming;
+        private int _grippedAt = -100000, _lureUntil, _dullUntil, _lureRetry, _lureRoamAt;
+        private Vector3 _lureAt, _lureSpot;
         private int _lastHealth;
         private bool _toVehicle;
         private bool _night;
@@ -44,6 +49,8 @@ namespace UltimoRefugio.Infected
             Ped = ped;
             Kind = kind;
             _look = new ZombieLook(kind.IsBreeder ? BreederSettings.Walk : null);
+            // Los identificadores van de 256 en 256.
+            _stamina = new Stamina((ped.Handle >> 8) % 6 * PursuitSettings.TireSpreadMs / 5);
             // Los brutos suenan graves y los gritones agudos.
             VoicePitch = kind.Screams ? 1.3f : kind.Health > 500 ? 0.65f : Spawn.Range(0.82f, 1.18f);
             ped.IsPersistent = true;
@@ -65,12 +72,48 @@ namespace UltimoRefugio.Infected
         }
 
         public Ped Ped { get; }
+        /// <summary>Id propio con el que se guarda.</summary>
+        public string Id { get; set; } = UltimoRefugio.Saves.PersistentId.New('z');
         public InfectedKind Kind { get; }
         public Ped Target { get; private set; }
         /// <summary>Puesto del que no se aleja; nulo en los que van libres.</summary>
         public Tether Tether { get; set; }
         /// <summary>De la cría de un nido activo: ni el cupo ni la distancia se lo llevan.</summary>
         public bool Nested { get; set; }
+        /// <summary>Lo recrea su propio sistema (campaña): el censo no lo guarda.</summary>
+        public bool External { get; set; }
+
+        /// <summary>Apunta para el guardado qué estaba haciendo.</summary>
+        public void Describe(ref SleeperBody body)
+        {
+            var home = Trail.Home;
+            body.HomeX = home.X; body.HomeY = home.Y; body.HomeZ = home.Z;
+            body.Mood = Target != null && Target.Handle == Game.Player.Character.Handle ? SleeperMood.Chasing
+                : Lured || Curious ? SleeperMood.Searching : _homeward ? SleeperMood.Returning : SleeperMood.Calm;
+            var goal = body.Mood == SleeperMood.Chasing ? Trail.LastKnown : Lured ? _lureAt : _curiosity.Spot;
+            body.GoalX = goal.X; body.GoalY = goal.Y; body.GoalZ = goal.Z;
+        }
+
+        /// <summary>Rumbo, vida y ánimo que tenía al guardar.</summary>
+        public void Restore(SleeperBody body, Ped player)
+        {
+            var home = new Vector3(body.HomeX, body.HomeY, body.HomeZ);
+            if (home != Vector3.Zero) Trail.Home = home;
+            Resume(body, player);
+            Ped.Heading = body.Heading;
+            if (body.MaxHealth > 0) Ped.MaxHealth = body.MaxHealth;
+            if (body.Health <= 0) return;
+            Ped.Health = body.Health;
+            _lastHealth = body.Health;
+        }
+
+        private void Resume(SleeperBody body, Ped player)
+        {
+            var goal = new Vector3(body.GoalX, body.GoalY, body.GoalZ);
+            if (body.Mood == SleeperMood.Chasing) Wake(player);
+            else if (body.Mood == SleeperMood.Searching && goal != Vector3.Zero) Investigate(goal, true);
+            else if (body.Mood == SleeperMood.Returning) GoHome();
+        }
 
         /// <summary>Última vez (Game.GameTime) que se le vio en pantalla.</summary>
         public int SeenAt { get; set; } = -100000;
@@ -96,14 +139,37 @@ namespace UltimoRefugio.Infected
         /// <summary>El jugador le ha dado: durante un rato no se deja llevar por tiroteos ajenos.</summary>
         public int ProvokedUntil { get; set; }
 
-        private const int SiegeMs = 30000, BoredMs = 90000;
-        private int _siegeSince, _gaveUpAt;
+        private int _gaveUpAt;
         private Vector3 _gaveUpSpot;
 
         /// <summary>Un ruido nuevo del jugador mientras está debajo: vuelve a contar.</summary>
-        public void RenewSiege(int noiseAt)
+        public void RenewSiege(int noiseAt) => _climb.Noise(noiseAt);
+
+        public bool Searching => _curiosity.Searching;
+        /// <summary>Atraído por una explosión: no atiende a nada más.</summary>
+        public bool Lured => _lureUntil != 0;
+        /// <summary>Recién salido del señuelo: solo atiende al jugador muy cerca.</summary>
+        public bool Dull => Game.GameTime < _dullUntil;
+        /// <summary>Lo tiene al alcance de la mano.</summary>
+        public bool Gripping => Game.GameTime - _grippedAt < 1000;
+        /// <summary>Lleva un rato sin poder acercarse a su presa por la altura.</summary>
+        public bool Unreachable => _climb.StuckMs(Game.GameTime) >= PursuitSettings.TryRouteMs;
+        public int ClimbedAt => _climb.ProgressedAt;
+
+        /// <summary>Acaba de rendirse por no poder alcanzar al jugador; se entrega una sola vez.</summary>
+        public bool TakeSurrender()
         {
-            if (_siegeSince != 0 && noiseAt > _siegeSince) _siegeSince = noiseAt;
+            bool surrendered = _surrendered;
+            _surrendered = false;
+            return surrendered;
+        }
+
+        /// <summary>El jugador le ha dado: olvida que se había aburrido.</summary>
+        public void Provoke()
+        {
+            _gaveUpAt = 0;
+            _climb.Reset();
+            _dullUntil = 0;
         }
 
         /// <summary>Ya se aburrió de él: no vuelve a fijarlo mientras siga arriba en el mismo sitio y callado.</summary>
@@ -111,27 +177,100 @@ namespace UltimoRefugio.Infected
         {
             if (_gaveUpAt == 0) return false;
             var at = player.Position;
-            if (Game.GameTime - _gaveUpAt > BoredMs || noiseAt > _gaveUpAt || at.DistanceTo2D(_gaveUpSpot) > 12f
-                || at.Z < _gaveUpSpot.Z - 1.2f || Ped.Position.DistanceTo(at) <= Trail.Touch) _gaveUpAt = 0;
+            if (Game.GameTime - _gaveUpAt > PursuitSettings.RefuseMs || noiseAt > _gaveUpAt
+                || at.DistanceTo2D(_gaveUpSpot) > PursuitSettings.BoredRadius || at.Z < _gaveUpSpot.Z - PursuitSettings.RefuseDrop
+                || System.Math.Abs(at.Z - Ped.Position.Z) <= PursuitSettings.Rise || Gripping) _gaveUpAt = 0;
             return _gaveUpAt != 0;
         }
 
         private void GiveUp(Vector3 spot)
         {
             Target = null;
-            _siegeSince = 0;
             _gaveUpAt = Game.GameTime;
             _gaveUpSpot = spot;
             _perch.Reset();
             _curiosity.Stop();
             _ordered = true;
             _night = Night.Is;
-            _toVehicle = _hidden = _direct = _wander = _wasCurious = _homeward = false;
+            _toVehicle = _hidden = _direct = _wander = _wasCurious = false;
+            _climb.Reset();
             Ped.Task.ClearAll();
-            // Cada uno a un punto distinto alrededor de su origen: se esparcen.
-            _idle.Return(Ped, Spawn.Around(Trail.Home, 0f, 8f));
+            GoHome();
             Diagnostics.StuckLog.Trace($"infectado {Ped.Handle}: se aburre del sitio en alto y vuelve a su origen ({Ped.Position.DistanceTo(Trail.Home):0} m)");
         }
+
+        /// <summary>Vuelve corriendo a su sitio; si queda demasiado lejos, se asienta donde está.</summary>
+        private void GoHome()
+        {
+            _homeward = true;
+            if (Ped.Position.DistanceTo(Trail.Home) > PursuitSettings.ReturnMax) Trail.Home = Ped.Position;
+            if (!Kind.IsBreeder) Function.Call(Hash.RESET_PED_MOVEMENT_CLIPSET, Ped, 0.3f);
+            _idle.Return(Ped, Trail.Home, Kind.IsBreeder ? Kind.Speed : PursuitSettings.ReturnSpeed);
+        }
+
+        public void Abandon(Vector3 spot)
+        {
+            if (!IsGone) GiveUp(spot);
+        }
+
+        /// <summary>Una explosión cercana: deja lo que hacía y corre hacia ella.</summary>
+        public void Lure(Vector3 at, int when)
+        {
+            if (IsGone || Tether != null) return;
+            Target = null;
+            _curiosity.Stop();
+            _perch.Reset();
+            _climb.Reset();
+            _idle.Reset();
+            Trail.SeenAt = Trail.HeardAt = 0;
+            _hitAt = 0;
+            _ordered = true;
+            _night = Night.Is;
+            _wasCurious = _hidden = _direct = _wander = _toVehicle = _lureRoaming = false;
+            _lureUntil = when + PursuitSettings.LureMs;
+            _lureAt = at;
+            // Cada uno a su hueco alrededor.
+            double angle = (Ped.Handle * 137 % 360) * System.Math.PI / 180.0;
+            _lureSpot = Reachable.Below(Around(PursuitSettings.LureRingMin, PursuitSettings.LureRingMax, angle), Ped.Position);
+            Function.Call(Hash.RESET_PED_MOVEMENT_CLIPSET, Ped, 0.3f);
+            HeadToLure();
+        }
+
+        private void HeadToLure()
+        {
+            _lureRetry = Game.GameTime + 1000;
+            float speed = _lureRoaming ? PursuitSettings.RoamSpeed : 3f;
+            Function.Call(Hash.TASK_FOLLOW_NAV_MESH_TO_COORD, Ped, _lureSpot.X, _lureSpot.Y, _lureSpot.Z, speed, -1, 1.5f, 0, 0f);
+        }
+
+        private void Roam()
+        {
+            _lureRoaming = true;
+            _lureRoamAt = Game.GameTime + PursuitSettings.RoamMs + Ped.Handle % 1500;
+            _lureSpot = Reachable.Below(Around(PursuitSettings.RoamMin, PursuitSettings.RoamMax, Spawn.Range(0f, 6.283f)), Ped.Position);
+            HeadToLure();
+        }
+
+        private Vector3 Around(float min, float max, double angle) =>
+            _lureAt + new Vector3((float)System.Math.Cos(angle), (float)System.Math.Sin(angle), 0f) * Spawn.Range(min, max);
+
+        public void FollowLure()
+        {
+            if (Game.GameTime >= _lureUntil) { EndLure(); return; }
+            // Llegan corriendo y después rondan la zona: nunca se quedan plantados.
+            bool arrived = Ped.Position.DistanceTo(_lureSpot) < 3f;
+            if (arrived || _lureRoaming && Game.GameTime >= _lureRoamAt) Roam();
+            else if (Ped.Speed < 0.3f && Game.GameTime >= _lureRetry) HeadToLure();
+        }
+
+        public void EndLure()
+        {
+            _lureUntil = 0;
+            _dullUntil = Game.GameTime + PursuitSettings.DullMs;
+            _night = Night.Is;
+            GoHome();
+        }
+
         /// <summary>Lo que sabe de su presa: dónde la vio por última vez.</summary>
         public Trail Trail { get; } = new Trail();
         public bool IsGone => !Ped.Exists() || Ped.IsDead;
@@ -153,24 +292,30 @@ namespace UltimoRefugio.Infected
             bool hidden = target != null && target.Handle == Trail.For && vehicle == null && Trail.Hidden && !Perch.Above(Ped, target);
             bool moved = hidden && Trail.LastKnown.DistanceTo(_goal) > Trail.Repath;
             if (hidden && !_hidden && target.Handle == Game.Player.Character.Handle) Diagnostics.StuckLog.Add(Ped.Position, $"infectado {Ped.Handle}: te pierde de vista, va a la última posición ({Trail.LastKnown.DistanceTo(target.Position):0} m de ti)");
-            if (target != null && vehicle == null && _perch.Stuck(Ped, target))
+            if (target != null && vehicle == null)
             {
-                if (target.Handle == Game.Player.Character.Handle)
+                _climb.Update(Game.GameTime, Ped.Position.Z, target.Position.Z, Ped.Position.DistanceTo2D(target.Position), Ped.Speed, Gripping);
+                if (target.Handle == Game.Player.Character.Handle && _climb.StuckMs(Game.GameTime) >= PursuitSettings.UnreachableMs)
                 {
-                    if (_siegeSince == 0) _siegeSince = Game.GameTime;
-                    else if (Game.GameTime - _siegeSince > SiegeMs) { GiveUp(target.Position); return; }
+                    _surrendered = true;
+                    GiveUp(target.Position);
+                    return;
                 }
-                Besiege(target, night);
-                return;
+                if (_perch.Stuck(Ped, target, Unreachable))
+                {
+                    Besiege(target, night);
+                    return;
+                }
             }
             if (target == null) _perch.Reset();
-            _siegeSince = 0;
+            bool tired = target != null && vehicle == null
+                && _stamina.Update(Game.GameTime, Ped.Speed > 2.5f, Ped.Position.DistanceTo(target.Position));
             // Solo va directo a la presa si no hay pared entre los dos; si la hay, sigue el navmesh.
             bool direct = target != null && vehicle == null && !hidden
                 && Ped.Position.DistanceTo(target.Position) < DirectRange && !Walls.Between(Ped.Position, target.Position, Ped);
             bool repath = target != null && vehicle == null && !hidden && !direct && target.Position.DistanceTo(_goal) > RepathDistance;
             if (_ordered && !changed && _toVehicle == (vehicle != null) && _night == night && _hidden == hidden && !moved
-                && _direct == direct && !repath && _wander == wander)
+                && _direct == direct && !repath && _wander == wander && _tired == tired)
             {
                 if (target == null) Calm();
                 return;
@@ -178,6 +323,8 @@ namespace UltimoRefugio.Infected
             _night = night;
             // De noche hasta los caminantes aprietan el paso.
             float speed = _idle.Dormant ? 3f : night ? System.Math.Min(3f, Kind.Speed * 1.8f) : Kind.Speed;
+            if (tired) speed = System.Math.Min(speed, PursuitSettings.TiredSpeed);
+            _tired = tired;
             _toVehicle = vehicle != null;
             _hidden = hidden;
             _wander = wander;
@@ -188,6 +335,8 @@ namespace UltimoRefugio.Infected
             if (target != null) _curiosity.Stop();
             // Los que esperaban sueltan el arrastre para poder correr.
             if (target != null && _idle.Dormant) Function.Call(Hash.RESET_PED_MOVEMENT_CLIPSET, Ped, 0.3f);
+            // Quien volvía corriendo recupera su andar al cambiar de presa.
+            if (changed && !_idle.Dormant) _look.Drag(Ped);
             if (target == null)
             {
                 Ped.Task.ClearAll();
@@ -198,10 +347,13 @@ namespace UltimoRefugio.Infected
                 {
                     // Solo sabe dónde la vio por última vez, no dónde está ahora.
                     var at = lost.Handle == Trail.For ? Trail.LastKnown : lost.Position;
-                    _curiosity.Start(at, false);
+                    _curiosity.Start(at, true, false, true);
+                    if (_idle.Dormant) Function.Call(Hash.RESET_PED_MOVEMENT_CLIPSET, Ped, 0.3f);
                     _homeward = true;
                     if (lost.Handle == Game.Player.Character.Handle) Diagnostics.StuckLog.Add(Ped.Position, $"infectado {Ped.Handle}: pierde el rastro, ronda la última posición ({at.DistanceTo(lost.Position):0} m de ti)");
                 }
+                // Una reorden (p. ej. al anochecer) no le corta la vuelta a casa.
+                else if (_homeward && !_curiosity.Active) GoHome();
                 Calm();
             }
             else if (hidden)
@@ -228,7 +380,8 @@ namespace UltimoRefugio.Infected
             _look.Apply(Ped);
             Target = null;
             _ordered = false;
-            _siegeSince = 0;
+            _homeward = false;
+            _climb.Reset();
             _perch.Reset();
             _curiosity.Stop();
             Function.Call(Hash.TASK_FOLLOW_NAV_MESH_TO_COORD, Ped, to.X, to.Y, to.Z, Kind.Speed, -1, 3f, 0, 0f);
@@ -245,7 +398,8 @@ namespace UltimoRefugio.Infected
             Ped.Task.ClearAll();
             _idle.Reset();
             _curiosity.Reorder();
-            _curiosity.Start(car, false);
+            _curiosity.Start(car, true, false, true);
+            if (_idle.Dormant) Function.Call(Hash.RESET_PED_MOVEMENT_CLIPSET, Ped, 0.3f);
             Trail.Blindfold(BlindMs);
             _homeward = true;
         }
@@ -304,15 +458,17 @@ namespace UltimoRefugio.Infected
                 }
                 if (_homeward)
                 {
-                    _homeward = false;
-                    if (Ped.Position.DistanceTo(Trail.Home) < 120f)
-                    {
-                        Diagnostics.StuckLog.Add(Ped.Position, $"infectado {Ped.Handle}: vuelve a su sitio ({Ped.Position.DistanceTo(Trail.Home):0} m)");
-                        _idle.Return(Ped, Trail.Home);
-                    }
+                    Diagnostics.StuckLog.Add(Ped.Position, $"infectado {Ped.Handle}: vuelve a su sitio ({Ped.Position.DistanceTo(Trail.Home):0} m)");
+                    GoHome();
                 }
             }
-            _idle.Update(Ped);
+            if (_idle.Update(Ped) && _homeward)
+            {
+                _homeward = false;
+                // Si no ha podido llegar, su sitio pasa a ser este.
+                if (Ped.Position.DistanceTo(Trail.Home) > PursuitSettings.ReturnArrive) Trail.Home = Ped.Position;
+                if (!Kind.IsBreeder) _look.Drag(Ped);
+            }
         }
 
         /// <summary>Otro de su grupo ha visto algo.</summary>
@@ -343,6 +499,7 @@ namespace UltimoRefugio.Infected
                 _hitAt = 0;
                 return;
             }
+            if (Target.CurrentVehicle == null) _grippedAt = Game.GameTime;
             if (_hitAt != 0 && Game.GameTime >= _hitAt)
             {
                 _hitAt = 0;

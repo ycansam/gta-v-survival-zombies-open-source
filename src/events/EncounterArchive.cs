@@ -3,13 +3,15 @@ using System.Collections.Generic;
 using System.Linq;
 using GTA;
 using GTA.Native;
+using UltimoRefugio.Events.Bandits;
+using UltimoRefugio.Events.Bandits.Census;
 using UltimoRefugio.Saves.Roster;
 using UltimoRefugio.Spawning;
 using UltimoRefugio.Survivors;
 
 namespace UltimoRefugio.Events
 {
-    /// <summary>Guarda bandidos y supervivientes de paso y los repone donde estaban.</summary>
+    /// <summary>Guarda el censo de bandidos y los grupos con cuerpo, y los repone donde estaban.</summary>
     internal sealed partial class Encounters
     {
         private List<GroupRecord> _restoring = new List<GroupRecord>();
@@ -18,22 +20,73 @@ namespace UltimoRefugio.Events
 
         public string NextLine => "encnext=" + (_next == 0 ? 0 : Math.Max(0, _next - Game.GameTime));
 
-        public void Restore(IEnumerable<string> entries, int next)
+        /// <summary>El censo al día. Se pide junto con <see cref="SaveLine"/>.</summary>
+        public string CensusLine
         {
-            _restoring = GroupRecord.List(entries).Where(g => g.Head.Length == 6 && g.Actors.Count > 0).ToList();
+            get
+            {
+                _bandits.Sync(_active);
+                return "banditcensus=" + BanditCensusCodec.Write(_census);
+            }
+        }
+
+        public string RefillLine => "banditrefill=" + _census.RefillIn(Game.GameTime);
+
+        public void Restore(IEnumerable<string> entries, int next, IEnumerable<string> census, int refill)
+        {
+            bool known = BanditCensusCodec.Read(_census, census);
+            if (refill > 0) _census.Resume(Game.GameTime, refill);
+            _restoring = GroupRecord.List(entries).Where(g => (g.Head.Length == 6 || g.Head.Length == 7) && g.Actors.Count > 0).ToList();
+            foreach (var record in _restoring.ToList())
+            {
+                if (!IsBandits(record)) continue;
+                var entry = record.Head.Length == 7 ? _census.Find(Field.Int(record.Head[6])) : null;
+                if (entry != null) entry.Live = true;
+                // Partida anterior al censo: sus bandidos entran en él en vez de sumarse aparte.
+                else if (!known) Adopt(record);
+                else _restoring.Remove(record);
+            }
             // Tras cargar, ningún grupo nuevo encima de los repuestos.
             _next = Game.GameTime + Math.Max(next, FirstMs);
+        }
+
+        private static bool IsBandits(GroupRecord record) => record.Head[1] == "1" && record.Head[0].StartsWith("Bandidos");
+
+        private void Adopt(GroupRecord record)
+        {
+            var first = record.Actors[0];
+            var entry = _census.Add(new BanditGroupEntry
+            {
+                X = first.X, Y = first.Y, Z = first.Z, Heading = first.Heading, Size = record.Actors.Count,
+                Rarity = Math.Max(0, Math.Min(Config.BanditSettings.RarityNames.Length - 1, Field.Int(record.Head[2]))),
+                Cars = record.Vehicles.Count, Patrol = record.Head[3] == "1", Live = true,
+            });
+            record.Head[0] = "Bandidos";
+            var head = record.Head.Take(6).Concat(new[] { entry.Id.ToString() }).ToArray();
+            var adopted = new GroupRecord(head);
+            adopted.Actors.AddRange(record.Actors);
+            adopted.Vehicles.AddRange(record.Vehicles);
+            _restoring[_restoring.IndexOf(record)] = adopted;
         }
 
         /// <summary>Con el suelo ya cargado.</summary>
         public void PutBack(Ped player)
         {
+            // Primero entran en el censo los grupos antiguos (ya adoptados al cargar) y se completa el resto.
+            _bandits.Ensure(player);
             if (_restoring.Count == 0) return;
             foreach (var record in _restoring.ToList())
             {
                 _restoring.Remove(record);
                 var encounter = Rebuild(player, record);
-                if (encounter != null) _active.Add(encounter);
+                var entry = record.Head.Length == 7 ? _census.Find(Field.Int(record.Head[6])) : null;
+                if (encounter != null)
+                {
+                    if (entry != null) BanditPopulation.Attach(encounter, entry);
+                    _active.Add(encounter);
+                }
+                // No se ha podido reponer: sigue en el censo y tomará cuerpo más tarde.
+                else if (entry != null) entry.Live = false;
                 Diagnostics.StuckLog.Trace($"encuentros: repuesto {record.Head[0]} con {encounter?.Crew.Count ?? 0}/{record.Actors.Count} y {encounter?.Vehicles.Count ?? 0}/{record.Vehicles.Count} vehículos");
             }
         }
@@ -44,6 +97,7 @@ namespace UltimoRefugio.Events
         {
             var record = new GroupRecord(e.Name, e.Hostile ? "1" : "0", e.Rarity.ToString(), e.Patrol ? "1" : "0",
                 e.OnFoot ? "1" : "0", ((int)e.Colour).ToString());
+            if (e.Entry != null) record = new GroupRecord(record.Head.Concat(new[] { e.Entry.Id.ToString() }).ToArray());
             var cars = e.Vehicles.Where(v => v.Exists()).ToList();
             record.Vehicles.AddRange(cars.Select(Actors.Capture));
             foreach (var ped in e.Alive)
@@ -108,7 +162,8 @@ namespace UltimoRefugio.Events
             }
             foreach (var ped in crew.Where(p => !p.IsInVehicle()))
             {
-                if (hostile && !patrol) ped.Task.FightAgainst(player);
+                // Una emboscada a pie sigue esperando.
+                if (hostile && !patrol && (h.Length == 6 || built.Count > 0)) ped.Task.FightAgainst(player);
                 else ped.Task.GuardCurrentPosition();
             }
             return encounter;
